@@ -37,6 +37,7 @@ from django.utils import timezone
 
 from core import tokens
 from core.notify import notify
+from core.sms import codes_on
 from employees.models import Employee
 from finance.models import Expense
 from payments import payouts, snippe
@@ -88,6 +89,7 @@ def sync_expenses(payment, user):
     payroll = payment.payroll
     keys = expense_keys(payment.key)
     who = payment.approved_by.full_name if payment.approved_by else "a former employee"
+    how = "with SMS code" if codes_on() else "without a code"
     sent = Payout.objects.filter(line__payment=payment)
     test = TEST if sent.filter(status=Payout.Status.COMPLETED, live=False).exists() else ""
 
@@ -102,7 +104,7 @@ def sync_expenses(payment, user):
         if l["key"] in keys and l["amount"]:
             amount = payment.paid_amount if payment.is_net else l["amount"] if not payment.due else ZERO
             keep(f"{l['title']} · {payroll.label}", amount, date=payroll.pay_date, category=l["category"],
-                 source=l["source"], payee=l["payee"], notes=f"{payment.number} · released with SMS code by {who}")
+                 source=l["source"], payee=l["payee"], notes=f"{payment.number} · released {how} by {who}")
     charged = sent.filter(status__in=[Payout.Status.COMPLETED, Payout.Status.REVERSED])  # returned when a payout fails
     fees = charged.aggregate(t=Sum("fee"))["t"] or ZERO
     keep(f"{FEE} · {payment.number}", fees, date=timezone.localdate(), category=Expense.Category.OTHER,
@@ -353,7 +355,7 @@ def approve(user, token_id, code, ids, note=""):
     payments = _approvable(user, ids)
     _ensure_snippe(payments)
     try:
-        tokens.verify(token_id, user, TOKEN_PURPOSE, fingerprint(payments), code)
+        tokens.verify(token_id, user, TOKEN_PURPOSE, fingerprint(payments), code, needs_code=codes_on())
     except tokens.TokenError as error:
         raise NotAllowed(str(error))
     now = timezone.now()

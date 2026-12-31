@@ -203,7 +203,7 @@ def approvals(request):
         "requests_total": sum((r.amount for r in requests), 0),
         "request_count": len(requests),
         "pending_payments": payments, "payment_groups": group_by_payroll(payments) if show["payment"] else [],
-        "payments_total": sum((p.amount for p in payments), 0),
+        "payments_total": sum((p.due for p in payments), 0),
         "payments_decidable": sum(1 for p in payments if p.decidable),
         "pending": payrolls if show["payroll"] else [],
         "payrolls_total": sum((p.total_cost for p in payrolls), 0),
@@ -213,7 +213,7 @@ def approvals(request):
         "approved_month_total": sum((r["amount"] for r in approved_month), 0),
         "approved_month_count": len(approved_month),
         "with_accountant": len(with_accountant),
-        "with_accountant_total": sum((p.amount for p in with_accountant), 0),
+        "with_accountant_total": sum((p.due for p in with_accountant), 0),
         "sms_live": delivers_for_real(), "open": open_id,
         "next_new": f"{here}?tab=new", "next_requests": here,
     })

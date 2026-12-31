@@ -19,7 +19,7 @@ from django.utils import timezone
 from django.utils.crypto import constant_time_compare, salted_hmac
 
 from .models import ApprovalToken, CompanySettings
-from .sms import delivers_for_real, send_sms
+from .sms import SmsError, codes_on, delivers_for_real, send_sms
 from django.utils.translation import gettext
 
 CODE_LENGTH = 6
@@ -60,13 +60,18 @@ def _create(user, purpose, subject, sent_to, minutes=None):
 
 def issue(user, purpose, subject, summary):
     """Make a new code for this person and send it to their phone. Any earlier unused code they
-    had for the same purpose stops working. Returns the ApprovalToken (without the code)."""
+    had for the same purpose stops working. Returns the ApprovalToken (without the code).
+    When payments need no code (SMS_PROVIDER=none), nothing is sent: see verify()."""
     if delivers_for_real() and not user.phone:
         raise TokenError(gettext("Your profile has no phone number to send the code to. Ask HR to add one."))
     token, code = _create(user, purpose, subject, user.phone or "")
     minutes = int(lifetime().total_seconds() // 60)
-    send_sms(user.phone, f"{code} is your approval code: {summary}. It works once, for {minutes} minutes. "
-                         "Never share it with anyone.")
+    if codes_on():
+        try:
+            send_sms(user.phone, f"{code} is your approval code: {summary}. It works once, for {minutes} minutes. "
+                                 "Never share it with anyone.")
+        except SmsError as error:
+            raise TokenError(str(error))
     return token
 
 
@@ -107,8 +112,10 @@ def issue_by_email(user, purpose, subject, email_subject, what):
     return token
 
 
-def verify(token_id, user, purpose, subject, code):
-    """Check a code typed by the person. Uses it up on success; raises TokenError otherwise."""
+def verify(token_id, user, purpose, subject, code, needs_code=True):
+    """Check a code typed by the person. Uses it up on success; raises TokenError otherwise.
+    `needs_code=False` (only for payments, when SMS_PROVIDER=none) checks everything but the code: that it is
+    the same person, a few minutes ago, once, and that what they confirm has not changed."""
     code = "".join((code or "").split())
     with transaction.atomic():
         token = (ApprovalToken.objects.select_for_update()
@@ -123,7 +130,7 @@ def verify(token_id, user, purpose, subject, code):
             problem = "Too many wrong tries. Request a new code."
         elif not constant_time_compare(token.subject, subject):
             problem = "What you are approving changed after the code was sent. Request a new code."
-        elif not (code.isdigit() and constant_time_compare(token.code_hash, _hash(token, code))):
+        elif needs_code and not (code.isdigit() and constant_time_compare(token.code_hash, _hash(token, code))):
             token.attempts += 1
             left = MAX_ATTEMPTS - token.attempts
             if not left:

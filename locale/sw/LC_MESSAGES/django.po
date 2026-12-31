@@ -12523,3 +12523,95 @@ msgstr "{0} ameshalipwa wakati huo huo. Fungua malipo tena."
 #, python-brace-format
 msgid "{0} not sent. Those already sent cannot be stopped."
 msgstr "{0} hayakutumwa. Ambayo yameshatumwa hayawezi kusimamishwa."
+
+msgid ", by"
+msgstr ", na"
+
+msgid ", on the accounts shown (your changes are saved first). A director approves it, and only then is the money released."
+msgstr ", kwenye akaunti zilizoonyeshwa (mabadiliko yako yanahifadhiwa kwanza). Mkurugenzi anaidhinisha, na hapo ndipo pesa inatolewa."
+
+msgid ". Enter how and where the money goes, then complete it. The approved amount cannot be changed."
+msgstr ". Weka jinsi na mahali pesa inakwenda, kisha ukamilishe. Kiasi kilichoidhinishwa hakiwezi kubadilishwa."
+
+msgid ". It goes to Approvals; once approved the payslips are released, and each cost is recorded as an expense when the director releases its payment. If it is cancelled,"
+msgstr ". Inakwenda kwenye Idhini; ikiidhinishwa hati za mishahara zinatolewa, na kila gharama inarekodiwa kama matumizi mkurugenzi anapotoa malipo yake. Ikifutwa,"
+
+msgid ". The accountant then completes the payment; the amount you approve cannot be changed."
+msgstr ". Kisha mhasibu anakamilisha malipo; kiasi unachoidhinisha hakiwezi kubadilishwa."
+
+msgid ": a director must approve before the money is released."
+msgstr ": mkurugenzi lazima aidhinishe kabla pesa haijatolewa."
+
+msgid "? The amount is the one approved and cannot be changed. You then check everything once more and pay."
+msgstr "? Kiasi ni kile kilichoidhinishwa na hakiwezi kubadilishwa. Kisha unakagua kila kitu tena na kulipa."
+
+msgid "Approve and send it to the accountant, who completes the payment. The amount you approve cannot be changed afterwards."
+msgstr "Idhinisha na utume kwa mhasibu, ambaye anakamilisha malipo. Kiasi unachoidhinisha hakiwezi kubadilishwa baadaye."
+
+msgid "Approve selected"
+msgstr "Idhinisha yaliyochaguliwa"
+
+msgid "Approving makes Snippe send the money at once. Number of transfers:"
+msgstr "Kuidhinisha kunaifanya Snippe itume pesa mara moja. Idadi ya malipo:"
+
+msgid "Check again"
+msgstr "Kagua tena"
+
+msgid "Check the account below, then press Pay: it is paid at once and recorded in expenses. If a detail is wrong, correct it first."
+msgstr "Kagua akaunti hapa chini, kisha bonyeza Lipa: inalipwa mara moja na kurekodiwa kwenye matumizi. Kama taarifa si sahihi, isahihishe kwanza."
+
+#, python-brace-format
+msgid "Check the details of {0}, then press Pay."
+msgstr "Kagua taarifa za {0}, kisha bonyeza Lipa."
+
+msgid "Check who is paid and how much, then approve."
+msgstr "Kagua nani analipwa na kiasi gani, kisha uidhinishe."
+
+msgid "Confirm the release"
+msgstr "Thibitisha utoaji wa pesa"
+
+msgid "Confirmation"
+msgstr "Uthibitisho"
+
+msgid "Details entered · waiting to be paid"
+msgstr "Taarifa zimewekwa · inasubiri kulipwa"
+
+msgid "Every final decision in one place: payment requests, payroll payments and payrolls."
+msgstr "Kila uamuzi wa mwisho mahali pamoja: maombi ya malipo, malipo ya mishahara na mishahara."
+
+msgid "Net salaries and each deduction's total, paid separately: confirmed in Payment initiation, released by a director."
+msgstr "Mishahara halisi na jumla ya kila makato, hulipwa kando kando: huthibitishwa kwenye Uanzishaji wa malipo, na hutolewa na mkurugenzi."
+
+msgid "Open one and press Pay: it is paid at once and recorded in expenses."
+msgstr "Fungua moja na ubonyeze Lipa: inalipwa mara moja na kurekodiwa kwenye matumizi."
+
+#, python-brace-format
+msgid "Payroll for {0} approved: the payslips are now available to employees and {1} payments wait for payment initiation. Each is recorded as an expense when a director releases it."
+msgstr "Mishahara ya {0} imeidhinishwa: hati za mishahara sasa zinapatikana kwa wafanyakazi na malipo {1} yanasubiri kuanzishwa. Kila moja hurekodiwa kama matumizi mkurugenzi anapoitoa."
+
+msgid "The director's approval then sends the money to each account. Snippe charges a fee for each receiver, and cents are rounded to whole shillings. Untick it if you pay by hand."
+msgstr "Idhini ya mkurugenzi ndiyo inayotuma pesa kwa kila akaunti. Snippe hutoza ada kwa kila mpokeaji, na senti hukadiriwa kuwa shilingi kamili. Ondoa tiki ikiwa unalipa kwa mkono."
+
+msgid "The money is paid through the payments below; each is recorded as an expense when a director releases it."
+msgstr "Pesa hulipwa kupitia malipo yaliyo hapa chini; kila moja hurekodiwa kama matumizi mkurugenzi anapoitoa."
+
+msgid "The money is sent as soon as you complete the payment. Untick it if you pay by hand, outside this system."
+msgstr "Pesa inatumwa mara tu unapokamilisha malipo. Ondoa tiki ikiwa unalipa mwenyewe, nje ya mfumo huu."
+
+msgid "The payment details have just changed. Check them and pay again."
+msgstr "Taarifa za malipo zimebadilika sasa hivi. Zikague kisha ulipe tena."
+
+msgid "This page was open too long. Press “Check again” below."
+msgstr "Ukurasa huu umekaa wazi muda mrefu mno. Bonyeza “Kagua tena” hapa chini."
+
+msgid "Tick the payments to release, check the receivers' accounts, then approve."
+msgstr "Weka tiki kwenye malipo ya kutoa, kagua akaunti za wapokeaji, kisha uidhinishe."
+
+msgid "When a Director approves a request it appears here; if you are the one tagged, you also get a notification. You enter the payment details and complete it."
+msgstr "Mkurugenzi akiidhinisha ombi linaonekana hapa; kama wewe ndiye uliyetajwa, unapata pia taarifa. Unaweka taarifa za malipo na kuyakamilisha."
+
+msgid "Who pays it: only people allowed to initiate payments are listed. They complete the payment; the amount cannot be changed."
+msgstr "Nani analipa: wanaoruhusiwa kuanzisha malipo tu ndio wameorodheshwa. Wao hukamilisha malipo; kiasi hakiwezi kubadilishwa."
+
+msgid "no code is needed"
+msgstr "hakuna msimbo unaohitajika"

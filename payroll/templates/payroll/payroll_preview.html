@@ -97,7 +97,7 @@
     <div class="modal-body confirm-body">
       <span class="confirm-icon tone-green">{% include "core/partials/icon.html" with name="wallet" %}</span>
       <h2 id="payroll-confirm-title">{% translate "Submit the" %} {{ label }} {% translate "payroll for approval?" %}</h2>
-      <p><strong data-sum="count">{{ totals.count }}</strong> {% translate "employees, net total" %} {{ company.currency }} <strong data-sum="net">{{ totals.net|money }}</strong>{% translate ". It goes to Approvals; once approved the payslips are released, and each cost is recorded as an expense when its payment is released with the director's SMS code. If it is cancelled," %} {{ label }} {% translate "can be run again." %}</p>
+      <p><strong data-sum="count">{{ totals.count }}</strong> {% translate "employees, net total" %} {{ company.currency }} <strong data-sum="net">{{ totals.net|money }}</strong>{% translate ". It goes to Approvals; once approved the payslips are released, and each cost is recorded as an expense when the director releases its payment. If it is cancelled," %} {{ label }} {% translate "can be run again." %}</p>
     </div>
     <div class="modal-foot">
       <button type="button" class="btn btn-ghost" data-modal-close>{% translate "Cancel" %}</button>

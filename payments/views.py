@@ -17,6 +17,8 @@ from core.models import CompanySettings
 from employees import ranks
 from finance import collect
 
+from core.sms import codes_on
+
 from . import payouts, snippe
 from . import services as flow
 from .forms import (ApproveForm, CancelForm, ForwardForm, PrepareForm, ReceiptForm, ReleaseForm, RequestForm)
@@ -171,7 +173,7 @@ def request_detail(request, pk, forms=None):
     if ctx["can_upload_receipt"]:
         ctx["receipt_form"] = forms.get("receipt") or ReceiptForm()
     if ctx["can_release"]:
-        ctx["release_form"] = forms.get("release") or ReleaseForm()
+        ctx["release_form"] = forms.get("release") or ReleaseForm(initial={} if codes_on() else {"code": flow.fingerprint(req)})
     return render(request, "payments/request_detail.html", ctx)
 
 
@@ -215,7 +217,7 @@ def request_act(request, pk, action):
                     messages.error(request, gettext("{0} was not paid: {1}").format(req.number, paid.payouts.first().problem))
         except flow.NotAllowed as error:
             messages.error(request, str(error))
-            if action == "release" and not _next(request, None):
+            if action == "release" and codes_on() and not _next(request, None):
                 # Wrong or expired code on the request page: say so right under the code box.
                 form.add_error("code", str(error))
                 return request_detail(request, pk, forms={action: form, "open": action})
@@ -238,6 +240,13 @@ def _next(request, req):
 def request_code(request, pk):
     """Send the accountant the SMS code that completes the payment."""
     req = _get_visible(request, pk)
+    if not codes_on():
+        req.refresh_from_db()
+        messages.info(request, gettext("Check the details of {0}, then press Pay.").format(req.number))
+        fee = payouts.fee_note(req) if req.via_snippe else ""
+        if fee:
+            messages.info(request, fee)
+        return redirect(req.get_absolute_url() + "#act")
     try:
         token = flow.send_payment_code(req, request.user)
     except flow.NotAllowed as error:

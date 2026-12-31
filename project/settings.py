@@ -186,9 +186,14 @@ if EMAIL_MODE == "smtp" and EMAIL_USE_TLS and EMAIL_USE_SSL:
     raise ImproperlyConfigured("Set only one of EMAIL_USE_TLS and EMAIL_USE_SSL.")
 
 # --- SMS (approval codes) -----------------------------------------------------
-# SMS_BACKEND=console prints messages in the terminal (nothing is sent). A real
-# gateway is added in core/sms.py. Approval codes expire after APPROVAL_TOKEN_MINUTES.
-SMS_BACKEND = env("SMS_BACKEND", "console").strip().lower()
+# SMS_PROVIDER in .env (or its older name SMS_BACKEND): how the codes that pay money are used.
+#   console  printed in the terminal (nothing is sent)
+#   none     no code at all: the person only confirms (sign-in codes by email are not affected)
+#   a name   an SMS provider added in core/sms.py
+# Codes expire after APPROVAL_TOKEN_MINUTES. Tests do not depend on what is chosen here.
+SMS_BACKEND = (env("SMS_PROVIDER") or env("SMS_BACKEND") or "console").strip().lower()
+if sys.argv[1:2] == ["test"]:
+    SMS_BACKEND = "console"
 APPROVAL_TOKEN_MINUTES = env_int("APPROVAL_TOKEN_MINUTES", 10)
 
 # --- Snippe: sending the money of payment requests ----------------------------

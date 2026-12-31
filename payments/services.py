@@ -26,6 +26,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from core import tokens
+from core.sms import codes_on
 from core.notify import notify
 from employees import ranks
 from employees.models import Employee
@@ -333,20 +334,23 @@ def _why_no_code(user, req):
 
 
 def release(req, user, code, note=""):
-    """The final payment: check the code, then record it as paid, or have Snippe send the money."""
+    """The final payment: check the code (or, when payments need none, the fingerprint of what was shown), then record it as paid, or have Snippe send the money."""
     if not can_release(user, req):
         raise NotAllowed(gettext("You cannot pay this request."))
     if req.via_snippe:
         from . import payouts
         payouts.ensure_possible(req)  # before the code is used up
     checked = fingerprint(req)
-    token = live_code(user, req)
-    if token is None:
-        raise NotAllowed(_why_no_code(user, req))
-    try:
-        tokens.verify(token.pk, user, TOKEN_PURPOSE, checked, code)
-    except tokens.TokenError as error:
-        raise NotAllowed(str(error))
+    if codes_on():
+        token = live_code(user, req)
+        if token is None:
+            raise NotAllowed(_why_no_code(user, req))
+        try:
+            tokens.verify(token.pk, user, TOKEN_PURPOSE, checked, code)
+        except tokens.TokenError as error:
+            raise NotAllowed(str(error))
+    elif code != checked:  # without a code, the page says which details the person confirmed
+        raise NotAllowed(gettext("The payment details have just changed. Check them and pay again."))
     if req.via_snippe:
         payouts.send(req, user, checked, note)
         req.refresh_from_db()
@@ -373,7 +377,7 @@ def record_paid(req, user, note="", payout=None):
         details = " ".join(x for x in (req.get_payment_method_display(), req.pay_institution,
                                        req.pay_account_number, req.payment_reference) if x)
         who = user.full_name if user else "a former employee"
-        how = f"sent with Snippe ({payout.reference})" if payout else "paid with SMS code"
+        how = f"sent with Snippe ({payout.reference})" if payout else "paid with SMS code" if codes_on() else "confirmed without a code"
         test = "[TEST] " if payout and not payout.live else ""  # sandbox: no real money moved
         Expense.objects.create(
             date=today, category=req.category, source=Expense.Source.REQUEST,

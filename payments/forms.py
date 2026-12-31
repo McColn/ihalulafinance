@@ -7,6 +7,8 @@ from django.utils import timezone
 from core.forms import MoneyField, MoneyInput, PersonChoiceField
 from employees.models import Employee
 
+from core.sms import codes_on
+
 from . import payouts, snippe
 from .models import PaymentRequest
 from django.utils.translation import gettext, gettext_lazy
@@ -228,7 +230,7 @@ class ForwardForm(forms.Form):
 
 class ApproveForm(forms.Form):
     payer = PersonChoiceField(queryset=Employee.objects.none(), label=gettext_lazy("Send to the accountant"),
-                              help_text=gettext_lazy("Who pays it: only people allowed to initiate payments are listed. They complete the payment with an SMS code; the amount cannot be changed."))
+                              help_text=gettext_lazy("Who pays it: only people allowed to initiate payments are listed. They complete the payment; the amount cannot be changed."))
     note = forms.CharField(label=gettext_lazy("Your minute"), required=False, widget=forms.Textarea(attrs={
         "rows": 3, "placeholder": gettext_lazy("e.g. Approved. Pay from the operations account.")}))
     attachment = forms.FileField(required=False)
@@ -282,7 +284,7 @@ class PrepareForm(forms.Form):
 
     via_snippe = forms.BooleanField(
         label=gettext_lazy("Send the money with Snippe"), required=False, widget=forms.CheckboxInput(attrs={"data-via-snippe": ""}),
-        help_text=gettext_lazy("The SMS code sends the money at once. Untick it if you pay by hand, outside this system."))
+        help_text=gettext_lazy("The money is sent as soon as you complete the payment. Untick it if you pay by hand, outside this system."))
 
     def __init__(self, *args, req=None, **kwargs):
         super().__init__(*args, **kwargs)
@@ -345,3 +347,8 @@ class ReleaseForm(forms.Form):
         "inputmode": "numeric", "autocomplete": "one-time-code", "class": "otp-input", "placeholder": "••••••"}),
         help_text=gettext_lazy("The 6-digit code sent to your phone (for now, the server console)."))
     note = forms.CharField(label=gettext_lazy("Note"), required=False, widget=forms.Textarea(attrs={"rows": 2}))
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if not codes_on():  # it then carries what the page showed (services.fingerprint)
+            self.fields["code"] = forms.CharField(required=False, widget=forms.HiddenInput)

@@ -22,7 +22,7 @@
       {% csrf_token %}<input type="hidden" name="next" value="{{ next_requests }}?tab=new&amp;open=req-{{ r.pk }}#requests">
       <div class="modal-body">
         <h2 id="req-{{ r.pk }}-title">{% translate "Approve" %} {{ r.number }}?</h2>
-        <p class="muted small">{{ r.title }} · {{ r.currency }} <strong>{{ r.amount|money }}</strong>{% if r.payee %} {% translate "to" %} {{ r.payee }}{% if r.payee_line %} ({{ r.payee_line }}){% endif %}{% elif r.pay_to == "employee" %} {% translate "to" %} {{ r.requested_by.full_name }}{% endif %}{% translate ". The accountant then completes the payment with an SMS code; the amount you approve cannot be changed." %}</p>
+        <p class="muted small">{{ r.title }} · {{ r.currency }} <strong>{{ r.amount|money }}</strong>{% if r.payee %} {% translate "to" %} {{ r.payee }}{% if r.payee_line %} ({{ r.payee_line }}){% endif %}{% elif r.pay_to == "employee" %} {% translate "to" %} {{ r.requested_by.full_name }}{% endif %}{% translate ". The accountant then completes the payment; the amount you approve cannot be changed." %}</p>
         <label class="decision-note"><span>{% translate "Send to the accountant" %} <span class="req">*</span></span>
           <select name="payer" required class="plain-select">
             <option value="">{% translate "Choose a payment officer…" %}</option>

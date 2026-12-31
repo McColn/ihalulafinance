@@ -15,7 +15,7 @@
   <div>
     <strong>{% translate "Confirm where the money goes" %}</strong>
     <p>{% if payment.is_net %}{% translate "Each employee's account comes from their profile (bank first, else mobile money). Change an account or switch to mobile money for this payment only; profiles stay as they are." %}{% else %}{% translate "Enter the account" %} {{ payment.payee }} {% translate "is paid on, and the control number or reference if there is one." %}{% endif %}
-      {% if editable %}{% translate "Then press" %} <strong>{% translate "Pay" %}</strong>{% translate ": a director must approve with an SMS code before the money is released." %}{% else %}{% translate "An accountant with “Payment initiation” confirms the accounts and sends it for approval." %}{% endif %}</p>
+      {% if editable %}{% translate "Then press" %} <strong>{% translate "Pay" %}</strong>{% if payment_codes %}{% translate ": a director must approve with an SMS code before the money is released." %}{% else %}{% translate ": a director must approve before the money is released." %}{% endif %}{% else %}{% translate "An accountant with “Payment initiation” confirms the accounts and sends it for approval." %}{% endif %}</p>
   </div>
 </div>
 {% elif payment.is_pending %}
@@ -118,7 +118,7 @@
   {% if editable and snippe_on %}
   <section class="card section-gap">
     <label class="check"><input type="checkbox" name="via_snippe"{% if snippe_default %} checked{% endif %}{% if snippe_problem %} disabled{% endif %}> <span><strong>{% translate "Send the money with Snippe" %}</strong>{% if snippe_test %} <span class="tag tone-amber">{% translate "Test" %}</span>{% endif %}</span></label>
-    <p class="muted small">{% if snippe_problem %}{{ snippe_problem }}{% else %}{% translate "The director's SMS code then sends the money to each account. Snippe charges a fee for each receiver, and cents are rounded to whole shillings. Untick it if you pay by hand." %}{% if not payment.is_net %} {% translate "Snippe cannot pay a control number." %}{% endif %}{% endif %}</p>
+    <p class="muted small">{% if snippe_problem %}{{ snippe_problem }}{% else %}{% translate "The director's approval then sends the money to each account. Snippe charges a fee for each receiver, and cents are rounded to whole shillings. Untick it if you pay by hand." %}{% if not payment.is_net %} {% translate "Snippe cannot pay a control number." %}{% endif %}{% endif %}</p>
     {% if by_hand and not snippe_problem %}<p class="small"><strong>{% translate "Snippe cannot pay these receivers. Correct them, or pay them by hand once the director approves:" %}</strong></p>
     <ul class="small">{% for name, why in by_hand %}<li><strong>{{ name }}</strong>: {{ why }}</li>{% endfor %}</ul>{% endif %}
   </section>
@@ -134,7 +134,7 @@
     <div class="modal-body confirm-body">
       <span class="confirm-icon tone-green">{% include "core/partials/icon.html" with name="banknote" %}</span>
       <h2 id="pay-title">{% translate "Send" %} {{ payment.title|lower }} {% translate "for final approval?" %}</h2>
-      <p>{{ payroll.currency }} <strong>{{ payment.due|money }}</strong> {% translate "to" %} {{ to_pay }} {% translate "receiver" %}{{ to_pay|pluralize }}{% translate ", on the accounts shown (your changes are saved first). A director approves it with an SMS code, and only then is the money released." %}</p>
+      <p>{{ payroll.currency }} <strong>{{ payment.due|money }}</strong> {% translate "to" %} {{ to_pay }} {% translate "receiver" %}{{ to_pay|pluralize }}{% translate ", on the accounts shown (your changes are saved first). A director approves it, and only then is the money released." %}</p>
       <label class="decision-note"><span>{% translate "Note for the approver" %} <em class="muted">{% translate "(optional)" %}</em></span><textarea name="note" rows="2" placeholder="{% translate "e.g. Two employees asked to be paid by M-Pesa this month" %}"></textarea></label>
     </div>
     <div class="modal-foot">

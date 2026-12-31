@@ -258,7 +258,7 @@ def payroll_approve(request, pk):
     except NotPending:
         messages.error(request, gettext("The {0} payroll was already decided by someone else.").format(payroll.label))
         return redirect(payroll)
-    messages.success(request, gettext("Payroll for {0} approved: the payslips are now available to employees and {1} payments wait for payment initiation. Each is recorded as an expense when a director releases it with the SMS code.").format(payroll.label, payroll.payments.count()))
+    messages.success(request, gettext("Payroll for {0} approved: the payslips are now available to employees and {1} payments wait for payment initiation. Each is recorded as an expense when a director releases it.").format(payroll.label, payroll.payments.count()))
     return redirect(_next(request, payroll))
 
 

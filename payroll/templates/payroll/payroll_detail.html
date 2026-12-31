@@ -34,7 +34,7 @@
 <div class="decision-banner tone-green">
   <span class="section-icon">{% include "core/partials/icon.html" with name="check" %}</span>
   <div><strong>{% translate "Approved" %}{% if payroll.decided_by %} {% translate "by" %} {{ payroll.decided_by.full_name }}{% endif %} {% translate "on" %} {{ payroll.decided_at|date:"d M Y, H:i" }}</strong>
-    <p>{% if payroll.decision_note %}“{{ payroll.decision_note }}” · {% endif %}{% translate "Employees can download their payslips." %}{% if payments %} {% translate "The money is paid through the payments below; each is recorded as an expense when a director releases it with the SMS code." %}{% else %} {% translate "Expenses were recorded at approval." %}{% endif %}</p></div>
+    <p>{% if payroll.decision_note %}“{{ payroll.decision_note }}” · {% endif %}{% translate "Employees can download their payslips." %}{% if payments %} {% translate "The money is paid through the payments below; each is recorded as an expense when a director releases it." %}{% else %} {% translate "Expenses were recorded at approval." %}{% endif %}</p></div>
 </div>
 {% else %}
 <div class="decision-banner tone-rose">
@@ -50,7 +50,7 @@
 <section class="card table-card section-gap-bottom">
   <header class="section-head">
     <span class="section-icon tone-green">{% include "core/partials/icon.html" with name="banknote" %}</span>
-    <div><h2>{% translate "Payments" %}</h2><p>{% translate "Net salaries and each deduction's total, paid separately: confirmed in Payment initiation, released by a director with an SMS code." %}</p></div>
+    <div><h2>{% translate "Payments" %}</h2><p>{% translate "Net salaries and each deduction's total, paid separately: confirmed in Payment initiation, released by a director." %}</p></div>
     {% if perms.payments.process_payment %}<a class="btn btn-ghost btn-sm head-action" href="{% url 'payment_queue' %}?tab=payroll">{% include "core/partials/icon.html" with name="arrow-right" %}<span>{% translate "Payment initiation" %}</span></a>{% endif %}
   </header>
   {% include "payroll/_payments_table.html" with link=can_open_payments act=perms.payments.process_payment %}

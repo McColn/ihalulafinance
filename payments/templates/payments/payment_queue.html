@@ -75,7 +75,7 @@
   <section class="card empty-state big">
     <span class="empty-icon tone-green">{% include "core/partials/icon.html" with name="check" %}</span>
     <h2>{% translate "Nothing to pay" %}</h2>
-    <p>{% translate "When a Director approves a request it appears here; if you are the one tagged, you also get a notification. You enter the payment details and complete it with an SMS code." %}</p>
+    <p>{% translate "When a Director approves a request it appears here; if you are the one tagged, you also get a notification. You enter the payment details and complete it." %}</p>
   </section>
   {% endif %}
   {% if sending %}
@@ -104,7 +104,7 @@
   <section class="card table-card section-gap">
     <header class="section-head">
       <span class="section-icon tone-violet">{% include "core/partials/icon.html" with name="lock" %}</span>
-      <div><h2>{% translate "Details entered · waiting for the SMS code" %}</h2><p>{% translate "Open one and type the code sent to you: it is paid at once and recorded in expenses." %}</p></div>
+      <div><h2>{% if payment_codes %}{% translate "Details entered · waiting for the SMS code" %}{% else %}{% translate "Details entered · waiting to be paid" %}{% endif %}</h2><p>{% if payment_codes %}{% translate "Open one and type the code sent to you: it is paid at once and recorded in expenses." %}{% else %}{% translate "Open one and press Pay: it is paid at once and recorded in expenses." %}{% endif %}</p></div>
     </header>
     <div class="table-wrap">
       <table class="data-table">
