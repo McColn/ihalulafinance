@@ -16,6 +16,7 @@ from django.utils.translation import gettext, gettext_lazy
 PAY_FIELDS = ["bank_name", "bank_branch", "bank_account_name", "bank_account_number",
               "mobile_money_network", "mobile_money_number"]
 from .phone import normalize_phone
+from .scope import limited_to
 
 
 def plain_number(value):
@@ -89,6 +90,12 @@ class EmployeeForm(SignatureFields, forms.ModelForm):
         self.editor = editor
         is_self = self.instance.pk == editor.pk
         self.fields["department"].empty_label = gettext("No department")
+        limited = limited_to(editor)
+        if limited is not None:
+            # A head of department keeps people in their own department(s).
+            keep = [d.pk for d in limited] + ([self.instance.department_id] if self.instance.department_id else [])
+            self.fields["department"].queryset = Department.objects.filter(pk__in=keep)
+            self.fields["department"].required = not is_self
         self.fields["manager"].empty_label = gettext("Nobody")
         self.fields["manager"].queryset = Employee.objects.filter(
             Q(is_active=True) | Q(pk=self.instance.manager_id)).exclude(pk=self.instance.pk)

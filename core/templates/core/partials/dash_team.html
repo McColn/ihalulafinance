@@ -1,0 +1,64 @@
+{% load i18n ui %}{# A head of department: their own people only #}
+<p class="dash-scope">{% include "core/partials/icon.html" with name="layers" %}{{ team.names }}</p>
+<div class="stat-grid stat-grid-4 dash-cash">
+  {% for s in team.stats %}
+    {% if s.url %}<a class="stat-card tone-{{ s.tone }}" href="{{ s.url }}">{% else %}<div class="stat-card is-static tone-{{ s.tone }}">{% endif %}
+      <span class="stat-icon">{% include "core/partials/icon.html" with name=s.icon %}</span>
+      <span class="stat-body"><small>{{ s.label }}</small><strong>{{ s.value }}</strong><em>{{ s.note }}</em></span>
+    {% if s.url %}</a>{% else %}</div>{% endif %}
+  {% endfor %}
+</div>
+
+<div class="dash-row dash-trio">
+  <section class="card dash-card">
+    <div class="dash-head">
+      <h2 class="dash-title">{% translate "Your employees" %}</h2>
+      {% if team.url %}<a class="dash-link" href="{{ team.url }}">{% translate "Open" %} {% include "core/partials/icon.html" with name="arrow-right" %}</a>{% endif %}
+    </div>
+    {% if team.people %}
+      <ul class="dash-list is-scroll" tabindex="0">
+        {% for p in team.people %}
+          <li class="dash-item">
+            {% include "core/partials/avatar.html" with person=p size="sm" %}
+            <span class="dash-item-body"><b>{{ p.full_name }}</b><small>{% if p.is_active and p.away_until %}{% translate "Until" %} {{ p.away_until|date:"d M" }}{% else %}{{ p.job_title|default:"—" }}{% endif %}</small></span>
+            {% if not p.is_active %}<span class="status pill-rose">{% translate "Inactive" %}</span>
+            {% elif p.away_until %}<span class="status pill-amber">{% translate "On leave" %}</span>
+            {% else %}<span class="status pill-green">{% translate "Active" %}</span>{% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <div class="dash-empty">{% include "core/partials/icon.html" with name="users" %}<p>{% translate "No employees yet." %}</p></div>
+    {% endif %}
+  </section>
+
+  {% include "core/partials/dash_tasks.html" %}
+
+  <section class="card dash-card">
+    <h2 class="dash-title">{% translate "Coming leave" %}</h2>
+    {% if team.upcoming %}
+      <ul class="dash-list">
+        {% for l in team.upcoming %}
+          <li class="dash-item">
+            {% include "core/partials/avatar.html" with person=l.employee size="sm" %}
+            <span class="dash-item-body"><b>{{ l.employee.full_name }}</b><small>{{ l.start_date|date:"d M" }} – {{ l.end_date|date:"d M Y" }}</small></span>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="dash-quiet">{% translate "No approved leave starts in the next 30 days." %}</p>
+    {% endif %}
+    {% if team.ranks %}
+      <h2 class="dash-title">{% translate "Leadership ranks" %}</h2>
+      <ul class="hbars">
+        {% for r in team.ranks %}
+          <li class="hbar-row{% if r.muted %} is-muted{% endif %}" tabindex="0" data-tip-title="{{ r.label }}" data-tip="{{ r.value }} · {{ r.share_label }}">
+            <span class="hbar-label">{{ r.label }}</span>
+            <span class="hbar-track"><span class="hbar-fill" style="width: {{ r.width }}%"></span></span>
+            <b class="hbar-value">{{ r.value }}</b>
+          </li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+  </section>
+</div>

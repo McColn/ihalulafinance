@@ -1,0 +1,18 @@
+{% load i18n ui %}
+<section class="card dash-card">
+  <div class="dash-head">
+    <div>
+      <h2 class="dash-title">{% translate "Payroll cost" %}</h2>
+    </div>
+    <a class="dash-link" href="{% url 'payroll_list' %}">{% translate "Payrolls" %} {% include "core/partials/icon.html" with name="arrow-right" %}</a>
+  </div>
+  {% include "core/partials/vchart.html" with bars=payroll.bars ticks=payroll.ticks money=True label="Payroll cost per month" %}
+  <p class="chart-key"><span><i class="key-solid"></i>{% translate "Approved" %}</span><span><i class="key-hatch"></i>{% translate "Pending approval" %}</span></p>
+  <details class="chart-table">
+    <summary>{% translate "Show as table" %}</summary>
+    <table class="mini-table">
+      <thead><tr><th>{% translate "Month" %}</th><th>{% translate "Total cost" %}</th><th>{% translate "Net pay" %}</th><th>{% translate "Status" %}</th></tr></thead>
+      <tbody>{% for b in payroll.bars %}<tr><td>{{ b.full }}</td><td>{{ b.value|money }}</td><td>{{ b.net|money }}</td><td>{{ b.status }}</td></tr>{% endfor %}</tbody>
+    </table>
+  </details>
+</section>

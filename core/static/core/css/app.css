@@ -2332,6 +2332,28 @@ html[data-theme="dark"] .task-count { background: var(--gold); color: var(--navy
 .status-rows b { text-align: right; font-size: 15px; color: var(--heading); }
 .status-rows em { font-style: normal; text-align: right; white-space: nowrap; color: var(--muted); font-variant-numeric: tabular-nums; }
 
+/* ---- Personal and department dashboards ---- */
+.dash-duo { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.dash-scope { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 15px; font-weight: 600; color: var(--heading); }
+.dash-scope .icon { width: 18px; height: 18px; color: var(--gold); }
+.page-scope { margin-bottom: 14px; }
+.dash-welcome { display: flex; align-items: center; gap: 18px; padding: 22px 24px; border-radius: 22px; }
+.dash-welcome-body { flex: 1; min-width: 0; }
+.dash-welcome h2 { margin: 0; font-size: 22px; font-weight: 700; color: var(--heading); }
+.dash-welcome p { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
+.dash-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.dash-list.is-scroll { max-height: 380px; overflow-y: auto; }
+.dash-item { display: flex; align-items: center; gap: 12px; padding: 8px; border-radius: 12px; color: var(--text); text-decoration: none; }
+a.dash-item:hover { background: var(--surface-2); }
+.dash-item-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.dash-item-body b { font-size: 13.5px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dash-item-body.is-text b { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.dash-item.is-unread .dash-item-body b { font-weight: 700; }
+.dash-item-body small { font-size: 12.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dash-item .status { flex-shrink: 0; }
+.dash-quiet { margin: 0; font-size: 13px; color: var(--muted); }
+.hbar-row.is-wide { grid-template-columns: minmax(90px, 40%) minmax(0, 1fr) 74px; }
+
 /* ---- Notes, empty states, tooltip ---- */
 .dash-note { display: flex; align-items: center; gap: 8px; margin-top: auto; padding: 10px 12px; border-radius: 12px;
   background: var(--gold-soft); color: var(--heading); font-size: 13px; font-weight: 500; text-decoration: none; }
@@ -2353,6 +2375,9 @@ html[data-theme="dark"] .chart-tip { background: #1c2152; border: 1px solid rgba
   .dash, .dash-row { gap: 16px; }
   .dash-stats, .dash-stats.stat-grid, .dash-cash.stat-grid { grid-template-columns: 1fr; }
   .card.dash-card { padding: 18px; }
+  .dash-duo { grid-template-columns: minmax(0, 1fr); }
+  .dash-welcome { flex-wrap: wrap; padding: 18px; }
+  .dash-welcome .btn { width: 100%; }
   .dept-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .dash-head { flex-wrap: wrap; }
 }

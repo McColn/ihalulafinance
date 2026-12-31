@@ -19,6 +19,7 @@
 {% endblock %}
 
 {% block content %}
+{% if limited is not None %}<p class="dash-scope page-scope">{% include "core/partials/icon.html" with name="layers" %}{% for d in limited %}{{ d.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}
 <div class="stat-grid">
   {% for s in stats %}
     <a class="stat-card tone-{{ s.tone }}{% if s.alert %} is-alert{% endif %}" href="{{ s.url }}">
@@ -70,7 +71,7 @@
         <select name="department">
           <option value="">{% translate "All departments" %}</option>
           {% for d in departments %}<option value="{{ d.pk }}"{% if f.department == d.pk %} selected{% endif %}>{{ d.name }}</option>{% endfor %}
-          <option value="none"{% if f.department == "none" %} selected{% endif %}>{% translate "— No department" %}</option>
+          {% if limited is None %}<option value="none"{% if f.department == "none" %} selected{% endif %}>{% translate "— No department" %}</option>{% endif %}
         </select>
       </label>
       <label class="mini-field"><span>{% translate "Employment type" %}</span>

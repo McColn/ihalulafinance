@@ -1,0 +1,17 @@
+{% load i18n %}
+<section class="card dash-card">
+  <div class="dash-head">
+    <div>
+      <h2 class="dash-title">{% translate "Waiting for you" %}</h2>
+    </div>
+  </div>
+  <ul class="task-list">
+    {% for t in tasks %}
+      <li><a class="task-row tone-{{ t.tone }}{% if not t.count %} is-clear{% endif %}" href="{{ t.url }}">
+        <span class="task-icon">{% include "core/partials/icon.html" with name=t.icon %}</span>
+        <span class="task-label">{{ t.label }}</span>
+        <b class="task-count">{{ t.count }}</b>
+      </a></li>
+    {% endfor %}
+  </ul>
+</section>

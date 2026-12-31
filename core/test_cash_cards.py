@@ -61,4 +61,4 @@ class CashCardTests(TestCase):
             self.client.force_login(user)
             r = self.client.get(reverse("dashboard"))
             self.assertEqual(r.status_code, 200)
-            self.assertEqual("dash-cash" in r.content.decode(), seen)
+            self.assertEqual("Money in this month" in r.content.decode(), seen)

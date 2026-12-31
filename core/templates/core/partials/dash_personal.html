@@ -1,0 +1,86 @@
+{% load i18n ui %}{# Everyone else: a page about themselves #}
+<section class="card dash-welcome">
+  {% include "core/partials/avatar.html" with person=request.user size="lg" %}
+  <div class="dash-welcome-body">
+    <h2>{{ greeting }}, {{ request.user.first_name }}!</h2>
+    <p>{% if waiting %}{% translate "Welcome back. Some things are waiting for you below." %}{% else %}{% translate "Welcome back. Nothing is waiting for you right now." %}{% endif %}</p>
+  </div>
+  <a class="btn btn-outline" href="{% url 'my_leaves' %}?apply=1">{% include "core/partials/icon.html" with name="calendar" %}<span>{% translate "Apply for leave" %}</span></a>
+</section>
+<div class="stat-grid stat-grid-4 dash-cash">
+  {% for s in personal.stats %}
+    {% if s.url %}<a class="stat-card tone-{{ s.tone }}" href="{{ s.url }}">{% else %}<div class="stat-card is-static tone-{{ s.tone }}">{% endif %}
+      <span class="stat-icon">{% include "core/partials/icon.html" with name=s.icon %}</span>
+      <span class="stat-body"><small>{{ s.label }}</small><strong>{{ s.value }}</strong><em>{{ s.note }}</em></span>
+    {% if s.url %}</a>{% else %}</div>{% endif %}
+  {% endfor %}
+</div>
+
+<div class="dash-row dash-duo">
+  <section class="card dash-card">
+    <div class="dash-head">
+      <h2 class="dash-title">{% translate "Latest notifications" %}</h2>
+      <a class="dash-link" href="{% url 'notifications' %}">{% translate "Open" %} {% include "core/partials/icon.html" with name="arrow-right" %}</a>
+    </div>
+    {% if personal.notifications %}
+      <ul class="dash-list">
+        {% for n in personal.notifications %}
+          <li><a class="dash-item{% if n.is_unread %} is-unread{% endif %}" href="{% url 'notification_open' n.pk %}">
+            <span class="task-icon tone-{{ n.tone }}">{% include "core/partials/icon.html" with name=n.icon %}</span>
+            <span class="dash-item-body is-text"><b>{{ n.text }}</b><small>{{ n.created_at|timesince|cut_first }} {% translate "ago" %}</small></span>
+            {% if n.is_unread %}<i class="notif-dot" role="img" aria-label="{% translate "Unread" %}"></i>{% endif %}
+          </a></li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <div class="dash-empty">{% include "core/partials/icon.html" with name="bell" %}<p>{% translate "No notifications yet" %}</p></div>
+    {% endif %}
+  </section>
+
+  <section class="card dash-card">
+    <div class="dash-head">
+      <h2 class="dash-title">{% translate "My latest requests" %}</h2>
+      <a class="dash-link" href="{% url 'request_mine' %}">{% translate "Open" %} {% include "core/partials/icon.html" with name="arrow-right" %}</a>
+    </div>
+    {% if personal.requests %}
+      <ul class="dash-list">
+        {% for r in personal.requests %}
+          <li><a class="dash-item" href="{% url 'request_detail' r.obj.pk %}">
+            <span class="dash-item-body"><b>{{ r.obj.title }}</b><small>{{ r.obj.currency }} {{ r.obj.amount|money }} · {{ r.obj.created_at|date:"d M Y" }}</small></span>
+            <span class="status pill-{{ r.tone }}">{{ r.status }}</span>
+          </a></li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <div class="dash-empty">{% include "core/partials/icon.html" with name="send" %}<p>{% translate "No payment requests yet." %}</p></div>
+    {% endif %}
+  </section>
+
+  {% include "core/partials/dash_tasks.html" %}
+
+  <section class="card dash-card">
+    <div class="dash-head">
+      <h2 class="dash-title">{% translate "Leave days left" %}</h2>
+      <a class="dash-link" href="{% url 'my_leaves' %}">{% translate "Open" %} {% include "core/partials/icon.html" with name="arrow-right" %}</a>
+    </div>
+    {% if personal.balances %}
+      <ul class="hbars">
+        {% for b in personal.balances %}
+          <li class="hbar-row is-wide" tabindex="0" data-tip-title="{{ b.type.name }}" data-tip="{{ b.left|floatformat:"-1" }} / {{ b.entitled|floatformat:"-1" }}">
+            <span class="hbar-label">{{ b.type.name }}</span>
+            <span class="hbar-track">{% if b.left %}<span class="hbar-fill" style="width: {{ b.width }}%"></span>{% endif %}</span>
+            <b class="hbar-value">{{ b.left|floatformat:"-1" }} / {{ b.entitled|floatformat:"-1" }}</b>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="dash-quiet">{% translate "No leave types with a number of days yet." %}</p>
+    {% endif %}
+    {% if personal.leave %}
+      <a class="dash-note" href="{{ personal.leave.get_absolute_url }}">{% include "core/partials/icon.html" with name="calendar" %}{% if personal.leave.is_current %}{% translate "You are on leave:" %}{% else %}{% translate "Your next leave:" %}{% endif %} {{ personal.leave.start_date|date:"d M" }} – {{ personal.leave.end_date|date:"d M Y" }}</a>
+    {% endif %}
+    {% if personal.holiday %}
+      <p class="dash-quiet">{% translate "Next public holiday:" %} <b>{{ personal.holiday.name }}</b>, {{ personal.holiday.date|date:"d M Y" }}</p>
+    {% endif %}
+  </section>
+</div>

@@ -21,6 +21,9 @@
 {% localize off %}
 <div class="dash">
 
+{% if personal %}{% include "core/partials/dash_personal.html" %}{% endif %}
+{% if team %}{% include "core/partials/dash_team.html" %}{% endif %}
+
 {% if cash %}
   {# ---------------------------------------------------------------- money in and out #}
   <div class="stat-grid stat-grid-4 dash-cash">
@@ -135,23 +138,7 @@
     </section>
 
     {% if payroll %}
-      <section class="card dash-card">
-        <div class="dash-head">
-          <div>
-            <h2 class="dash-title">{% translate "Payroll cost" %}</h2>
-          </div>
-          <a class="dash-link" href="{% url 'payroll_list' %}">{% translate "Payrolls" %} {% include "core/partials/icon.html" with name="arrow-right" %}</a>
-        </div>
-        {% include "core/partials/vchart.html" with bars=payroll.bars ticks=payroll.ticks money=True label="Payroll cost per month" %}
-        <p class="chart-key"><span><i class="key-solid"></i>{% translate "Approved" %}</span><span><i class="key-hatch"></i>{% translate "Pending approval" %}</span></p>
-        <details class="chart-table">
-          <summary>{% translate "Show as table" %}</summary>
-          <table class="mini-table">
-            <thead><tr><th>{% translate "Month" %}</th><th>{% translate "Total cost" %}</th><th>{% translate "Net pay" %}</th><th>{% translate "Status" %}</th></tr></thead>
-            <tbody>{% for b in payroll.bars %}<tr><td>{{ b.full }}</td><td>{{ b.value|money }}</td><td>{{ b.net|money }}</td><td>{{ b.status }}</td></tr>{% endfor %}</tbody>
-          </table>
-        </details>
-      </section>
+      {% include "core/partials/dash_payroll.html" %}
     {% endif %}
 
     <section class="card dash-card">
@@ -181,24 +168,12 @@
 {% endif %}
 
   {# ---------------------------------------------------------------- work in progress #}
+  {% if work %}
   <div class="dash-row dash-trio">
-    <section class="card dash-card">
-      <div class="dash-head">
-        <div>
-          <h2 class="dash-title">{% translate "Waiting for you" %}</h2>
-        </div>
-      </div>
-      <ul class="task-list">
-        {% for t in tasks %}
-          <li><a class="task-row tone-{{ t.tone }}{% if not t.count %} is-clear{% endif %}" href="{{ t.url }}">
-            <span class="task-icon">{% include "core/partials/icon.html" with name=t.icon %}</span>
-            <span class="task-label">{{ t.label }}</span>
-            <b class="task-count">{{ t.count }}</b>
-          </a></li>
-        {% endfor %}
-      </ul>
-    </section>
+    {% if payroll and not people %}{% include "core/partials/dash_payroll.html" %}{% endif %}
+    {% if not team %}{% include "core/partials/dash_tasks.html" %}{% endif %}
 
+    {% if requests %}
     <section class="card dash-card">
       <div class="dash-head">
         <div>
@@ -219,7 +194,9 @@
         <div class="dash-empty">{% include "core/partials/icon.html" with name="send" %}<p>{% translate "No payment requests yet." %}</p></div>
       {% endif %}
     </section>
+    {% endif %}
 
+    {% if documents %}
     <section class="card dash-card">
       <div class="dash-head">
         <div>
@@ -242,7 +219,9 @@
       {% endif %}
       <a class="dash-note" href="{% url 'my_files' %}">{% include "core/partials/icon.html" with name="folder" %}{% translate "Files you uploaded:" %} {{ documents.mine }}</a>
     </section>
+    {% endif %}
   </div>
+  {% endif %}
 
 </div>
 {% endlocalize %}

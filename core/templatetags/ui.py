@@ -19,6 +19,13 @@ def qs(context, **changes):
 
 
 @register.filter
+def opened_by(employee, user):
+    """{% if person|opened_by:request.user %}: may they open this person's profile?"""
+    from employees.scope import can_open
+    return bool(employee) and can_open(user, employee)
+
+
+@register.filter
 def field_type(bound_field):
     """Widget kind for styling: input, select, textarea, checkbox, file."""
     widget = bound_field.field.widget

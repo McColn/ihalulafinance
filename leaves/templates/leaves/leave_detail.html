@@ -49,7 +49,7 @@
       {% if req.certificate_status %}<span class="status pill-{{ req.certificate_tone }}">{{ req.leave_type.certificate_label }}: {{ req.get_certificate_status_display|lower }}</span>{% endif %}
     </div>
     <dl class="req-facts">
-      <div><dt>{% translate "Employee" %}</dt><dd class="with-avatar">{% include "core/partials/avatar.html" with person=req.employee size="sm" %}<span>{% if perms.employees.view_employee %}<a class="link" href="{% url 'employee_detail' req.employee.pk %}">{{ req.employee.full_name }}</a>{% else %}{{ req.employee.full_name }}{% endif %}<small>{{ req.employee.job_title|default:"" }}{% if req.employee.department %}{% if req.employee.job_title %} · {% endif %}{{ req.employee.department.name }}{% endif %}</small></span></dd></div>
+      <div><dt>{% translate "Employee" %}</dt><dd class="with-avatar">{% include "core/partials/avatar.html" with person=req.employee size="sm" %}<span>{% if req.employee|opened_by:request.user %}<a class="link" href="{% url 'employee_detail' req.employee.pk %}">{{ req.employee.full_name }}</a>{% else %}{{ req.employee.full_name }}{% endif %}<small>{{ req.employee.job_title|default:"" }}{% if req.employee.department %}{% if req.employee.job_title %} · {% endif %}{{ req.employee.department.name }}{% endif %}</small></span></dd></div>
       <div><dt>{% translate "From" %}</dt><dd>{{ req.start_date|date:"D d M Y" }}</dd></div>
       <div><dt>{% translate "To" %}</dt><dd>{{ req.end_date|date:"D d M Y" }}<small>{% translate "back" %} {{ req.return_date|date:"D d M" }}</small></dd></div>
       <div><dt>{% translate "Work handed over to" %}</dt><dd>{{ req.handover_to.full_name|default:"—" }}</dd></div>

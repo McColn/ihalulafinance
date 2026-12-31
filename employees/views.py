@@ -16,7 +16,7 @@ from core.models import CompanySettings
 from core.decorators import perm_required
 
 from core.signatures import SignatureForm, serve_png
-from . import filters
+from . import filters, scope
 from .excel import employees_workbook
 from accounts.impersonate import can_impersonate
 from assets.services import held_by as held_assets
@@ -31,8 +31,9 @@ PER_PAGE = 15
 
 
 def _can_manage(editor, employee):
-    """Superuser accounts can only be changed by superusers."""
-    return editor.is_superuser or not employee.is_superuser
+    """Superuser accounts can only be changed by superusers, and a head of department only
+    changes their own people."""
+    return (editor.is_superuser or not employee.is_superuser) and scope.can_reach(editor, employee)
 
 
 def _require_manage(editor, employee):
@@ -50,12 +51,13 @@ def _is_fetch(request):
 @perm_required("employees.view_employee")
 def employee_list(request):
     f = filters.read_filters(request.GET)
+    user = request.user
+    limited = scope.limited_to(user)  # a head of department: their own people only
     queryset = filters.apply_filters(
-        Employee.objects.select_related("department").prefetch_related("groups"), f)
+        scope.visible(user).select_related("department").prefetch_related("groups"), f)
     page = Paginator(queryset, PER_PAGE).get_page(request.GET.get("page"))
     for e in page.object_list:
         e.contract = e.contract_info(f["alert_days"])
-    user = request.user
     context = {
         "page": page,
         "f": f,
@@ -75,7 +77,7 @@ def employee_list(request):
 
     today = timezone.localdate()
     soon = today + timedelta(days=f["alert_days"])
-    totals = Employee.objects.aggregate(
+    totals = scope.visible(user).aggregate(
         total=Count("pk"),
         active=Count("pk", filter=Q(is_active=True)),
         new=Count("pk", filter=Q(date_joined__gte=today.replace(day=1), date_joined__lte=today)),
@@ -88,7 +90,8 @@ def employee_list(request):
             {"label": gettext("Total employees"), "value": totals["total"], "icon": "users", "tone": "indigo",
              "url": "?", "note": gettext("{0} joined in the last 90 days").format(totals['recent'])},
             {"label": gettext("Active"), "value": totals["active"], "icon": "check", "tone": "green",
-             "url": "?status=active", "note": _pct(totals["active"], totals["total"]) + gettext(" of all employees")},
+             "url": "?status=active", "note": _pct(totals["active"], totals["total"]) + (
+                 gettext(" of all employees") if limited is None else gettext(" of your employees"))},
             {"label": gettext("Inactive"), "value": totals["total"] - totals["active"], "icon": "pause", "tone": "slate",
              "url": "?status=inactive", "note": gettext("Cannot sign in")},
             {"label": gettext("Joined this month"), "value": totals["new"], "icon": "user-plus", "tone": "violet",
@@ -100,7 +103,8 @@ def employee_list(request):
              "url": "?status=active&contract=expired&sort=contract", "note": gettext("Active employees, past due date"),
              "alert": totals["expired"] > 0},
         ],
-        "departments": Department.objects.all(),
+        "departments": Department.objects.all() if limited is None else limited,
+        "limited": limited,
         "roles": Role.objects.all(),
         "ranks": LeadershipRank.objects.order_by("level"),
         "types": Employee.EmploymentType.choices,
@@ -119,7 +123,7 @@ def employee_export(request):
     f = filters.read_filters(request.GET)
     include_salary = request.user.has_perm("employees.view_salary")
     queryset = filters.apply_filters(
-        Employee.objects.select_related("department", "manager").prefetch_related("groups", "other_deductions"), f)
+        scope.visible(request.user).select_related("department", "manager").prefetch_related("groups", "other_deductions"), f)
     return employees_workbook(queryset, filters.describe(f), f["alert_days"], include_salary=include_salary)
 
 
@@ -128,7 +132,7 @@ def employee_export(request):
 def employee_bulk_status(request):
     activate = request.POST.get("action") == "activate"
     ids = [int(i) for i in request.POST.getlist("ids") if i.isdigit()]
-    queryset = Employee.objects.filter(pk__in=ids).exclude(pk=request.user.pk)
+    queryset = scope.visible(request.user).filter(pk__in=ids).exclude(pk=request.user.pk)
     if not request.user.is_superuser:
         queryset = queryset.exclude(is_superuser=True)
     count = queryset.exclude(is_active=activate).update(is_active=activate, updated_at=timezone.now())
@@ -143,7 +147,6 @@ def employee_bulk_status(request):
 # --------------------------------------------------------------------------
 # One employee
 # --------------------------------------------------------------------------
-@login_required
 def _leave_summary(request, employee, is_self):
     """The profile's leave card: balances (consumption) per type and the year's requests."""
     user = request.user
@@ -166,12 +169,13 @@ def _leave_summary(request, employee, is_self):
             "missing": sum(1 for r in requests if r.certificate_missing)}
 
 
+@login_required
 def employee_detail(request, pk, password_form=None):
     employee = get_object_or_404(
         Employee.objects.select_related("department", "manager").prefetch_related("groups", "other_deductions"), pk=pk)
     user = request.user
     is_self = employee.pk == user.pk
-    if not (is_self or user.has_perm("employees.view_employee")):
+    if not scope.can_open(user, employee):
         raise PermissionDenied
     manageable = _can_manage(user, employee)
     can_manage_access = manageable and user.has_perm("employees.manage_access") and not is_self
@@ -330,6 +334,7 @@ def department_list(request, form=None, editing=None):
         "can_edit": request.user.has_perm("employees.change_department"),
         "can_delete": request.user.has_perm("employees.delete_department"),
         "can_view_employees": request.user.has_perm("employees.view_employee"),
+        "limited": scope.limited_to(request.user),
     })
 
 
@@ -487,7 +492,8 @@ def rank_list(request, form=None, editing=None):
         "can_add": request.user.has_perm("employees.add_leadershiprank"),
         "can_edit": request.user.has_perm("employees.change_leadershiprank"),
         "can_delete": request.user.has_perm("employees.delete_leadershiprank"),
-        "can_view_employees": request.user.has_perm("employees.view_employee"),
+        # The counts are of the whole company; a head's list is not.
+        "can_view_employees": request.user.has_perm("employees.view_employee") and scope.limited_to(request.user) is None,
     })
 
 

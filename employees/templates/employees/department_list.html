@@ -1,6 +1,6 @@
 {% extends "core/panel.html" %}
 
-{% load i18n %}
+{% load i18n ui %}
 {% block title %}{% translate "Departments" %}{% endblock %}
 {% block topbar_title %}{% translate "Settings" %}{% endblock %}
 {% block breadcrumb %}<nav class="breadcrumb"><span>{% translate "Settings" %}</span><span>/</span><span>{% translate "Departments" %}</span></nav>{% endblock %}
@@ -40,11 +40,11 @@
     <div class="meter" title="{{ d.active }} of {{ d.total }} active"><span style="width: {% if d.total %}{% widthratio d.active d.total 100 %}{% else %}0{% endif %}%"></span></div>
     <footer class="dept-foot">
       {% if d.head %}
-        <a class="person small" href="{% url 'employee_detail' d.head.pk %}">{% include "core/partials/avatar.html" with person=d.head size="sm" %}<span class="person-text"><strong>{{ d.head.full_name }}</strong><small>{% translate "Head of department" %}</small></span></a>
+        <a class="person small"{% if d.head|opened_by:request.user %} href="{% url 'employee_detail' d.head.pk %}"{% endif %}>{% include "core/partials/avatar.html" with person=d.head size="sm" %}<span class="person-text"><strong>{{ d.head.full_name }}</strong><small>{% translate "Head of department" %}</small></span></a>
       {% else %}
         <span class="muted small">{% translate "No head assigned" %}</span>
       {% endif %}
-      {% if can_view_employees and d.total %}<a class="link small" href="{% url 'employee_list' %}?department={{ d.pk }}">{% translate "View" %} {% include "core/partials/icon.html" with name="arrow-right" %}</a>{% endif %}
+      {% if can_view_employees and d.total %}{% if limited is None or d in limited %}<a class="link small" href="{% url 'employee_list' %}?department={{ d.pk }}">{% translate "View" %} {% include "core/partials/icon.html" with name="arrow-right" %}</a>{% endif %}{% endif %}
     </footer>
   </article>
   {% endfor %}

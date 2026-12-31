@@ -220,7 +220,7 @@
       </header>
       <div class="people-grid">
         {% for r in reports %}
-          <a class="person tile" href="{% url 'employee_detail' r.pk %}">{% include "core/partials/avatar.html" with person=r %}<span class="person-text"><strong>{{ r.full_name }}</strong><small>{{ r.job_title|default:r.department|default:"—" }}</small></span>{% include "core/partials/icon.html" with name="chevron-right" %}</a>
+          <a class="person tile"{% if r|opened_by:request.user %} href="{% url 'employee_detail' r.pk %}"{% endif %}>{% include "core/partials/avatar.html" with person=r %}<span class="person-text"><strong>{{ r.full_name }}</strong><small>{{ r.job_title|default:r.department|default:"—" }}</small></span>{% include "core/partials/icon.html" with name="chevron-right" %}</a>
         {% endfor %}
       </div>
     </section>
@@ -308,7 +308,7 @@
     <section class="card">
       <h2 class="side-title">{% translate "Reports to" %}</h2>
       {% if employee.manager %}
-        <a class="person tile" href="{% url 'employee_detail' employee.manager.pk %}">{% include "core/partials/avatar.html" with person=employee.manager %}<span class="person-text"><strong>{{ employee.manager.full_name }}</strong><small>{{ employee.manager.job_title|default:"—" }}</small></span>{% include "core/partials/icon.html" with name="chevron-right" %}</a>
+        <a class="person tile"{% if employee.manager|opened_by:request.user %} href="{% url 'employee_detail' employee.manager.pk %}"{% endif %}>{% include "core/partials/avatar.html" with person=employee.manager %}<span class="person-text"><strong>{{ employee.manager.full_name }}</strong><small>{{ employee.manager.job_title|default:"—" }}</small></span>{% include "core/partials/icon.html" with name="chevron-right" %}</a>
       {% else %}
         <p class="soft-empty">{% include "core/partials/icon.html" with name="info" %}{% translate "No manager assigned." %}</p>
       {% endif %}

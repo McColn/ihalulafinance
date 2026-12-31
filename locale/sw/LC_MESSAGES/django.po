@@ -12638,3 +12638,84 @@ msgstr "mapato na matumizi ni sawa"
 #, python-brace-format
 msgid "In {0} · Out {1}"
 msgstr "Mapato {0} · Matumizi {1}"
+
+msgid "Department employees"
+msgstr "Wafanyakazi wa idara yako"
+
+#, python-brace-format
+msgid "{0} inactive"
+msgstr "{0} hawapo kazini"
+
+#, python-brace-format
+msgid "{0} more in the next 30 days"
+msgstr "{0} zaidi ndani ya siku 30 zijazo"
+
+msgid "Contracts ending soon"
+msgstr "Mikataba inayokaribia kuisha"
+
+#, python-brace-format
+msgid "in the next {0} days"
+msgstr "ndani ya siku {0} zijazo"
+
+#, python-brace-format
+msgid "{0} in all"
+msgstr "{0} kwa jumla"
+
+msgid "Requests sent"
+msgstr "Maombi uliyotuma"
+
+#, python-brace-format
+msgid "{0} under review"
+msgstr "{0} yanapitiwa"
+
+msgid "Approved requests"
+msgstr "Maombi yaliyoidhinishwa"
+
+#, python-brace-format
+msgid "{0} already paid"
+msgstr "{0} yameshalipwa"
+
+msgid "Cancelled requests"
+msgstr "Maombi yaliyofutwa"
+
+msgid "rejected or withdrawn"
+msgstr "yaliyokataliwa au kuondolewa"
+
+msgid "Your employees"
+msgstr "Wafanyakazi wako"
+
+msgid "Coming leave"
+msgstr "Likizo zijazo"
+
+msgid "No approved leave starts in the next 30 days."
+msgstr "Hakuna likizo iliyoidhinishwa inayoanza ndani ya siku 30 zijazo."
+
+msgid "Welcome back. Some things are waiting for you below."
+msgstr "Karibu tena. Kuna mambo yanakusubiri hapa chini."
+
+msgid "Welcome back. Nothing is waiting for you right now."
+msgstr "Karibu tena. Hakuna kinachokusubiri kwa sasa."
+
+msgid "Latest notifications"
+msgstr "Arifa za karibuni"
+
+msgid "My latest requests"
+msgstr "Maombi yangu ya karibuni"
+
+msgid "Leave days left"
+msgstr "Siku za likizo zilizobaki"
+
+msgid "No leave types with a number of days yet."
+msgstr "Hakuna aina za likizo zenye idadi ya siku bado."
+
+msgid "You are on leave:"
+msgstr "Uko likizo:"
+
+msgid "Your next leave:"
+msgstr "Likizo yako ijayo:"
+
+msgid "Next public holiday:"
+msgstr "Sikukuu ijayo:"
+
+msgid " of your employees"
+msgstr " ya wafanyakazi wako"

@@ -9,7 +9,7 @@ fixed order and follow the department, never its rank; more than eight
 departments fold into a grey "Other".
 """
 import math
-from datetime import date
+from datetime import date, timedelta
 
 from django.db.models import Count, Q, Sum
 from django.urls import reverse
@@ -20,6 +20,9 @@ from core.dates import month_label
 PALETTE = ["#3d4fd6", "#c8902a", "#1f9d74", "#e0702e", "#2b9bd8", "#c2569e", "#8f9a1f", "#7b5ae0"]
 OTHER = "#8b93a7"
 MAX_SLICES = 8
+
+# Who sees which dashboard (see build; directors and heads: employees/scope.py).
+FINANCE = ("payments.process_payment", "payroll.view_payroll", "finance.view_income", "finance.view_expense")
 
 
 def pct(part, whole):
@@ -352,20 +355,131 @@ def tasks_section(user):
     return tasks
 
 
+def team_section(user, departments, today):
+    """For a head of department: the people of their own department(s), and nobody else."""
+    from core.models import CompanySettings
+    from employees.models import Employee, LeadershipRank
+    from leaves.models import LeaveRequest
+
+    staff = Employee.objects.filter(department__in=departments)
+    alert_days = CompanySettings.load().contract_alert_days  # as on the employee list
+    soon = today + timedelta(days=alert_days)
+    totals = staff.aggregate(
+        total=Count("pk"),
+        active=Count("pk", filter=Q(is_active=True)),
+        year=Count("pk", filter=Q(date_joined__year=today.year)),
+        ending=Count("pk", filter=Q(is_active=True, contract_end__range=(today, soon))),
+    )
+    total, active = totals["total"], totals["active"]
+    away = {}
+    for leave in LeaveRequest.objects.filter(employee__in=staff, status=LeaveRequest.Status.APPROVED,
+                                             start_date__lte=today, end_date__gte=today).order_by("end_date"):
+        away[leave.employee_id] = leave.end_date
+    upcoming = list(LeaveRequest.objects.filter(
+        employee__in=staff.filter(is_active=True), status=LeaveRequest.Status.APPROVED, start_date__gt=today,
+        start_date__lte=today + timedelta(days=30)).select_related("employee").order_by("start_date"))
+    # The employee list needs its own permission, and shows one department at a time.
+    url = ""
+    if len(departments) == 1 and user.has_perm("employees.view_employee"):
+        url = f"{reverse('employee_list')}?department={departments[0].pk}"
+    stats = [
+        {"label": gettext("Department employees"), "value": total, "icon": "users", "tone": "indigo", "url": url,
+         "note": gettext("{0} joined in {1}").format(totals["year"], today.year)},
+        {"label": gettext("Active employees"), "value": active, "icon": "check", "tone": "green",
+         "url": url and url + "&status=active", "note": gettext("{0} inactive").format(total - active)},
+        {"label": gettext("On leave today"), "value": len(away), "icon": "calendar", "tone": "amber", "url": "",
+         "note": gettext("{0} more in the next 30 days").format(len(upcoming))},
+        {"label": gettext("Contracts ending soon"), "value": totals["ending"], "icon": "clock", "tone": "rose",
+         "url": url and url + "&status=active&contract=expiring", "note": gettext("in the next {0} days").format(alert_days)},
+    ]
+    people = list(staff.order_by("-is_active", "first_name", "last_name"))
+    for person in people:
+        person.away_until = away.get(person.pk)
+    ranks = [{"label": r.name, "value": r.n} for r in LeadershipRank.objects.annotate(
+        n=Count("employees", filter=Q(employees__is_active=True, employees__department__in=departments)))
+        .order_by("-level", "name") if r.n]
+    no_rank = staff.filter(is_active=True, rank__isnull=True).count()
+    if no_rank:
+        ranks.append({"label": gettext("No rank"), "value": no_rank, "muted": True})
+    top = max((r["value"] for r in ranks), default=0)
+    for r in ranks:
+        r["width"], r["share_label"] = pct(r["value"], top), pct_label(r["value"], active)
+    return {"names": ", ".join(d.name for d in departments), "stats": stats, "people": people, "url": url,
+            "upcoming": upcoming[:6], "ranks": ranks}
+
+
+def personal_section(user, today):
+    """For everyone else: their own notifications, payment requests and leave."""
+    from core.models import Notification
+    from leaves import services as leave
+    from leaves.models import LeaveRequest
+    from payments.models import PaymentRequest
+
+    status = PaymentRequest.Status
+    mine = PaymentRequest.objects.filter(requested_by=user)
+    by = {r["status"]: r["n"] for r in mine.order_by().values("status").annotate(n=Count("pk"))}
+    # Approved stays approved while the accountant pays it and once it is paid.
+    approved = sum(by.get(s, 0) for s in (status.APPROVED, status.READY, status.SENDING, status.PAID))
+    notes = Notification.objects.filter(recipient=user)
+    unread = notes.filter(read_at__isnull=True).count()
+    url = reverse("request_mine")
+    stats = [
+        {"label": gettext("Unread notifications"), "value": unread, "icon": "bell", "tone": "indigo",
+         "url": reverse("notifications"), "note": gettext("{0} in all").format(notes.count())},
+        {"label": gettext("Requests sent"), "value": sum(by.values()), "icon": "send", "tone": "blue", "url": url,
+         "note": gettext("{0} under review").format(by.get(status.IN_REVIEW, 0))},
+        {"label": gettext("Approved requests"), "value": approved, "icon": "check", "tone": "green", "url": url,
+         "note": gettext("{0} already paid").format(by.get(status.PAID, 0))},
+        {"label": gettext("Cancelled requests"), "value": by.get(status.CANCELLED, 0), "icon": "x", "tone": "rose",
+         "url": f"{url}?status={status.CANCELLED}", "note": gettext("rejected or withdrawn")},
+    ]
+    balances = [b for b in leave.balances(user, today.year) if b["limited"]][:5]
+    for b in balances:
+        b["left"] = max(b["available"], 0)
+        b["width"] = min(100, pct(float(b["left"]), float(b["entitled"])))
+    next_leave = (LeaveRequest.objects.filter(employee=user, status=LeaveRequest.Status.APPROVED, end_date__gte=today)
+                  .select_related("leave_type").order_by("start_date").first())
+    holidays = leave.holidays_between(today, today + timedelta(days=366))
+    holiday = min(holidays.items(), default=None)
+    return {
+        "stats": stats, "notifications": list(notes.select_related("actor")[:5]),
+        "requests": [{"obj": r, "status": r.get_status_display().split(" · ")[0], "tone": PaymentRequest.TONES[r.status]}
+                     for r in mine.order_by("-created_at", "-pk")[:5]],
+        "balances": balances, "leave": next_leave,
+        "holiday": {"date": holiday[0], "name": holiday[1]} if holiday else None,
+    }
+
+
 def build(user):
+    """What a person sees follows from their permissions and the department they head:
+    directors and HR the whole company; accountants payments, payroll and cash; a head of
+    department their own people; everyone else a page about themselves."""
+    from employees.scope import headed_departments, sees_company
+
     today = timezone.localdate()
     hour = timezone.localtime().hour
     context = {
         "today": today,
         "greeting": gettext("Good morning") if hour < 12 else gettext("Good afternoon") if hour < 17 else gettext("Good evening"),
         "tasks": tasks_section(user),
-        "requests": requests_section(user),
-        "documents": documents_section(user),
-        "cash": cash_section(user, today),
     }
     context["waiting"] = sum(t["count"] for t in context["tasks"])
-    if user.has_perm("employees.view_employee"):
+    company = sees_company(user)
+    finance = any(user.has_perm(p) for p in FINANCE)
+    context["work"] = company or finance
+    if context["work"]:
+        context["cash"] = cash_section(user, today)
+        if user.has_perm("payroll.view_payroll"):
+            context["payroll"] = payroll_section()
+        if company or user.has_perm("payments.process_payment"):
+            context["requests"] = requests_section(user)
+    if company:
         context["people"] = people_section(today)
-    if user.has_perm("payroll.view_payroll"):
-        context["payroll"] = payroll_section()
+        context["documents"] = documents_section(user)
+        return context
+    departments = headed_departments(user, today)
+    if departments:
+        context["team"] = team_section(user, departments, today)
+    elif not finance:
+        context["personal"] = personal_section(user, today)
     return context
