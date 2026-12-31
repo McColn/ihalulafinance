@@ -202,6 +202,53 @@ def people_section(today):
     }
 
 
+def cash_section(user, today):
+    """Money in and out this month and this year, from the same records as the cash flow page.
+    Each side needs its own permission; the net needs both. None for people who see neither."""
+    from finance.models import Expense, Income
+
+    if today.month > 1:
+        last = (today.year, today.month - 1)
+    else:
+        last = (today.year - 1, 12)
+
+    def totals(model):
+        month, year = Q(date__year=today.year, date__month=today.month), Q(date__year=today.year)
+        row = model.objects.aggregate(
+            month=Sum("amount", filter=month), year=Sum("amount", filter=year),
+            last=Sum("amount", filter=Q(date__year=last[0], date__month=last[1])))
+        return {k: v or 0 for k, v in row.items()}
+
+    money_in = totals(Income) if user.has_perm("finance.view_income") else None
+    money_out = totals(Expense) if user.has_perm("finance.view_expense") else None
+    this_year = f"?year={today.year}"
+    this_month = f"{this_year}&month={today.month}"
+    before = gettext("Last month: {0}")
+    cards = []
+    if money_in:
+        cards.append({"label": gettext("Money in this month"), "value": money_in["month"], "icon": "download",
+                      "tone": "green", "url": reverse("income_list") + this_month,
+                      "note": before.format(compact(money_in["last"]))})
+    if money_out:
+        cards.append({"label": gettext("Money out this month"), "value": money_out["month"], "icon": "upload",
+                      "tone": "rose", "url": reverse("expense_list") + this_month,
+                      "note": before.format(compact(money_out["last"]))})
+    if money_in and money_out:
+        net, year_net = money_in["month"] - money_out["month"], money_in["year"] - money_out["year"]
+        if net > 0:
+            note = gettext("more came in than went out")
+        elif net < 0:
+            note = gettext("more went out than came in")
+        else:
+            note = gettext("money in and out are equal")
+        cards.append({"label": gettext("Net cash flow this month"), "value": net, "icon": "trend",
+                      "tone": "blue" if net >= 0 else "orange", "url": reverse("cash_flow") + this_month, "note": note})
+        cards.append({"label": gettext("Net cash flow this year"), "value": year_net, "icon": "chart",
+                      "tone": "indigo" if year_net >= 0 else "orange", "url": reverse("cash_flow") + this_year,
+                      "note": gettext("In {0} · Out {1}").format(compact(money_in["year"]), compact(money_out["year"]))})
+    return cards or None
+
+
 def payroll_section():
     from payroll.models import Payroll
 
@@ -314,6 +361,7 @@ def build(user):
         "tasks": tasks_section(user),
         "requests": requests_section(user),
         "documents": documents_section(user),
+        "cash": cash_section(user, today),
     }
     context["waiting"] = sum(t["count"] for t in context["tasks"])
     if user.has_perm("employees.view_employee"):

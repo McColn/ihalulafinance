@@ -21,6 +21,22 @@
 {% localize off %}
 <div class="dash">
 
+{% if cash %}
+  {# ---------------------------------------------------------------- money in and out #}
+  <div class="stat-grid stat-grid-4 dash-cash">
+    {% for s in cash %}
+      <a class="stat-card tone-{{ s.tone }}" href="{{ s.url }}">
+        <span class="stat-icon">{% include "core/partials/icon.html" with name=s.icon %}</span>
+        <span class="stat-body">
+          <small>{{ s.label }}</small>
+          <strong class="is-money" title="{% translate "TZS" %} {{ s.value|money }}">{{ s.value|money }}</strong>
+          <em>{{ s.note }}</em>
+        </span>
+      </a>
+    {% endfor %}
+  </div>
+{% endif %}
+
 {% if people %}
   {# ---------------------------------------------------------------- headline numbers #}
   <div class="stat-grid dash-stats">

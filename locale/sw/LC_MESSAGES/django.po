@@ -12615,3 +12615,26 @@ msgstr "Nani analipa: wanaoruhusiwa kuanzisha malipo tu ndio wameorodheshwa. Wao
 
 msgid "no code is needed"
 msgstr "hakuna msimbo unaohitajika"
+
+#, python-brace-format
+msgid "Last month: {0}"
+msgstr "Mwezi uliopita: {0}"
+
+msgid "Money in this month"
+msgstr "Mapato ya mwezi huu"
+
+msgid "Money out this month"
+msgstr "Matumizi ya mwezi huu"
+
+msgid "Net cash flow this month"
+msgstr "Mtiririko halisi mwezi huu"
+
+msgid "Net cash flow this year"
+msgstr "Mtiririko halisi mwaka huu"
+
+msgid "money in and out are equal"
+msgstr "mapato na matumizi ni sawa"
+
+#, python-brace-format
+msgid "In {0} · Out {1}"
+msgstr "Mapato {0} · Matumizi {1}"
