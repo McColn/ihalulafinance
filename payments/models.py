@@ -237,9 +237,6 @@ class Payout(models.Model):
 
     class Meta:
         ordering = ["-pk"]
-        constraints = [models.CheckConstraint(
-            condition=models.Q(request__isnull=False, line__isnull=True) | models.Q(request__isnull=True, line__isnull=False),
-            name="payout_for_a_request_or_a_payroll_line")]
 
     def __str__(self):
         return f"{self.key} · {self.get_status_display()}"

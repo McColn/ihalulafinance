@@ -29,8 +29,4 @@ class Migration(migrations.Migration):
             name='status',
             field=models.CharField(choices=[('queued', 'Waiting its turn'), ('unknown', "Waiting for Snippe's answer"), ('pending', 'On its way'), ('completed', 'Received'), ('failed', 'Failed'), ('reversed', 'Sent back')], db_index=True, default='unknown', max_length=12),
         ),
-        migrations.AddConstraint(
-            model_name='payout',
-            constraint=models.CheckConstraint(condition=models.Q(models.Q(('line__isnull', True), ('request__isnull', False)), models.Q(('line__isnull', False), ('request__isnull', True)), _connector='OR'), name='payout_for_a_request_or_a_payroll_line'),
-        ),
     ]
