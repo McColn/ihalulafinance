@@ -1,0 +1,169 @@
+{% extends "core/base.html" %}
+
+{% load i18n %}
+{% block body_class %}{% translate "panel" %}{% endblock %}
+
+{% block body %}
+<div class="shell">
+  <aside class="sidebar" id="sidebar" aria-label="{% translate "Main menu" %}">
+    <a class="brand" href="{% url 'home' %}">
+      {% include "core/partials/brand_mark.html" %}
+      <span class="brand-text"><strong>{{ company.name }}</strong><small>{{ company.motto|default:"Management system" }}</small></span>
+    </a>
+
+    <nav class="menu">
+      {% for group in nav_menu %}
+        {% ifchanged group.caption %}<p class="menu-caption">{{ group.caption }}</p>{% endifchanged %}
+        {% if group.link %}
+        <div class="menu-group{% if group.active %} is-active{% endif %}">
+          <a class="menu-head is-link" href="{% url group.url %}" title="{{ group.label }}"{% if group.active %} aria-current="page"{% endif %}>
+            <span class="menu-icon">{% include "core/partials/icon.html" with name=group.icon %}{% if group.alert %}<em class="menu-badge rail-badge is-alert">{{ group.alert }}</em>{% elif group.badge %}<em class="menu-badge rail-badge">{{ group.badge }}</em>{% endif %}</span>
+            <span class="menu-label">{{ group.label }}</span>
+            {% if group.badge %}<em class="menu-badge" title="{{ group.badge }} waiting for you">{{ group.badge }}</em>{% endif %}
+            {% if group.alert %}<em class="menu-badge is-alert{% if group.badge %} is-second{% endif %}" title="{{ group.alert }} receipt{{ group.alert|pluralize }} to upload">{{ group.alert }}</em>{% endif %}
+          </a>
+        </div>
+        {% else %}
+        <div class="menu-group{% if group.active %} is-active{% endif %}">
+          <button type="button" class="menu-head" data-submenu-toggle aria-expanded="{% if group.active %}true{% else %}false{% endif %}" aria-controls="submenu-{{ group.key }}">
+            <span class="menu-icon">{% include "core/partials/icon.html" with name=group.icon %}</span>
+            <span class="menu-label">{{ group.label }}</span>
+            {% if group.badge %}<em class="menu-badge group-badge" title="{{ group.badge }} waiting">{{ group.badge }}</em>{% endif %}
+            {% if group.alert %}<em class="menu-badge is-alert{% if group.badge %} is-second{% else %} group-badge{% endif %}" title="{{ group.alert }} to do">{{ group.alert }}</em>{% endif %}
+            <span class="menu-chevron">{% include "core/partials/icon.html" with name="chevron-down" %}</span>
+          </button>
+          <ul class="submenu" id="submenu-{{ group.key }}"{% if not group.active %} hidden{% endif %}>
+            {% for item in group.children %}
+              <li><a class="submenu-link{% if item.active %} is-active{% endif %}" href="{% url item.url %}" title="{{ item.label }}"{% if item.active %} aria-current="page"{% endif %}>
+                {% include "core/partials/icon.html" with name=item.icon %}<span class="submenu-text">{{ item.label }}</span>{% if item.badge %}<em class="menu-badge" title="{{ item.badge }} waiting">{{ item.badge }}</em>{% endif %}{% if item.alert %}<em class="menu-badge is-alert{% if item.badge %} is-second{% endif %}" title="{{ item.alert }} to do">{{ item.alert }}</em>{% endif %}</a></li>
+            {% endfor %}
+          </ul>
+        </div>
+        {% endif %}
+      {% empty %}
+        <p class="menu-caption">{% translate "Workspace" %}</p>
+        <a class="menu-head is-link" href="{% url 'profile' %}">
+          <span class="menu-icon">{% include "core/partials/icon.html" with name="user" %}</span>
+          <span class="menu-label">{% translate "My profile" %}</span>
+        </a>
+      {% endfor %}
+    </nav>
+
+    <div class="sidebar-foot">
+      <a class="sidebar-user" href="{% url 'profile' %}" title="{% translate "My profile" %}">
+        {% include "core/partials/avatar.html" with person=user size="sm" %}
+        <span class="sidebar-user-text"><strong>{{ user.full_name }}</strong><small>{{ user.job_title|default:user.email }}</small></span>
+      </a>
+      <form action="{% url 'signout' %}" method="post">
+        {% csrf_token %}
+        <button type="submit" class="icon-btn ghost" title="{% translate "Sign out" %}" aria-label="{% translate "Sign out" %}">{% include "core/partials/icon.html" with name="logout" %}</button>
+      </form>
+    </div>
+  </aside>
+  <div class="sidebar-overlay" data-sidebar-close></div>
+
+  <div class="main">
+    <header class="topbar">
+      <button type="button" class="icon-btn ghost" data-sidebar-toggle aria-controls="sidebar" aria-label="{% translate "Toggle menu" %}" title="{% translate "Toggle menu" %}">
+        {% include "core/partials/icon.html" with name="menu" %}
+      </button>
+      <div class="topbar-title">{% block topbar_title %}{% endblock %}</div>
+      <div class="topbar-actions">
+        {% if perms.chat.use_chat %}<a class="icon-btn ghost bell-btn" href="{% url 'chat' %}" aria-label="{% translate "Chats" %}" title="{% translate "Chats" %}" data-chat-badge="{% url 'chat_unread' %}">
+          {% include "core/partials/icon.html" with name="chat" %}<em class="bell-count" hidden></em>
+        </a>{% endif %}
+        <a class="icon-btn ghost bell-btn" href="{% url 'notifications' %}" aria-label="Notifications{% if unread_notifications %}, {{ unread_notifications }} unread{% endif %}" title="{% translate "Notifications" %}">
+          {% include "core/partials/icon.html" with name="bell" %}{% if unread_notifications %}<em class="bell-count">{% if unread_notifications > 99 %}99+{% else %}{{ unread_notifications }}{% endif %}</em>{% endif %}
+        </a>
+        {% include "core/partials/language_switch.html" %}
+        <button type="button" class="icon-btn ghost" data-theme-toggle aria-label="{% translate "Switch theme" %}" title="{% translate "Switch theme" %}">
+          <span class="when-light">{% include "core/partials/icon.html" with name="moon" %}</span>
+          <span class="when-dark">{% include "core/partials/icon.html" with name="sun" %}</span>
+        </button>
+        <div class="dropdown" data-dropdown>
+          <button type="button" class="user-btn" data-dropdown-toggle aria-haspopup="menu" aria-expanded="false">
+            {% include "core/partials/avatar.html" with person=user size="sm" %}
+            <span class="user-btn-text"><strong>{{ user.first_name }}</strong><small>{% if user.is_superuser %}{% translate "Administrator" %}{% else %}{{ user.department|default:"Employee" }}{% endif %}</small></span>
+            {% include "core/partials/icon.html" with name="chevron-down" %}
+          </button>
+          <div class="dropdown-menu" role="menu" hidden>
+            <div class="dropdown-head">
+              <strong>{{ user.full_name }}</strong><small>{{ user.email }}</small>
+            </div>
+            <a class="dropdown-item" role="menuitem" href="{% url 'profile' %}">{% include "core/partials/icon.html" with name="user" %}{% translate "My profile" %}</a>
+            <a class="dropdown-item" role="menuitem" href="{% url 'password_change' %}">{% include "core/partials/icon.html" with name="key" %}{% translate "Change password" %}</a>
+            <form action="{% url 'signout' %}" method="post">
+              {% csrf_token %}
+              <button type="submit" class="dropdown-item danger" role="menuitem">{% include "core/partials/icon.html" with name="logout" %}{% translate "Sign out" %}</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    {% if impersonator %}
+    <div class="impersonate-bar" role="status">
+      {% include "core/partials/avatar.html" with person=user size="sm" %}
+      <span class="impersonate-text">{% translate "You are logged in as" %} <strong>{{ user.full_name }}</strong> {% translate "and see exactly what they see. Anything you do is done as them." %}<small>{% translate "Your own account:" %} {{ impersonator.full_name }}</small></span>
+      <form method="post" action="{% url 'login_as_stop' %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-sm">{% include "core/partials/icon.html" with name="arrow-left" %}<span>{% translate "Back to my account" %}</span></button>
+      </form>
+    </div>
+    {% endif %}
+    <main class="content">
+      {% block header %}
+      <div class="page-header">
+        <div>
+          {% block breadcrumb %}{% endblock %}
+          <h1>{% block heading %}{% endblock %}</h1>
+          {% block subheading %}{% endblock %}
+        </div>
+        <div class="page-actions">{% block actions %}{% endblock %}</div>
+      </div>
+      {% endblock %}
+      {% include "core/partials/messages.html" %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+
+{# Shared popups: confirmation and remote forms #}
+<dialog class="modal modal-sm" id="confirm-dialog" data-modal aria-labelledby="confirm-title">
+  <form method="post" action="" data-confirm-form>
+    {% csrf_token %}
+    <input type="hidden" name="next" value="">
+    <div class="modal-body confirm-body">
+      <span class="confirm-icon" data-confirm-icon>{% include "core/partials/icon.html" with name="trash" %}</span>
+      <h2 id="confirm-title" data-confirm-title>{% translate "Are you sure?" %}</h2>
+      <p data-confirm-message></p>
+      <label class="confirm-type" data-confirm-type>
+        <span>{% translate "Type" %} <strong data-confirm-phrase>{% translate "DELETE" %}</strong> {% translate "to confirm" %}</span>
+        <input type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" data-confirm-input aria-describedby="confirm-title">
+      </label>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn btn-ghost" data-modal-close>{% translate "Cancel" %}</button>
+      <button type="submit" class="btn btn-danger" data-confirm-submit>{% translate "Delete" %}</button>
+    </div>
+  </form>
+</dialog>
+<dialog class="modal" id="remote-dialog" data-modal data-remote-dialog aria-label="{% translate "Form" %}"></dialog>
+{% if idle_seconds %}
+<dialog class="modal modal-sm" id="idle-dialog" aria-labelledby="idle-title" data-idle="{{ idle_seconds }}" data-ping-url="{% url 'session_ping' %}">
+  <form method="post" action="{% url 'signout' %}" data-idle-signout>
+    {% csrf_token %}
+    <input type="hidden" name="reason" value="idle">
+    <div class="modal-body confirm-body">
+      <span class="confirm-icon idle-icon">{% include "core/partials/icon.html" with name="clock" %}</span>
+      <h2 id="idle-title">{% translate "Are you still there?" %}</h2>
+      <p>{% translate "For your security you will be signed out in" %} <strong data-idle-left>60</strong> {% translate "seconds because there has been no activity." %}</p>
+    </div>
+    <div class="modal-foot">
+      <button type="submit" class="btn btn-ghost">{% translate "Sign out now" %}</button>
+      <button type="button" class="btn btn-primary" data-idle-stay>{% translate "Stay signed in" %}</button>
+    </div>
+  </form>
+</dialog>
+{% endif %}
+{% endblock %}

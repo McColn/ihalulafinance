@@ -1,0 +1,14 @@
+{% load ui %}{% load i18n %}{% if page.has_other_pages %}
+<nav class="pager" aria-label="{% translate "Pages" %}">
+  <span class="muted small">{% translate "Showing" %} {{ page.start_index }}–{{ page.end_index }} {% translate "of" %} {{ page.paginator.count }}</span>
+  <div class="pager-links">
+    {% if page.has_previous %}<a class="pager-btn" href="{% qs page=page.previous_page_number %}" aria-label="{% translate "Previous page" %}">{% include "core/partials/icon.html" with name="chevron-left" %}</a>{% endif %}
+    {% for n in page.paginator.get_elided_page_range %}
+      {% if n == page.paginator.ELLIPSIS %}<span class="pager-gap">…</span>{% elif n == page.number %}<span class="pager-btn is-current" aria-current="page">{{ n }}</span>{% else %}<a class="pager-btn" href="{% qs page=n %}">{{ n }}</a>{% endif %}
+    {% endfor %}
+    {% if page.has_next %}<a class="pager-btn" href="{% qs page=page.next_page_number %}" aria-label="{% translate "Next page" %}">{% include "core/partials/icon.html" with name="chevron-right" %}</a>{% endif %}
+  </div>
+</nav>
+{% else %}
+<p class="table-foot muted small">{{ page.paginator.count }} {{ noun }}{{ page.paginator.count|pluralize }}</p>
+{% endif %}

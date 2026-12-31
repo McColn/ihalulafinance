@@ -1,0 +1,7 @@
+{% extends "core/panel.html" %}
+{% load i18n %}
+{% block title %}{% if editing %}{% translate "Edit folder" %}{% else %}{% translate "New folder" %}{% endif %}{% endblock %}
+{% block topbar_title %}{% translate "Documents" %}{% endblock %}
+{% block breadcrumb %}<nav class="breadcrumb"><a href="{% url 'library' %}">{% translate "Library" %}</a><span>/</span><span>{% if editing %}{% translate "Edit folder" %}{% else %}{% translate "New folder" %}{% endif %}</span></nav>{% endblock %}
+{% block heading %}{% if editing %}{% translate "Edit folder" %}{% else %}{% translate "New folder" %}{% endif %}{% endblock %}
+{% block content %}<section class="card narrow modal-card">{% include "documents/_folder_form.html" %}</section>{% endblock %}

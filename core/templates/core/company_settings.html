@@ -1,0 +1,88 @@
+{% extends "core/panel.html" %}
+{% load i18n %}
+{% load ui %}
+
+{% block title %}{% translate "Company settings" %}{% endblock %}
+{% block topbar_title %}{% translate "Settings" %}{% endblock %}
+{% block breadcrumb %}<nav class="breadcrumb"><span>{% translate "Settings" %}</span><span>/</span><span>{% translate "Company settings" %}</span></nav>{% endblock %}
+{% block heading %}{% translate "Company settings" %}{% endblock %}
+
+{% block content %}
+<form method="post" enctype="multipart/form-data" class="form" novalidate data-form>
+  {% csrf_token %}
+  {% if form.errors %}
+    <div class="alert alert-error" role="alert">{% include "core/partials/icon.html" with name="alert" %}<span>{% translate "Please correct the highlighted fields." %}</span></div>
+  {% endif %}
+
+  <div class="settings-layout">
+    <div class="form-sections">
+      {% for s in form.sections %}
+      <section class="card form-card">
+        <h2 class="card-title">{% include "core/partials/icon.html" with name=s.icon %}{{ s.title }}</h2>
+        <div class="form-grid">
+          {% for field in s.fields %}
+            {% if field.name == "logo" %}
+              <div class="field is-wide photo-field{% if field.errors %} has-error{% endif %}">
+                <span class="photo-preview logo-preview" data-photo-preview>
+                  {% if company_obj.logo %}<img src="{{ company_obj.logo.url }}" alt="">{% else %}{% include "core/partials/icon.html" with name="building" %}{% endif %}
+                </span>
+                <div>
+                  <label class="btn btn-outline btn-sm" for="{{ field.id_for_label }}">{% include "core/partials/icon.html" with name="upload" %}<span>{% if company_obj.logo %}{% translate "Change logo" %}{% else %}{% translate "Upload logo" %}{% endif %}</span></label>
+                  {{ field }}
+                  {% if company_obj.logo %}<label class="check small"><input type="checkbox" name="remove_logo" value="1"><span>{% translate "Remove logo" %}</span></label>{% endif %}
+                  {% for error in field.errors %}<small class="error">{{ error }}</small>{% empty %}<small class="hint">{% translate "Square PNG or SVG-like image works best, up to 2 MB." %}</small>{% endfor %}
+                </div>
+              </div>
+            {% elif field.name == "stamp_file" %}
+              <div class="field is-wide{% if field.errors %} has-error{% endif %}">
+                <label class="field-label" for="{{ field.id_for_label }}">{% translate "Company stamp" %}</label>
+                {% if company_obj.stamp %}
+                  <div class="signature-current"><img src="{% url 'company_stamp' %}" alt="{% translate "Company stamp" %}"></div>
+                  <label class="check small"><input type="checkbox" name="remove_stamp" value="1"><span>{% translate "Remove stamp" %}</span></label>
+                {% endif %}
+                {{ field }}
+                {% for error in field.errors %}<small class="error">{{ error }}</small>{% empty %}<small class="hint">{% translate "Printed on the sick leave form. PNG or JPG, up to 3 MB." %}</small>{% endfor %}
+              </div>
+            {% elif field.name == "motto" or field.name == "address" %}
+              {% include "core/partials/field.html" with field=field wide=True %}
+            {% else %}
+              {% include "core/partials/field.html" with field=field %}
+            {% endif %}
+          {% endfor %}
+        </div>
+        {% if s.icon == "wallet" %}
+        <div class="paye-bands">
+          <p class="field-label">{% translate "PAYE bands (monthly, Tanzania mainland)" %}</p>
+          <ul>
+            {% for b in paye_bands %}<li><span>{{ b.lower|money }}{% if b.upper %} – {{ b.upper|money }}{% else %} {% translate "and above" %}{% endif %}</span><strong>{{ b.rate|floatformat:"-2" }}%</strong></li>{% endfor %}
+          </ul>
+          <small class="hint">{% translate "PAYE is charged on gross salary less the NSSF and NHIF contributions, band by band." %}</small>
+        </div>
+        {% elif s.icon == "receipt" %}
+        <p class="hint section-hint">{% include "core/partials/icon.html" with name="info" %}<span>{% translate "Costs the company pays on top of gross salary. They are not taken from anyone's pay. A payroll records each one as its own expense. The NSSF and NHIF shares apply only to employees who pay NSSF or NHIF. Set a rate to 0 to turn a cost off." %}</span></p>
+        {% endif %}
+      </section>
+      {% endfor %}
+    </div>
+
+    <aside class="card brand-preview" aria-label="{% translate "Preview" %}">
+      <p class="muted small">{% translate "Preview" %}</p>
+      <div class="brand-preview-box">
+        <span class="brand-mark{% if company_obj.logo %} has-logo{% endif %}" data-logo-preview>{% if company_obj.logo %}<img src="{{ company_obj.logo.url }}" alt="">{% else %}{{ company_obj.initial }}{% endif %}</span>
+        <span class="brand-text"><strong data-preview="id_name">{{ company_obj.name }}</strong><small data-preview="id_motto" data-empty="Management system">{{ company_obj.motto|default:"Management system" }}</small></span>
+      </div>
+      <dl class="preview-contact">
+        {% if company_obj.email %}<div>{% include "core/partials/icon.html" with name="mail" %}<span>{{ company_obj.email }}</span></div>{% endif %}
+        {% if company_obj.phone %}<div>{% include "core/partials/icon.html" with name="phone" %}<span>{{ company_obj.phone }}</span></div>{% endif %}
+        {% if company_obj.website %}<div>{% include "core/partials/icon.html" with name="globe" %}<span>{{ company_obj.website }}</span></div>{% endif %}
+        {% if company_obj.address %}<div>{% include "core/partials/icon.html" with name="map" %}<span>{{ company_obj.address }}</span></div>{% endif %}
+      </dl>
+      <p class="muted small">{% translate "Last saved" %} {{ company_obj.updated_at|date:"d M Y, H:i" }}</p>
+    </aside>
+  </div>
+
+  <div class="form-actions sticky">
+    <button type="submit" class="btn btn-primary" data-loading-text="{% translate "Saving…" %}">{% include "core/partials/icon.html" with name="tick" %}<span>{% translate "Save settings" %}</span></button>
+  </div>
+</form>
+{% endblock %}

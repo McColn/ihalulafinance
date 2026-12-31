@@ -1,0 +1,83 @@
+{% extends "core/panel.html" %}
+{% load i18n %}
+{% load ui %}
+
+{% block title %}{% translate "Balance sheet ·" %} {{ as_of|date:"d M Y" }}{% endblock %}
+{% block topbar_title %}{% translate "Reports &amp; books" %}{% endblock %}
+{% block breadcrumb %}<nav class="breadcrumb"><span>{% translate "Books" %}</span><span>/</span><span>{% translate "Balance sheet" %}</span></nav>{% endblock %}
+{% block heading %}{% translate "Balance sheet" %}{% endblock %}
+{% block subheading %}<p class="page-sub">{% translate "What the company owns, what it owes, and what belongs to its owners, as at" %} {{ as_of|date:"d F Y" }}.</p>{% endblock %}
+{% block actions %}
+  <form method="get" class="inline-date" data-auto-submit>
+    <label class="mini-field"><span>{% translate "As at" %}</span><input type="date" name="as_of" value="{{ as_of|date:'Y-m-d' }}"></label>
+    <label class="mini-field hide-sm"><span>{% translate "Compare with" %}</span><input type="date" name="compare" value="{{ compare_on|date:'Y-m-d' }}"></label>
+  </form>
+  <a class="btn btn-outline" href="{% qs export='xlsx' %}">{% include "core/partials/icon.html" with name="download" %}<span class="hide-sm">{% translate "Excel" %}</span></a><a class="btn btn-outline" href="{% qs export='xlsx' pdf=1 %}">{% include "core/partials/icon.html" with name="file" %}<span>PDF</span></a>
+  <button type="button" class="btn btn-ghost hide-sm" data-print>{% include "core/partials/icon.html" with name="file" %}<span>{% translate "Print" %}</span></button>
+{% endblock %}
+
+{% block content %}
+{% include "accounting/_tabs.html" with here="bs" %}
+
+{% if bs.negative_cash %}
+<div class="decision-banner tone-amber">
+  <span class="section-icon tone-amber">{% include "core/partials/icon.html" with name="alert" %}</span>
+  <div><strong>{% for n in bs.negative_cash %}{{ n.account.name }}{% if not forloop.last %}, {% endif %}{% endfor %} {% translate "below zero." %}</strong>
+    <p>{% translate "More has been paid out than was recorded coming in. Usually the opening balances are missing: the money the company had before it started using the system." %}</p></div>
+  {% if perms.accounting.manage_books %}<a class="btn btn-primary decision-actions" href="{% url 'opening_balances' %}">{% include "core/partials/icon.html" with name="edit" %}<span>{% if has_opening %}{% translate "Check" %}{% else %}{% translate "Enter" %}{% endif %} {% translate "opening balances" %}</span></a>{% endif %}
+</div>
+{% endif %}
+
+<div class="stat-grid stat-grid-4">
+  <div class="stat-card is-static tone-blue"><span class="stat-icon">{% include "core/partials/icon.html" with name="box" %}</span><span class="stat-body"><small>{% translate "Total assets" %}</small><strong class="is-money">{{ bs.total_assets|money }}</strong><em>{% if cmp %}{{ cmp.total_assets|money }} {% translate "on" %} {{ compare_on|date:"d M Y" }}{% else %}&nbsp;{% endif %}</em></span></div>
+  <div class="stat-card is-static tone-amber"><span class="stat-icon">{% include "core/partials/icon.html" with name="receipt" %}</span><span class="stat-body"><small>{% translate "Total liabilities" %}</small><strong class="is-money">{{ bs.total_liabilities|money }}</strong><em>{% translate "what the company owes" %}</em></span></div>
+  <div class="stat-card is-static tone-violet"><span class="stat-icon">{% include "core/partials/icon.html" with name="users" %}</span><span class="stat-body"><small>{% translate "Equity" %}</small><strong class="is-money">{{ bs.total_equity|money }}</strong><em>{% translate "assets less liabilities" %}</em></span></div>
+  <div class="stat-card is-static tone-green"><span class="stat-icon">{% include "core/partials/icon.html" with name="wallet" %}</span><span class="stat-body"><small>{% translate "Cash, bank &amp; mobile money" %}</small><strong class="is-money">{{ bs.cash|money }}</strong><em>{% translate "available" %}</em></span></div>
+</div>
+
+<section class="card statement">
+  <header class="statement-head">
+    <div><h2>{{ company.name }}</h2><p>{% translate "Statement of financial position as at" %} {{ as_of|date:"d F Y" }} · {{ company.currency }}</p></div>
+    {% include "accounting/_balanced.html" with ok=bs.balanced diff=bs.difference what="Total assets and total liabilities plus equity" %}
+  </header>
+  <div class="table-wrap">
+    <table class="data-table statement-table">
+      <thead><tr><th>&nbsp;</th><th class="num">{{ as_of|date:"d M Y" }}</th>{% if cmp %}<th class="num muted">{{ compare_on|date:"d M Y" }}</th>{% endif %}</tr></thead>
+      <tbody>
+        <tr class="st-group"><th colspan="3">{% translate "Assets" %}</th></tr>
+        {% for sec in bs.assets %}
+          <tr class="st-section"><th colspan="3">{{ sec.label }}</th></tr>
+          {% for r in sec.rows %}
+          <tr><td class="st-indent"><a class="link" href="{% url 'account_ledger' r.account.pk %}?to={{ as_of|date:'Y-m-d' }}">{{ r.account.name }}</a></td><td class="num">{{ r.amount|acct }}</td>{% if cmp %}<td class="num muted">{{ cmp_map|get_item:r.account.pk|acct }}</td>{% endif %}</tr>
+          {% endfor %}
+          <tr class="st-subtotal"><td>{% translate "Total" %} {{ sec.label|lower }}</td><td class="num">{{ sec.total|acct }}</td>{% if cmp %}<td class="num muted">{% with key="s:"|add:sec.key %}{{ cmp_map|get_item:key|acct }}{% endwith %}</td>{% endif %}</tr>
+        {% empty %}
+          <tr><td colspan="3" class="muted">{% translate "No assets recorded." %}</td></tr>
+        {% endfor %}
+        <tr class="st-total"><td>{% translate "Total assets" %}</td><td class="num">{{ bs.total_assets|acct }}</td>{% if cmp %}<td class="num">{{ cmp.total_assets|acct }}</td>{% endif %}</tr>
+      </tbody>
+      <tbody>
+        <tr class="st-group"><th colspan="3">{% translate "Liabilities and equity" %}</th></tr>
+        {% for sec in bs.liabilities %}
+          <tr class="st-section"><th colspan="3">{{ sec.label }}</th></tr>
+          {% for r in sec.rows %}
+          <tr><td class="st-indent"><a class="link" href="{% url 'account_ledger' r.account.pk %}?to={{ as_of|date:'Y-m-d' }}">{{ r.account.name }}</a></td><td class="num">{{ r.amount|acct }}</td>{% if cmp %}<td class="num muted">{{ cmp_map|get_item:r.account.pk|acct }}</td>{% endif %}</tr>
+          {% endfor %}
+          <tr class="st-subtotal"><td>{% translate "Total" %} {{ sec.label|lower }}</td><td class="num">{{ sec.total|acct }}</td>{% if cmp %}<td class="num muted">{% with key="s:"|add:sec.key %}{{ cmp_map|get_item:key|acct }}{% endwith %}</td>{% endif %}</tr>
+        {% empty %}
+          <tr class="st-section"><th colspan="3">{% translate "Liabilities" %}</th></tr>
+          <tr><td class="st-indent muted">{% translate "Nothing owed" %}</td><td class="num">—</td>{% if cmp %}<td></td>{% endif %}</tr>
+        {% endfor %}
+        <tr class="st-subtotal"><td>{% translate "Total liabilities" %}</td><td class="num">{{ bs.total_liabilities|acct }}</td>{% if cmp %}<td class="num muted">{{ cmp.total_liabilities|acct }}</td>{% endif %}</tr>
+        <tr class="st-section"><th colspan="3">{% translate "Equity" %}</th></tr>
+        {% for r in bs.equity_rows %}
+        <tr><td class="st-indent">{% if r.account %}<a class="link" href="{% url 'account_ledger' r.account.pk %}?to={{ as_of|date:'Y-m-d' }}">{{ r.account.name }}</a>{% else %}<a class="link" href="{% url 'income_statement' %}?period=custom&from={{ as_of.year }}-01-01&to={{ as_of|date:'Y-m-d' }}">{{ r.label }}</a>{% endif %}</td><td class="num">{{ r.amount|acct }}</td>{% if cmp %}<td class="num muted">{% if r.account %}{{ cmp_map|get_item:r.account.pk|acct }}{% else %}{{ cmp_map|get_item:"profit"|acct }}{% endif %}</td>{% endif %}</tr>
+        {% endfor %}
+        <tr class="st-subtotal"><td>{% translate "Total equity" %}</td><td class="num">{{ bs.total_equity|acct }}</td>{% if cmp %}<td class="num muted">{{ cmp.total_equity|acct }}</td>{% endif %}</tr>
+        <tr class="st-total"><td>{% translate "Total liabilities and equity" %}</td><td class="num">{{ bs.total_claims|acct }}</td>{% if cmp %}<td class="num">{{ cmp.total_claims|acct }}</td>{% endif %}</tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="statement-note">{% include "core/partials/icon.html" with name="info" %} {% translate "Property &amp; equipment come from the asset register at cost, less depreciation worked out year by year. Assets entered without a purchase payment, and opening balances, are matched by" %} <i>{% translate "opening balance equity" %}</i>{% translate ". Money owed by or to the company (bills, loans repaid, invoices) is added as a" %} <a class="link" href="{% url 'journal_list' %}">{% translate "journal entry" %}</a>.</p>
+</section>
+{% endblock %}

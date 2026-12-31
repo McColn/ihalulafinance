@@ -1,0 +1,233 @@
+{% extends "core/panel.html" %}
+{% load i18n %}
+{% load ui l10n %}
+
+{% block title %}{% translate "Dashboard" %}{% endblock %}
+{% block topbar_title %}{% translate "Dashboard" %}{% endblock %}
+{% block breadcrumb %}<nav class="breadcrumb"><span>{% translate "Overview" %}</span><span>/</span><span>{% translate "Dashboard" %}</span></nav>{% endblock %}
+{% block heading %}{% translate "Dashboard" %}{% endblock %}
+{% block actions %}
+  {% if people %}
+    <a class="btn btn-outline" href="{% url 'employee_list' %}">{% include "core/partials/icon.html" with name="users" %}<span class="hide-sm">{% translate "All employees" %}</span></a>
+  {% endif %}
+  {% if perms.employees.add_employee %}
+    <a class="btn btn-primary" href="{% url 'employee_add' %}">{% include "core/partials/icon.html" with name="user-plus" %}<span>{% translate "Add employee" %}</span></a>
+  {% else %}
+    <a class="btn btn-primary" href="{% url 'request_list' %}?new=1">{% include "core/partials/icon.html" with name="send" %}<span>{% translate "New payment request" %}</span></a>
+  {% endif %}
+{% endblock %}
+
+{% block content %}
+{% localize off %}
+<div class="dash">
+
+{% if people %}
+  {# ---------------------------------------------------------------- headline numbers #}
+  <div class="stat-grid dash-stats">
+    {% for s in people.stats %}
+      <a class="stat-card tone-{{ s.tone }}" href="{{ s.url }}">
+        <span class="stat-icon">{% include "core/partials/icon.html" with name=s.icon %}</span>
+        <span class="stat-body">
+          <small>{{ s.label }}</small>
+          <strong>{{ s.value }}</strong>
+          <em>{{ s.note }}</em>
+        </span>
+      </a>
+    {% endfor %}
+  </div>
+
+  {# ---------------------------------------------------------------- departments + share #}
+  <div class="dash-row dash-main">
+    <section class="card dash-card">
+      <div class="dash-head">
+        <div>
+          <h2 class="dash-title">{% translate "Employees per department" %}</h2>
+        </div>
+        {% if perms.employees.view_department %}
+          <a class="dash-link" href="{% url 'department_list' %}">{% translate "Manage departments" %} {% include "core/partials/icon.html" with name="arrow-right" %}</a>
+        {% endif %}
+      </div>
+      {% if people.departments %}
+        <div class="dept-grid">
+          {% for d in people.departments %}
+            <a class="dept-card{% if d.muted %} is-muted{% endif %}" href="{{ d.url }}">
+              <span class="dept-name"><i class="dept-dot" style="background: {{ d.color }}"></i>{{ d.name }}{% if d.code %}<small>{{ d.code }}</small>{% endif %}</span>
+              <strong class="dept-count">{{ d.count }}</strong>
+              <span class="dept-track" role="img" aria-label="{{ d.share_label }} of all employees"><span class="dept-fill" style="width: {{ d.share }}%"></span></span>
+              <span class="dept-meta"><span>{{ d.share_label }} {% translate "of employees" %}</span>{% if d.active is not None %}<span>{{ d.active }} {% translate "active" %}</span>{% endif %}</span>
+              <span class="dept-go">{% translate "View employees" %} {% include "core/partials/icon.html" with name="arrow-right" %}</span>
+            </a>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="dash-empty">{% include "core/partials/icon.html" with name="layers" %}<p>{% translate "No departments yet." %}</p></div>
+      {% endif %}
+    </section>
+
+    <aside class="card dash-card dash-share" data-dim-scope>
+      <div class="dash-head">
+        <div>
+          <p class="dash-kicker">{% translate "Share of employees" %}</p>
+          <h2 class="dash-title">{% translate "By department" %}</h2>
+        </div>
+      </div>
+      {% if people.total %}
+        <div class="donut-wrap">
+          <svg class="donut" viewBox="0 0 200 200" role="img" aria-label="{% translate "Share of employees by department" %}">
+            {% for s in people.slices %}{% for d in s.paths %}
+              <path d="{{ d }}" fill="{{ s.color }}" tabindex="0" data-dim-key="{{ forloop.parentloop.counter }}"
+                    data-tip-title="{{ s.label }}" data-tip="{{ s.value }} employee{{ s.value|pluralize }} · {{ s.share_label }}"></path>
+            {% endfor %}{% endfor %}
+          </svg>
+          <div class="donut-center"><strong>{{ people.total }}</strong><small>{% translate "employees" %}</small></div>
+        </div>
+        <ul class="chart-legend">
+          {% for s in people.slices %}
+            <li data-dim-key="{{ forloop.counter }}" data-tip-title="{{ s.label }}" data-tip="{{ s.value }} employee{{ s.value|pluralize }} · {{ s.share_label }}"><i style="background: {{ s.color }}"></i><span>{{ s.label }}</span><b>{{ s.value }}</b><em>{{ s.share_label }}</em></li>
+          {% endfor %}
+        </ul>
+        <details class="chart-table">
+          <summary>{% translate "Show as table" %}</summary>
+          <table class="mini-table">
+            <thead><tr><th>{% translate "Department" %}</th><th>{% translate "Employees" %}</th><th>{% translate "Share" %}</th></tr></thead>
+            <tbody>{% for s in people.slices %}<tr><td>{{ s.label }}</td><td>{{ s.value }}</td><td>{{ s.share_label }}</td></tr>{% endfor %}</tbody>
+          </table>
+        </details>
+      {% else %}
+        <div class="dash-empty">{% include "core/partials/icon.html" with name="users" %}<p>{% translate "No employees yet." %}</p></div>
+      {% endif %}
+    </aside>
+  </div>
+
+  {# ---------------------------------------------------------------- trends #}
+  <div class="dash-row dash-trio">
+    <section class="card dash-card">
+      <div class="dash-head">
+        <div>
+          <h2 class="dash-title">{% translate "New joiners" %}</h2>
+        </div>
+        <span class="dash-chip">{% include "core/partials/icon.html" with name="calendar" %}{% translate "12 months" %}</span>
+      </div>
+      {% include "core/partials/vchart.html" with bars=people.joined ticks=people.joined_ticks unit="joined" label="Employees joined per month" %}
+      <details class="chart-table">
+        <summary>{% translate "Show as table" %}</summary>
+        <table class="mini-table">
+          <thead><tr><th>{% translate "Month" %}</th><th>{% translate "Joined" %}</th></tr></thead>
+          <tbody>{% for b in people.joined %}<tr><td>{{ b.full }}</td><td>{{ b.value }}</td></tr>{% endfor %}</tbody>
+        </table>
+      </details>
+    </section>
+
+    {% if payroll %}
+      <section class="card dash-card">
+        <div class="dash-head">
+          <div>
+            <h2 class="dash-title">{% translate "Payroll cost" %}</h2>
+          </div>
+          <a class="dash-link" href="{% url 'payroll_list' %}">{% translate "Payrolls" %} {% include "core/partials/icon.html" with name="arrow-right" %}</a>
+        </div>
+        {% include "core/partials/vchart.html" with bars=payroll.bars ticks=payroll.ticks money=True label="Payroll cost per month" %}
+        <p class="chart-key"><span><i class="key-solid"></i>{% translate "Approved" %}</span><span><i class="key-hatch"></i>{% translate "Pending approval" %}</span></p>
+        <details class="chart-table">
+          <summary>{% translate "Show as table" %}</summary>
+          <table class="mini-table">
+            <thead><tr><th>{% translate "Month" %}</th><th>{% translate "Total cost" %}</th><th>{% translate "Net pay" %}</th><th>{% translate "Status" %}</th></tr></thead>
+            <tbody>{% for b in payroll.bars %}<tr><td>{{ b.full }}</td><td>{{ b.value|money }}</td><td>{{ b.net|money }}</td><td>{{ b.status }}</td></tr>{% endfor %}</tbody>
+          </table>
+        </details>
+      </section>
+    {% endif %}
+
+    <section class="card dash-card">
+      <div class="dash-head">
+        <div>
+          <h2 class="dash-title">{% translate "Leadership ranks" %}</h2>
+        </div>
+        {% if perms.employees.view_leadershiprank %}
+          <a class="dash-link" href="{% url 'rank_list' %}">{% translate "Ranks" %} {% include "core/partials/icon.html" with name="arrow-right" %}</a>
+        {% endif %}
+      </div>
+      {% if people.ranks %}
+        <ul class="hbars">
+          {% for r in people.ranks %}
+            <li class="hbar-row{% if r.muted %} is-muted{% endif %}" tabindex="0" data-tip-title="{{ r.label }}" data-tip="{{ r.value }} active employee{{ r.value|pluralize }} · {{ r.share_label }}">
+              <span class="hbar-label">{{ r.label }}</span>
+              <span class="hbar-track">{% if r.value %}<span class="hbar-fill" style="width: {{ r.width }}%"></span>{% endif %}</span>
+              <b class="hbar-value">{{ r.value }}</b>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <div class="dash-empty">{% include "core/partials/icon.html" with name="sitemap" %}<p>{% translate "No ranks yet." %}</p></div>
+      {% endif %}
+    </section>
+  </div>
+{% endif %}
+
+  {# ---------------------------------------------------------------- work in progress #}
+  <div class="dash-row dash-trio">
+    <section class="card dash-card">
+      <div class="dash-head">
+        <div>
+          <h2 class="dash-title">{% translate "Waiting for you" %}</h2>
+        </div>
+      </div>
+      <ul class="task-list">
+        {% for t in tasks %}
+          <li><a class="task-row tone-{{ t.tone }}{% if not t.count %} is-clear{% endif %}" href="{{ t.url }}">
+            <span class="task-icon">{% include "core/partials/icon.html" with name=t.icon %}</span>
+            <span class="task-label">{{ t.label }}</span>
+            <b class="task-count">{{ t.count }}</b>
+          </a></li>
+        {% endfor %}
+      </ul>
+    </section>
+
+    <section class="card dash-card">
+      <div class="dash-head">
+        <div>
+          <h2 class="dash-title">{% translate "Payment requests" %}</h2>
+        </div>
+        <a class="dash-link" href="{% url 'request_list' %}">{% translate "Open" %} {% include "core/partials/icon.html" with name="arrow-right" %}</a>
+      </div>
+      {% if requests.total %}
+        <div class="seg-bar" role="img" aria-label="{% translate "Payment requests by status" %}">
+          {% for s in requests.statuses %}{% if s.count %}<span class="seg tone-{{ s.tone }}" style="flex-grow: {{ s.count }}" tabindex="0" data-tip-title="{{ s.label }}" data-tip="{{ s.count }} request{{ s.count|pluralize }} · {{ s.share }}%"></span>{% endif %}{% endfor %}
+        </div>
+        <ul class="status-rows">
+          {% for s in requests.statuses %}
+            <li><span class="status pill-{{ s.tone }}">{{ s.label }}</span><b>{{ s.count }}</b><em>{% translate "TZS" %} {{ s.amount|money }}</em></li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <div class="dash-empty">{% include "core/partials/icon.html" with name="send" %}<p>{% translate "No payment requests yet." %}</p></div>
+      {% endif %}
+    </section>
+
+    <section class="card dash-card">
+      <div class="dash-head">
+        <div>
+          <h2 class="dash-title">{% translate "Document library" %}</h2>
+        </div>
+        <a class="dash-link" href="{% url 'library' %}">{% translate "Library" %} {% include "core/partials/icon.html" with name="arrow-right" %}</a>
+      </div>
+      {% if documents.categories %}
+        <ul class="hbars">
+          {% for c in documents.categories %}
+            <li><a class="hbar-row" href="{{ c.url }}" data-tip-title="{{ c.label }}" data-tip="{{ c.value }} document{{ c.value|pluralize }} · {{ c.share_label }}">
+              <span class="hbar-label">{{ c.label }}</span>
+              <span class="hbar-track"><span class="hbar-fill" style="width: {{ c.width }}%"></span></span>
+              <b class="hbar-value">{{ c.value }}</b>
+            </a></li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <div class="dash-empty">{% include "core/partials/icon.html" with name="library" %}<p>{% translate "No files you can open yet." %}</p></div>
+      {% endif %}
+      <a class="dash-note" href="{% url 'my_files' %}">{% include "core/partials/icon.html" with name="folder" %}{% translate "Files you uploaded:" %} {{ documents.mine }}</a>
+    </section>
+  </div>
+
+</div>
+{% endlocalize %}
+{% endblock %}

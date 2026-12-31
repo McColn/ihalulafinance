@@ -1,0 +1,180 @@
+{% extends "core/panel.html" %}
+{% load i18n %}
+{% load ui %}
+
+{% block title %}{% translate "Payment initiation" %}{% endblock %}
+{% block topbar_title %}{% translate "Payment initiation" %}{% endblock %}
+{% block breadcrumb %}<nav class="breadcrumb"><span>{% translate "Payment initiation" %}</span><span>/</span><span>{% if tab == "paid" %}{% translate "Paid" %}{% elif tab == "payroll" %}{% translate "Payroll" %}{% else %}{% translate "To pay" %}{% endif %}</span></nav>{% endblock %}
+{% block heading %}{% translate "Payment initiation" %}{% endblock %}
+{% block actions %}
+  {% include "core/partials/export_buttons.html" %}
+  <nav class="view-toggle" aria-label="{% translate "Show" %}">
+    <a href="{% url 'payment_queue' %}" class="{% if tab == 'waiting' %}is-active{% endif %}">{% include "core/partials/icon.html" with name="clock" %}<span>{% translate "To pay" %}</span>{% if waiting or ready %}<em class="count">{{ waiting|length|add:ready_count }}</em>{% endif %}</a>
+    <a href="?tab=payroll" class="{% if tab == 'payroll' %}is-active{% endif %}">{% include "core/partials/icon.html" with name="wallet" %}<span>{% translate "Payroll" %}</span>{% if payroll_to_do %}<em class="count">{{ payroll_to_do }}</em>{% endif %}</a>
+    <a href="?tab=paid" class="{% if tab == 'paid' %}is-active{% endif %}">{% include "core/partials/icon.html" with name="banknote" %}<span>{% translate "Paid" %}</span></a>
+  </nav>
+{% endblock %}
+
+{% block content %}
+<div class="stat-grid stat-grid-4">
+  {% for s in stats %}
+  <div class="stat-card is-static tone-{{ s.tone }}"><span class="stat-icon">{% include "core/partials/icon.html" with name=s.icon %}</span>
+    <span class="stat-body"><small>{{ s.label }}</small><strong{% if not s.plain %} class="is-money"{% endif %}>{% if s.plain %}{{ s.value }}{% else %}{{ s.value|money }}{% endif %}</strong><em>{{ s.note }}</em></span></div>
+  {% endfor %}
+</div>
+
+{% if tab == "payroll" %}
+  {% if payroll_groups %}
+  <div class="approval-list">
+    {% for g in payroll_groups %}
+    <section class="card table-card">
+      <header class="section-head">
+        <span class="period-badge"><small>{{ g.payroll.period|date:"M" }}</small><strong>{{ g.payroll.period|date:"y" }}</strong></span>
+        <div><h2><a class="link" href="{% url 'payroll_detail' g.payroll.pk %}">{% translate "Payroll ·" %} {{ g.payroll.label }}</a></h2>
+          <p>{% translate "Approved" %} {{ g.payroll.decided_at|date:"d M Y" }}{% if g.payroll.decided_by %} {% translate "by" %} {{ g.payroll.decided_by.full_name }}{% endif %} {% translate "· confirm each receiver's account, then pay. The director releases the money." %}</p></div>
+        <div class="queue-amount head-action"><small>{{ g.payroll.currency }}</small><strong>{{ g.total|money }}</strong></div>
+      </header>
+      {% include "payroll/_payments_table.html" with payments=g.payments link=True act=True %}
+    </section>
+    {% endfor %}
+  </div>
+  {% else %}
+  <section class="card empty-state big">
+    <span class="empty-icon tone-green">{% include "core/partials/icon.html" with name="check" %}</span>
+    <h2>{% translate "No payroll payments waiting" %}</h2>
+    <p>{% translate "When a payroll gets its final approval, its net salaries and each deduction's total (NSSF, PAYE, NHIF…) appear here to be paid." %}</p>
+  </section>
+  {% endif %}
+{% elif tab == "waiting" %}
+  {% if waiting %}
+  <div class="pay-queue">
+    {% for r in waiting %}
+    <article class="card queue-card tone-{{ r.category_tone }}{% if r.holder_id == user.pk %} is-mine{% endif %}">
+      <header>
+        <span class="req-cat tone-{{ r.category_tone }}">{% include "core/partials/icon.html" with name="note" %}</span>
+        <div class="queue-title">
+          <span class="req-top"><code class="req-no">{{ r.number }}</code><span class="tag tone-{{ r.category_tone }}">{{ r.get_category_display }}</span>{% if r.holder_id == user.pk %}<span class="tag tone-amber">{% translate "Tagged to you" %}</span>{% endif %}</span>
+          <h2><a href="{% url 'request_detail' r.pk %}">{{ r.title }}</a></h2>
+        </div>
+        <div class="queue-amount"><small>{{ r.currency }}</small><strong>{{ r.amount|money }}</strong></div>
+      </header>
+      <dl class="queue-facts">
+        {% if r.payee %}<div><dt>{% translate "Pay to" %}</dt><dd>{{ r.payee }}{% if r.payee_line %}<small>{{ r.payee_line }}</small>{% elif r.payee_details %}<small>{{ r.payee_details }}</small>{% endif %}</dd></div>{% endif %}
+        <div><dt>{% translate "Category" %}</dt><dd>{{ r.get_category_display }}<small>{% translate "requested" %} {{ r.created_at|date:"d M Y" }}</small></dd></div>
+        <div><dt>{% translate "Requested by" %}</dt><dd>{{ r.requested_by.full_name }}<small>{{ r.requested_by.department.name|default:"" }}</small></dd></div>
+        <div><dt>{% translate "Approved by" %}</dt><dd>{{ r.approved_by.full_name|default:"—" }}<small>{{ r.approved_at|date:"d M Y, H:i" }}</small></dd></div>
+      </dl>
+      <footer>
+        <span class="muted small">{% if r.holder %}{% include "core/partials/avatar.html" with person=r.holder size="xs" %} {% translate "To be paid by" %} {% if r.holder_id == user.pk %}{% translate "you" %}{% else %}{{ r.holder.full_name }}{% endif %}{% endif %}</span>
+        <a class="btn btn-success" href="{% url 'request_detail' r.pk %}#act">{% include "core/partials/icon.html" with name="wallet" %}<span>{% translate "Make payment" %}</span></a>
+      </footer>
+    </article>
+    {% endfor %}
+  </div>
+  {% elif not ready and not sending %}
+  <section class="card empty-state big">
+    <span class="empty-icon tone-green">{% include "core/partials/icon.html" with name="check" %}</span>
+    <h2>{% translate "Nothing to pay" %}</h2>
+    <p>{% translate "When a Director approves a request it appears here; if you are the one tagged, you also get a notification. You enter the payment details and complete it with an SMS code." %}</p>
+  </section>
+  {% endif %}
+  {% if sending %}
+  <section class="card table-card section-gap">
+    <header class="section-head">
+      <span class="section-icon tone-blue">{% include "core/partials/icon.html" with name="send" %}</span>
+      <div><h2>{% translate "Being sent with Snippe" %}</h2><p>{% translate "It shows as paid once the money arrives. Do not pay it again another way." %}</p></div>
+    </header>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>{% translate "Request" %}</th><th>{% translate "Pay to" %}</th><th class="num">{% translate "Amount" %}</th></tr></thead>
+        <tbody>
+          {% for r in sending %}
+          <tr>
+            <td><a class="link" href="{% url 'request_detail' r.pk %}"><code class="req-no">{{ r.number }}</code></a><div class="small">{{ r.title }}</div></td>
+            <td>{{ r.pay_account_name|default:r.payee }}<div class="muted small">{{ r.get_payment_method_display }} · {{ r.pay_institution }} <span class="mono">{{ r.pay_account_number }}</span></div></td>
+            <td class="num"><strong>{{ r.amount|money }}</strong> <small class="muted">{{ r.currency }}</small></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  {% endif %}
+  {% if ready %}
+  <section class="card table-card section-gap">
+    <header class="section-head">
+      <span class="section-icon tone-violet">{% include "core/partials/icon.html" with name="lock" %}</span>
+      <div><h2>{% translate "Details entered · waiting for the SMS code" %}</h2><p>{% translate "Open one and type the code sent to you: it is paid at once and recorded in expenses." %}</p></div>
+    </header>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>{% translate "Request" %}</th><th>{% translate "Pay to" %}</th><th>{% translate "Prepared by" %}</th><th class="num">{% translate "Amount" %}</th><th></th></tr></thead>
+        <tbody>
+          {% for r in ready %}
+          <tr>
+            <td><a class="link" href="{% url 'request_detail' r.pk %}"><code class="req-no">{{ r.number }}</code></a><div class="small">{{ r.title }}{% if r.receipt_missing %} <span class="receipt-flag">{% include "core/partials/icon.html" with name="receipt" %}{% translate "Receipt missing" %}</span>{% elif r.receipt_required and r.receipt_uploaded_at %} <span class="receipt-flag is-done">{% include "core/partials/icon.html" with name="check" %}{% translate "Receipt in" %}</span>{% elif r.receipt_required %} <span class="receipt-flag is-info">{% translate "Receipt required" %}</span>{% endif %}</div></td>
+            <td>{{ r.pay_account_name|default:r.payee }}<div class="muted small">{{ r.get_payment_method_display }} · {{ r.pay_institution }} <span class="mono">{{ r.pay_account_number }}</span></div></td>
+            <td>{{ r.prepared_by.full_name|default:"—" }}<div class="muted small">{{ r.prepared_at|date:"d M Y, H:i" }}</div></td>
+            <td class="num"><strong>{{ r.amount|money }}</strong> <small class="muted">{{ r.currency }}</small></td>
+            <td class="cell-actions"><a class="btn btn-success btn-sm" href="{% url 'request_detail' r.pk %}#act">{% include "core/partials/icon.html" with name="banknote" %}<span>{% translate "Pay" %}</span></a></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  {% endif %}
+{% else %}
+  <section class="card table-card">
+    <header class="section-head">
+      <span class="section-icon tone-green">{% include "core/partials/icon.html" with name="banknote" %}</span>
+      <div><h2>{% translate "Paid requests" %}</h2></div>
+    </header>
+    {% if paid %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>{% translate "Request" %}</th><th>{% translate "Requested by" %}</th><th>{% translate "Method" %}</th><th>{% translate "Paid on" %}</th><th>{% translate "Paid by" %}</th><th class="num">{% translate "Amount" %}</th></tr></thead>
+        <tbody>
+          {% for r in paid %}
+          <tr>
+            <td><a class="link" href="{% url 'request_detail' r.pk %}"><code class="req-no">{{ r.number }}</code></a><div class="small">{{ r.title }}{% if r.receipt_missing %} <span class="receipt-flag">{% include "core/partials/icon.html" with name="receipt" %}{% translate "Receipt missing" %}</span>{% elif r.receipt_required and r.receipt_uploaded_at %} <span class="receipt-flag is-done">{% include "core/partials/icon.html" with name="check" %}{% translate "Receipt in" %}</span>{% elif r.receipt_required %} <span class="receipt-flag is-info">{% translate "Receipt required" %}</span>{% endif %}</div></td>
+            <td>{{ r.requested_by.full_name }}</td>
+            <td>{{ r.get_payment_method_display }}{% if r.payment_reference %}<div class="muted small">{{ r.payment_reference }}</div>{% endif %}</td>
+            <td>{{ r.paid_on|date:"d M Y" }}</td>
+            <td>{{ r.paid_by.full_name|default:"—" }}</td>
+            <td class="num"><strong>{{ r.amount|money }}</strong> <small class="muted">{{ r.currency }}</small></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state"><h2>{% translate "No payments yet" %}</h2><p>{% translate "Paid requests are listed here." %}</p></div>
+    {% endif %}
+  </section>
+  {% if payroll_paid %}
+  <section class="card table-card section-gap">
+    <header class="section-head">
+      <span class="section-icon tone-violet">{% include "core/partials/icon.html" with name="wallet" %}</span>
+      <div><h2>{% translate "Payroll payments disbursed" %}</h2></div>
+    </header>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>{% translate "Payment" %}</th><th>{% translate "Payroll" %}</th><th>{% translate "Initiated by" %}</th><th>{% translate "Approved by" %}</th><th class="num">{% translate "Amount" %}</th></tr></thead>
+        <tbody>
+          {% for p in payroll_paid %}
+          <tr>
+            <td><a class="link" href="{% url 'payroll_payment' p.pk %}"><code class="req-no">{{ p.number }}</code></a><div class="small">{{ p.title }} · {{ p.payee }}</div></td>
+            <td>{{ p.payroll.label }}</td>
+            <td>{{ p.initiated_by.full_name|default:"—" }}</td>
+            <td>{{ p.approved_by.full_name|default:"—" }}<div class="muted small">{{ p.approved_at|date:"d M Y, H:i" }}</div></td>
+            <td class="num"><strong>{{ p.amount|money }}</strong> <small class="muted">{{ p.payroll.currency }}</small></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  {% endif %}
+{% endif %}
+{% endblock %}

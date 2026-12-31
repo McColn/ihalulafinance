@@ -1,0 +1,25 @@
+{% load ui %}{% load i18n %}
+<section class="card" id="payslips">
+  <header class="section-head">
+    <span class="section-icon tone-violet">{% include "core/partials/icon.html" with name="file" %}</span>
+    <div><h2>{% translate "Payslips" %} {% if payslip_count %}<em class="count">{{ payslip_count }}</em>{% endif %}</h2></div>
+    {% if is_self and payslip_count %}<a class="btn btn-ghost btn-sm head-action" href="{% url 'my_payslips' %}{% if payslip_count > 1 %}?show=all{% endif %}">{% include "core/partials/icon.html" with name="arrow-right" %}<span>{% if payslip_count > 1 %}{% translate "See all" %}{% else %}{% translate "Open" %}{% endif %}</span></a>{% endif %}
+  </header>
+  {% if payslips %}
+  <ul class="payslip-list">
+    {% for p in payslips %}
+    <li>
+      <span class="period-badge"><small>{{ p.payroll.period|date:"M" }}</small><strong>{{ p.payroll.period|date:"y" }}</strong></span>
+      <span class="payslip-text">
+        <strong>{{ p.payroll.label }}</strong>
+        <small>{% translate "Gross" %} {{ p.gross|money }} {% translate "· deductions" %} {{ p.total_deductions|money }}</small>
+      </span>
+      <span class="payslip-net"><small>{% translate "Net pay" %}</small><strong>{{ p.payroll.currency }} {{ p.net|money }}</strong></span>
+      <a class="btn btn-outline btn-sm" href="{% url 'payslip_pdf' p.pk %}" aria-label="Download the {{ p.payroll.label }} payslip">{% include "core/partials/icon.html" with name="download" %}<span class="hide-sm">{% translate "Download" %}</span></a>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="soft-empty">{% include "core/partials/icon.html" with name="info" %}{% translate "No payslips yet. They appear here once a payroll includes" %} {% if is_self %}{% translate "you" %}{% else %}{% translate "this employee" %}{% endif %}.</p>
+  {% endif %}
+</section>

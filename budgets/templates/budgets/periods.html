@@ -1,0 +1,69 @@
+{% extends "core/panel.html" %}
+{% load i18n %}
+{% load ui %}
+
+{% block title %}{% translate "Budget periods" %}{% endblock %}
+{% block topbar_title %}{% translate "Budget" %}{% endblock %}
+{% block breadcrumb %}<nav class="breadcrumb"><span>{% translate "Budget" %}</span><span>/</span><span>{% translate "Budget periods" %}</span></nav>{% endblock %}
+{% block heading %}{% translate "Budget periods" %}{% endblock %}
+{% block subheading %}<p class="page-sub">{% translate "Each period has its own budget items. Your settings make new periods run" %} {{ company.get_budget_months_display|lower }} {% translate "from" %} {{ company.get_budget_start_month_display }}{% if perms.core.change_companysettings %} (<a class="link" href="{% url 'company_settings' %}">{% translate "change" %}</a>){% endif %}.</p>{% endblock %}
+{% block actions %}<button type="button" class="btn btn-primary" data-open-modal="period-form">{% include "core/partials/icon.html" with name="plus" %}<span>{% translate "New period" %}</span></button>{% endblock %}
+
+{% block content %}
+{% include "budgets/_tabs.html" with here="periods" %}
+<section class="card table-card">
+  {% if rows %}
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>{% translate "Period" %}</th><th>{% translate "Dates" %}</th><th>{% translate "Status" %}</th><th class="num">{% translate "Items" %}</th><th class="num">{% translate "Budget" %}</th><th class="num">{% translate "Used" %}</th><th class="num">{% translate "Difference" %}</th><th></th></tr></thead>
+      <tbody>
+        {% for r in rows %}{% with p=r.period t=r.t %}
+        <tr>
+          <td><a class="link" href="{% url 'budget_overview' %}?period={{ p.pk }}"><strong>{{ p.name }}</strong></a>{% if p.notes %}<small class="block muted">{{ p.notes|truncatechars:80 }}</small>{% endif %}</td>
+          <td class="nowrap">{{ p.start_date|date:"d M Y" }} – {{ p.end_date|date:"d M Y" }}</td>
+          <td><span class="tag tone-{{ p.state_tone }}">{{ p.state_label }}</span></td>
+          <td class="num">{{ p.n }}</td>
+          <td class="num">{{ t.total|money }}</td>
+          <td class="num">{{ t.used_amount|money_dash }}<small class="block muted">{{ t.used_pct }}%</small></td>
+          <td class="num"><strong>{{ t.balance|money }}</strong></td>
+          <td class="num nowrap">
+            <a class="btn btn-ghost btn-sm" href="?edit={{ p.pk }}" title="{% translate "Edit" %}">{% include "core/partials/icon.html" with name="edit" %}</a>
+            {% if not t.used_amount and not t.reserved_amount and not t.added_amount %}<button type="button" class="btn btn-ghost btn-sm text-danger" title="{% translate "Delete" %}" data-confirm data-url="{% url 'budget_period_delete' p.pk %}" data-title="Delete {{ p.name }}?" data-message="Its {{ p.n }} budget item{{ p.n|pluralize }} will be deleted too.">{% include "core/partials/icon.html" with name="trash" %}</button>{% endif %}
+          </td>
+        </tr>
+        {% endwith %}{% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state"><span class="empty-icon tone-indigo">{% include "core/partials/icon.html" with name="calendar" %}</span><h2>{% translate "No budget periods yet" %}</h2><p>{% translate "Create the first one; the dates are suggested from the company settings." %}</p>
+    <button type="button" class="btn btn-primary" data-open-modal="period-form">{% include "core/partials/icon.html" with name="plus" %}<span>{% translate "New period" %}</span></button></div>
+  {% endif %}
+</section>
+
+<dialog class="modal" id="period-form" data-modal aria-labelledby="period-form-title"{% if open_form %} data-open-on-load{% endif %}>
+  <form method="post" action="{% url 'budget_periods' %}{% if editing %}?edit={{ editing.pk }}{% endif %}" class="form" data-form novalidate>
+    {% csrf_token %}
+    <div class="modal-head">
+      <span class="modal-icon">{% include "core/partials/icon.html" with name="calendar" %}</span>
+      <div><h2 id="period-form-title">{% if editing %}{% translate "Edit" %} {{ editing.name }}{% else %}{% translate "New budget period" %}{% endif %}</h2><p>{% translate "Periods cannot overlap." %}</p></div>
+      {% if editing %}<a class="icon-btn ghost" href="{% url 'budget_periods' %}" aria-label="{% translate "Close" %}">{% include "core/partials/icon.html" with name="x" %}</a>{% else %}<button type="button" class="icon-btn ghost" data-modal-close aria-label="{% translate "Close" %}">{% include "core/partials/icon.html" with name="x" %}</button>{% endif %}
+    </div>
+    <div class="modal-body">
+      {% if form.non_field_errors %}<div class="alert alert-error" role="alert">{% include "core/partials/icon.html" with name="alert" %}<span>{{ form.non_field_errors|first }}</span></div>{% endif %}
+      <div class="form-grid">
+        {% include "core/partials/field.html" with field=form.name wide=True %}
+        {% include "core/partials/field.html" with field=form.start_date icon="calendar" %}
+        {% include "core/partials/field.html" with field=form.end_date icon="calendar" %}
+        {% if form.copy_from %}{% include "core/partials/field.html" with field=form.copy_from icon="layers" wide=True %}{% endif %}
+        {% if form.is_closed %}{% include "core/partials/field.html" with field=form.is_closed wide=True %}{% endif %}
+        {% include "core/partials/field.html" with field=form.notes wide=True %}
+      </div>
+    </div>
+    <div class="modal-foot">
+      {% if editing %}<a class="btn btn-ghost" href="{% url 'budget_periods' %}">{% translate "Cancel" %}</a>{% else %}<button type="button" class="btn btn-ghost" data-modal-close>{% translate "Cancel" %}</button>{% endif %}
+      <button type="submit" class="btn btn-primary" data-loading-text="{% translate "Saving…" %}">{% include "core/partials/icon.html" with name="check" %}<span>{% translate "Save" %}</span></button>
+    </div>
+  </form>
+</dialog>
+{% endblock %}

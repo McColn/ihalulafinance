@@ -1,0 +1,5 @@
+{% load i18n %}{# A file-type tile: include with f=<document or request> size="sm|md|lg" (optional) #}
+<span class="file-tile tone-{{ f.kind_tone }}{% if size %} is-{{ size }}{% endif %}" title="{{ f.kind_label }} file">
+  {% include "core/partials/icon.html" with name="file" %}<b>{{ f.extension|slice:"1:"|upper|default:"FILE" }}</b>
+  {% if f.is_confidential %}<i class="file-tile-lock" title="{% translate "Confidential" %}">{% include "core/partials/icon.html" with name="lock" %}</i>{% endif %}
+</span>

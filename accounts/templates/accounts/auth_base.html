@@ -1,0 +1,48 @@
+{% extends "core/base.html" %}
+
+{% load i18n %}
+{% block body_class %}{% translate "auth" %}{% endblock %}
+
+{% block body %}
+<div class="auth-shell">
+  <aside class="auth-showcase" aria-hidden="true">
+    <div class="auth-brand">
+      {% include "core/partials/brand_mark.html" %}
+      <span><strong>{{ company.name }}</strong>{% if company.motto %}<small>{{ company.motto }}</small>{% endif %}</span>
+    </div>
+    <div class="auth-pitch">
+      <h2>{% translate "Your whole team," %}<br>{% translate "in one place." %}</h2>
+      <p>{% translate "Manage employees, departments and who can do what — from any device." %}</p>
+      <ul class="auth-points">
+        <li>{% include "core/partials/icon.html" with name="users" %}<span>{% translate "Employee records with powerful filters" %}</span></li>
+        <li>{% include "core/partials/icon.html" with name="layers" %}<span>{% translate "Departments and reporting lines" %}</span></li>
+        <li>{% include "core/partials/icon.html" with name="shield" %}<span>{% translate "Roles and fine-grained permissions" %}</span></li>
+      </ul>
+    </div>
+    <div class="auth-orbs"><span></span><span></span><span></span></div>
+  </aside>
+
+  <main class="auth-main">
+    <div class="auth-top">
+      <a class="auth-brand mobile-only" href="{% url 'home' %}">
+        {% include "core/partials/brand_mark.html" %}<strong>{{ company.name }}</strong>
+      </a>
+      {% include "core/partials/language_switch.html" %}
+        <button type="button" class="icon-btn ghost" data-theme-toggle aria-label="{% translate "Switch theme" %}" title="{% translate "Switch theme" %}">
+        <span class="when-light">{% include "core/partials/icon.html" with name="moon" %}</span>
+        <span class="when-dark">{% include "core/partials/icon.html" with name="sun" %}</span>
+      </button>
+    </div>
+    <section class="auth-card">
+      <h1>{% block heading %}{% endblock %}</h1>
+      <p class="auth-sub">{% block subheading %}{% endblock %}</p>
+      {% include "core/partials/messages.html" %}
+      {% if form.non_field_errors %}
+        <div class="alert alert-error" role="alert">{% include "core/partials/icon.html" with name="alert" %}<span>{{ form.non_field_errors|first }}</span></div>
+      {% endif %}
+      {% block form %}{% endblock %}
+    </section>
+    <p class="auth-foot">© {% now "Y" %} {{ company_name }}</p>
+  </main>
+</div>
+{% endblock %}

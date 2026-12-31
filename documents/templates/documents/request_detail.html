@@ -1,0 +1,181 @@
+{% extends "core/panel.html" %}
+{% load i18n %}
+{% load ui %}
+
+{% block title %}{{ req.number }} · {{ req.title }}{% endblock %}
+{% block topbar_title %}{% translate "Documents" %}{% endblock %}
+{% block breadcrumb %}<nav class="breadcrumb"><a href="{% url 'library' %}">{% translate "Documents" %}</a><span>/</span><a href="{% url 'doc_request_list' %}">{% translate "Uploads &amp; approvals" %}</a><span>/</span><span>{{ req.number }}</span></nav>{% endblock %}
+{% block heading %}{{ req.title }}{% endblock %}
+{% block subheading %}<p class="page-sub"><code class="req-no">{{ req.number }}</code> {% translate "· uploaded" %} {{ req.created_at|date:"d M Y, H:i" }} {% translate "by" %} {{ req.uploaded_by.full_name }}</p>{% endblock %}
+{% block actions %}<span class="status pill-{{ req.tone }} status-lg">{{ req.get_status_display }}</span>{% endblock %}
+
+{% block content %}
+{% if can_forward %}
+  <div class="decision-banner tone-amber">
+    <span class="section-icon tone-amber">{% include "core/partials/icon.html" with name="inbox" %}</span>
+    <div><strong>{% if covering %}{% translate "You are acting for" %} {{ covering.full_name }} {% translate "(Ag.)." %}{% else %}{% translate "It is your turn." %}{% endif %}</strong><p>{% translate "Open the document and read the minutes, then" %} {% if can_approve %}{% translate "give the final approval so the librarian can file it" %}{% else %}{% translate "add your minute and forward it to the next leader up" %}{% endif %}{% translate ", or reject it with a reason." %}</p></div>
+    <a class="btn btn-primary decision-actions" href="#act">{% include "core/partials/icon.html" with name="arrow-right" %}<span>{% translate "Act now" %}</span></a>
+  </div>
+{% elif req.status == "approved" %}
+  <div class="decision-banner tone-blue">
+    <span class="section-icon tone-blue">{% include "core/partials/icon.html" with name="archive" %}</span>
+    <div><strong>{% translate "Approved — waiting to be filed." %}</strong><p>{{ req.approved_by.full_name|default:"A Director" }} {% translate "approved it" %} {{ req.approved_at|timesince }} {% translate "ago. The librarian will put it in a folder and decide who may open it." %}</p></div>
+    {% if is_librarian and doc %}<a class="btn btn-primary decision-actions" href="{% url 'document_organize' doc.pk %}">{% include "core/partials/icon.html" with name="folder" %}<span>{% translate "File it now" %}</span></a>{% endif %}
+  </div>
+{% elif req.status == "filed" and doc %}
+  <div class="decision-banner tone-green">
+    <span class="section-icon tone-green">{% include "core/partials/icon.html" with name="folder" %}</span>
+    <div><strong>{% translate "Filed in the library." %}</strong><p>{% if doc.folder %}{% translate "Kept in" %} <b>{{ doc.folder.path_label }}</b>{% endif %}{% if doc.filed_by %} {% translate "by" %} {{ doc.filed_by.full_name }}{% endif %}{% if doc.filed_at %} {% translate "on" %} {{ doc.filed_at|date:"d M Y" }}{% endif %}.</p></div>
+    <a class="btn btn-outline decision-actions" href="{% url 'document_detail' doc.pk %}">{% include "core/partials/icon.html" with name="library" %}<span>{% translate "See in the library" %}</span></a>
+  </div>
+{% elif req.status == "in_review" and req.holder %}
+  <div class="decision-banner tone-indigo">
+    <span class="section-icon tone-indigo">{% include "core/partials/icon.html" with name="clock" %}</span>
+    <div><strong>{% translate "With" %} {{ req.holder.full_name }}.</strong><p>{% with last=steps|last %}{% translate "Waiting for their review for" %} {{ last.created_at|timesince }}.{% endwith %} {% translate "You will get a notification when it moves." %}</p></div>
+  </div>
+{% endif %}
+
+{# ---- The file ---- #}
+<section class="card req-hero doc-hero tone-{{ req.category_tone }}">
+  <div class="req-hero-main">
+    {% include "documents/_file_tile.html" with f=req size="lg" %}
+    <div class="doc-hero-file">
+      <strong title="{{ req.original_name }}">{{ req.original_name }}</strong>
+      <small>{{ req.kind_label }} · {{ req.size|filesizeformat }}</small>
+      <div class="doc-hero-actions">
+        {% if req.previewable %}<a class="btn btn-primary btn-sm" href="{% url 'doc_request_view' req.pk %}">{% include "core/partials/icon.html" with name="eye" %}<span>{% translate "Open" %}</span></a>{% endif %}
+        {% if not req.is_confidential %}<a class="btn btn-outline btn-sm" href="{% url 'doc_request_file' req.pk %}">{% include "core/partials/icon.html" with name="download" %}<span>{% translate "Download" %}</span></a>{% endif %}
+      </div>
+    </div>
+  </div>
+  <dl class="req-facts">
+    <div><dt>{% translate "Category" %}</dt><dd><span><span class="tag tone-{{ req.category_tone }}">{{ req.get_category_display }}</span></span></dd></div>
+    <div><dt>{% translate "Classification" %}</dt><dd><span>{% include "documents/_level_tag.html" with f=req %}</span><small>{% if req.is_confidential %}{% translate "Shown watermarked, never downloaded" %}{% else %}{% translate "Listed for all staff once filed" %}{% endif %}</small></dd></div>
+    <div><dt>{% translate "Uploaded by" %}</dt><dd class="with-avatar">{% include "core/partials/avatar.html" with person=req.uploaded_by size="sm" %}<span>{{ req.uploaded_by.full_name }}<small>{{ req.uploaded_by.job_title|default:"" }}{% if req.department %} · {{ req.department.name }}{% endif %}</small></span></dd></div>
+    {% if req.approved_at %}<div><dt>{% translate "Approved" %}</dt><dd>{{ req.approved_at|date:"d M Y" }}<small>{% translate "by" %} {{ req.approved_by.full_name|default:"—" }}</small></dd></div>{% endif %}
+  </dl>
+</section>
+
+<div class="req-layout">
+  <section class="card thread-card">
+    <header class="section-head">
+      <span class="section-icon tone-blue">{% include "core/partials/icon.html" with name="note" %}</span>
+      <div><h2>{% translate "Minutes" %}</h2></div>
+    </header>
+    <ol class="thread">
+      {% for step in steps %}
+      <li class="thread-item tone-{{ step.tone }}{% if step.author_id == user.pk %} is-me{% endif %}">
+        <span class="thread-avatar">{% include "core/partials/avatar.html" with person=step.author size="md" %}<i class="thread-badge">{% include "core/partials/icon.html" with name=step.icon %}</i></span>
+        <div class="thread-bubble">
+          <header>
+            <strong>{% if step.author_id == user.pk %}{% translate "You" %}{% else %}{{ step.author.full_name|default:"Someone" }}{% endif %}{% if step.acting_for %} <span class="ag-tag" title="Acting for {{ step.acting_for.full_name }}">{% translate "Ag. for" %} {{ step.acting_for.full_name }}</span>{% endif %}</strong>
+            <span class="thread-action">{{ step.get_action_display }}{% if step.to_user %} <span class="arrow">→</span> {% include "core/partials/avatar.html" with person=step.to_user size="xs" %}{% if step.to_user_id == user.pk %}{% translate "you" %}{% else %}{{ step.to_user.full_name }}{% endif %}{% if step.to_acting_for %} {% translate "(Ag.)" %}{% endif %}{% endif %}</span>
+            <time datetime="{{ step.created_at|date:'c' }}" title="{{ step.created_at|date:'d M Y, H:i' }}">{{ step.created_at|date:"d M, H:i" }}</time>
+          </header>
+          {% if step.action == "submitted" %}
+            <div class="thread-text dokezo">
+              <p class="dokezo-subject"><b>{% translate "Document:" %}</b> {{ req.title }}</p>
+              {% if req.description %}{{ req.description|linebreaks }}{% endif %}
+              <p class="dokezo-sum">{{ req.get_category_display }} · {{ req.get_confidentiality_display }} · {{ req.original_name }}</p>
+            </div>
+          {% endif %}
+          {% if step.note %}<div class="thread-text">{{ step.note|linebreaks }}</div>{% elif step.action != "submitted" %}<p class="thread-text muted small">{% translate "No minute added." %}</p>{% endif %}
+        </div>
+      </li>
+      {% endfor %}
+      {% if req.status == "in_review" and req.holder %}
+      <li class="thread-item is-waiting">
+        <span class="thread-avatar">{% include "core/partials/avatar.html" with person=req.holder size="md" %}</span>
+        <div class="thread-bubble"><p class="muted small"><span class="typing"><i></i><i></i><i></i></span>{% translate "Waiting for" %} {% if req.holder_id == user.pk %}{% translate "your" %}{% else %}{{ req.holder.full_name }}’s{% endif %} {% translate "minute…" %}</p></div>
+      </li>
+      {% endif %}
+    </ol>
+  </section>
+
+  <aside class="req-side">
+    {% if can_forward or can_withdraw %}
+    <section class="card act-card" id="act" data-act-tabs>
+      <h2 class="card-title">{% include "core/partials/icon.html" with name="edit" %}{% translate "Your action" %}</h2>
+      <div class="act-tabs" role="tablist">
+        {% if can_approve %}<button type="button" role="tab" class="tone-green" data-act-tab="approve"{% if open_panel == "approve" or not open_panel %} aria-selected="true"{% endif %}>{% include "core/partials/icon.html" with name="stamp" %}<span>{% translate "Approve" %}</span></button>{% endif %}
+        {% if can_forward %}<button type="button" role="tab" class="tone-blue" data-act-tab="forward"{% if open_panel == "forward" or not open_panel and not can_approve %} aria-selected="true"{% endif %}>{% include "core/partials/icon.html" with name="send" %}<span>{% translate "Forward" %}</span></button>{% endif %}
+        {% if can_reject %}<button type="button" role="tab" class="tone-rose" data-act-tab="reject"{% if open_panel == "reject" %} aria-selected="true"{% endif %}>{% include "core/partials/icon.html" with name="x" %}<span>{% translate "Reject" %}</span></button>{% endif %}
+        {% if can_withdraw %}<button type="button" role="tab" class="tone-rose" data-act-tab="withdraw"{% if open_panel == "withdraw" or not open_panel and not can_forward %} aria-selected="true"{% endif %}>{% include "core/partials/icon.html" with name="arrow-left" %}<span>{% translate "Withdraw" %}</span></button>{% endif %}
+      </div>
+
+      {% if can_approve %}
+      <form method="post" action="{% url 'doc_request_act' req.pk 'approve' %}" class="act-panel" data-act-panel="approve" data-form="Approving…" novalidate>
+        {% csrf_token %}
+        <p class="act-intro">{% translate "Give the final approval. The document goes to the librarian's filing queue to be put in a folder, with access set by the librarian." %}</p>
+        {% include "core/partials/field.html" with field=approve_form.note %}
+        <button type="submit" class="btn btn-success btn-block">{% include "core/partials/icon.html" with name="stamp" %}<span>{% translate "Approve for the library" %}</span></button>
+      </form>
+      {% endif %}
+      {% if can_forward %}
+      <form method="post" action="{% url 'doc_request_act' req.pk 'forward' %}" class="act-panel" data-act-panel="forward" data-form="Sending…" novalidate>
+        {% csrf_token %}
+        <p class="act-intro">{% if can_approve %}{% translate "Send it to another Director for their view." %}{% else %}{% translate "Write your minute and send it to the next leader up. Only the next rank can be chosen, so no step is skipped." %}{% endif %}</p>
+        {% if not forward_form.fields.send_to.queryset.exists %}<div class="alert alert-error" role="alert">{% include "core/partials/icon.html" with name="alert" %}<span>{% translate "There is nobody at the next rank up. Ask HR to set leadership ranks." %}</span></div>{% endif %}
+        {% include "core/partials/field.html" with field=forward_form.send_to icon="user" wide=True %}
+        {% include "core/partials/field.html" with field=forward_form.note %}
+        <button type="submit" class="btn btn-primary btn-block">{% include "core/partials/icon.html" with name="send" %}<span>{% translate "Forward" %}</span></button>
+      </form>
+      {% endif %}
+      {% if can_reject %}
+      <form method="post" action="{% url 'doc_request_act' req.pk 'reject' %}" class="act-panel" data-act-panel="reject" data-form="Rejecting…" novalidate>
+        {% csrf_token %}
+        <p class="act-intro">{% translate "Stop this document here. The uploader and everyone involved are told, with your reason." %}</p>
+        {% include "core/partials/field.html" with field=reject_form.reason %}
+        <button type="submit" class="btn btn-danger btn-block">{% include "core/partials/icon.html" with name="x" %}<span>{% translate "Reject document" %}</span></button>
+      </form>
+      {% endif %}
+      {% if can_withdraw %}
+      <form method="post" action="{% url 'doc_request_act' req.pk 'withdraw' %}" class="act-panel" data-act-panel="withdraw" data-form="Withdrawing…" novalidate>
+        {% csrf_token %}
+        <p class="act-intro">{% translate "Take your document back before it is approved, e.g. to upload a corrected version." %}</p>
+        {% include "core/partials/field.html" with field=withdraw_form.reason %}
+        <button type="submit" class="btn btn-danger btn-block">{% include "core/partials/icon.html" with name="arrow-left" %}<span>{% translate "Withdraw" %}</span></button>
+      </form>
+      {% endif %}
+    </section>
+    {% endif %}
+
+    {% if req.status == "rejected" or req.status == "withdrawn" %}
+    <section class="card outcome-card tone-rose">
+      <span class="outcome-icon">{% include "core/partials/icon.html" with name="x" %}</span>
+      <h2>{{ req.get_status_display }}</h2>
+      <p>{% translate "This document stopped here. The reason is the last minute in the thread." %}</p>
+    </section>
+    {% endif %}
+
+    <section class="card stage-card">
+      <h2 class="card-title">{% include "core/partials/icon.html" with name="sitemap" %}{% translate "Stages" %}<span class="stage-count" title="{% translate "The first desk is at the bottom, the latest at the top" %}">{% include "core/partials/icon.html" with name="arrow-right" %}{% translate "Bottom to top" %}</span></h2>
+      <ol class="stage-list">
+        {% for s in stages reversed %}
+        <li class="stage-row is-{{ s.state }}">
+          <span class="stage-node">
+            {% if s.person %}{% include "core/partials/avatar.html" with person=s.person size="sm" %}{% else %}<span class="stage-ghost">{% include "core/partials/icon.html" with name="archive" %}</span>{% endif %}
+            <i class="stage-mark">{% if s.state == "done" %}{% include "core/partials/icon.html" with name="tick" %}{% elif s.state == "stopped" %}{% include "core/partials/icon.html" with name="x" %}{% elif s.state == "current" %}{% include "core/partials/icon.html" with name="clock" %}{% endif %}</i>
+          </span>
+          <span class="stage-text">
+            <strong>{% if s.person %}{% if s.person.pk == user.pk %}{% translate "You" %}{% else %}{{ s.person.full_name }}{% endif %}{% else %}{% translate "Library" %}{% endif %}</strong>
+            <small>{% if s.acting_for %}{% translate "Ag. for" %} {{ s.acting_for.full_name }}{% elif s.is_library %}{% translate "Librarian files it" %}{% else %}{{ s.person.job_title|default:s.person.rank_name }}{% endif %}</small>
+          </span>
+          <span class="stage-state"><em>{{ s.role }}</em>{% if s.at %}<small>{{ s.at|date:"d M, H:i" }}</small>{% endif %}</span>
+        </li>
+        {% endfor %}
+      </ol>
+    </section>
+
+    <section class="card people-card">
+      <h2 class="card-title">{% include "core/partials/icon.html" with name="users" %}{% translate "People on this document" %}</h2>
+      <ul class="people-list">
+        {% for p in req.participants.all %}
+        <li>{% include "core/partials/avatar.html" with person=p size="sm" %}<span><strong>{% if p.pk == user.pk %}{% translate "You" %}{% else %}{{ p.full_name }}{% endif %}</strong><small>{{ p.job_title|default:p.email }}</small></span>{% if p.pk == req.holder_id and req.is_open %}<em class="tag tone-amber">{% translate "Has it" %}</em>{% endif %}</li>
+        {% endfor %}
+      </ul>
+      <p class="muted small privacy-note">{% include "core/partials/icon.html" with name="lock" %}{% translate "Private to these people" %}{% if is_librarian %} {% translate "and the librarians" %}{% endif %} {% translate "until it is filed." %}</p>
+    </section>
+  </aside>
+</div>
+{% endblock %}

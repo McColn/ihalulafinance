@@ -1,0 +1,173 @@
+{% extends "core/panel.html" %}
+{% load i18n %}
+{% load ui %}
+
+{% block title %}{% translate "Leave settings" %}{% endblock %}
+{% block topbar_title %}{% translate "Settings" %}{% endblock %}
+{% block breadcrumb %}<nav class="breadcrumb"><span>{% translate "Settings" %}</span><span>/</span><span>{% translate "Leave settings" %}</span></nav>{% endblock %}
+{% block heading %}{% translate "Leave settings" %}{% endblock %}
+{% block subheading %}<p class="page-sub">{% translate "Leave types and their days per year, who approves leave and in what order, and the public holidays left out of the count." %}</p>{% endblock %}
+
+{% block content %}
+<nav class="year-switch kind-filter" aria-label="{% translate "Section" %}">
+  <a href="?tab=types" class="{% if tab == 'types' %}is-active{% endif %}">{% include "core/partials/icon.html" with name="tag" %}<span>{% translate "Leave types" %}</span></a>
+  <a href="?tab=flow" class="{% if tab == 'flow' %}is-active{% endif %}">{% include "core/partials/icon.html" with name="sitemap" %}<span>{% translate "Approval flow" %}</span></a>
+  <a href="?tab=holidays" class="{% if tab == 'holidays' %}is-active{% endif %}">{% include "core/partials/icon.html" with name="calendar" %}<span>{% translate "Public holidays" %}</span></a>
+</nav>
+
+<div class="req-layout leave-settings">
+{% if tab == "types" %}
+  <section class="card table-card">
+    <header class="section-head">
+      <span class="section-icon tone-indigo">{% include "core/partials/icon.html" with name="tag" %}</span>
+      <div><h2>{% translate "Leave types" %}</h2><p>{% translate "Days are given every calendar year. Switching a type off hides it from new applications." %}</p></div>
+    </header>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>{% translate "Type" %}</th><th class="num">{% translate "Days a year" %}</th><th>{% translate "Rules" %}</th><th></th></tr></thead>
+        <tbody>
+          {% for t in types %}
+          <tr class="{% if not t.is_active %}is-inactive{% endif %}{% if editing.pk == t.pk %} is-selected{% endif %}">
+            <td><span class="dept-pill tone-{{ t.color }}"><i></i>{{ t.name }}</span> <code class="req-no">{{ t.code }}</code>{% if not t.is_active %} <span class="tag tone-slate">{% translate "off" %}</span>{% endif %}{% if t.description %}<small class="block muted">{{ t.description }}</small>{% endif %}</td>
+            <td class="num"><b>{{ t.days_per_year|default_if_none:"∞" }}</b><small class="block muted">{{ t.get_count_display|lower }}</small></td>
+            <td class="leave-rules">
+              {% if not t.paid %}<span class="tag tone-slate">{% translate "unpaid" %}</span>{% endif %}
+              {% if t.available_to %}<span class="tag tone-violet">{{ t.get_available_to_display|lower }}</span>{% endif %}
+              {% if t.needs_certificate %}<span class="tag tone-rose">{{ t.certificate_label|lower }}</span>{% endif %}
+              {% if t.carry_over %}<span class="tag tone-blue">{% translate "carry" %} {{ t.carry_over }} d</span>{% endif %}
+              {% if t.max_per_request %}<span class="tag tone-amber">{% translate "max" %} {{ t.max_per_request }} {% translate "d at once" %}</span>{% endif %}
+              {% if t.notice_days %}<span class="tag tone-teal">{{ t.notice_days }} {% translate "d notice" %}</span>{% endif %}
+              {% if t.allow_backdated %}<span class="tag tone-green">{% translate "may start before applying" %}</span>{% endif %}
+            </td>
+            <td class="num nowrap">
+              <a class="btn btn-ghost btn-sm" href="?tab=types&edit={{ t.pk }}" title="{% translate "Edit" %}">{% include "core/partials/icon.html" with name="edit" %}</a>
+              <button type="button" class="btn btn-ghost btn-sm text-danger" title="{% translate "Delete" %}" data-confirm data-url="{% url 'leave_settings_delete' 'types' t.pk %}" data-title="Delete {{ t.name }}?" data-message="{% translate "If it has leave requests it is switched off instead, so the history stays." %}">{% include "core/partials/icon.html" with name="trash" %}</button>
+            </td>
+          </tr>
+          {% empty %}<tr><td colspan="4"><p class="soft-empty">{% include "core/partials/icon.html" with name="info" %}{% translate "No leave types yet." %}</p></td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  <aside>
+    <section class="card">
+      <h2 class="card-title">{% include "core/partials/icon.html" with name=editing|yesno:"edit,plus" %}{% if editing %}{% translate "Edit" %} {{ editing.name }}{% else %}{% translate "Add a leave type" %}{% endif %}</h2>
+      <form method="post" class="form" data-form novalidate>
+        {% csrf_token %}
+        <div class="form-grid">
+          {% include "core/partials/field.html" with field=form.name %}
+          {% include "core/partials/field.html" with field=form.code %}
+          {% include "core/partials/field.html" with field=form.days_per_year %}
+          {% include "core/partials/field.html" with field=form.count %}
+          {% include "core/partials/field.html" with field=form.available_to %}
+          {% include "core/partials/field.html" with field=form.color %}
+          {% include "core/partials/field.html" with field=form.carry_over %}
+          {% include "core/partials/field.html" with field=form.max_per_request %}
+          {% include "core/partials/field.html" with field=form.notice_days %}
+          {% include "core/partials/field.html" with field=form.order %}
+          {% include "core/partials/field.html" with field=form.paid wide=True %}
+          {% include "core/partials/field.html" with field=form.allow_backdated wide=True %}
+          {% include "core/partials/field.html" with field=form.needs_certificate wide=True %}
+          {% include "core/partials/field.html" with field=form.certificate_label wide=True %}
+          {% include "core/partials/field.html" with field=form.is_active wide=True %}
+          {% include "core/partials/field.html" with field=form.description wide=True %}
+        </div>
+        <div class="form-actions">
+          {% if editing %}<a class="btn btn-ghost" href="?tab=types">{% translate "Cancel" %}</a>{% endif %}
+          <button type="submit" class="btn btn-primary" data-loading-text="{% translate "Saving…" %}">{% include "core/partials/icon.html" with name="check" %}<span>{% if editing %}{% translate "Save" %}{% else %}{% translate "Add type" %}{% endif %}</span></button>
+        </div>
+      </form>
+    </section>
+  </aside>
+
+{% elif tab == "flow" %}
+  <section class="card">
+    <header class="section-head">
+      <span class="section-icon tone-indigo">{% include "core/partials/icon.html" with name="sitemap" %}</span>
+      <div><h2>{% translate "Approval flow" %}</h2><p>{% translate "A request goes through these steps in order. A step with nobody to act (e.g. no supervisor set) is skipped; if no step has anyone, HR decides." %}</p></div>
+    </header>
+    <ol class="flow-steps">
+      <li class="flow-step is-start"><span class="flow-n">{% include "core/partials/icon.html" with name="user" %}</span><div><strong>{% translate "The employee applies" %}</strong><small>{% translate "Days are counted and held from the balance while waiting." %}</small></div></li>
+      {% for s in steps %}
+      <li class="flow-step{% if editing.pk == s.pk %} is-selected{% endif %}">
+        <span class="flow-n">{{ forloop.counter }}</span>
+        <div><strong>{{ s.title }}</strong><small>{{ s.get_kind_display }}{% if s.kind == "rank" %}: {{ s.rank }} {% translate "in the employee's department" %}{% elif s.kind == "role" %}{% translate ": anyone with the role" %} {{ s.role.name }}{% elif s.kind == "person" %}: {{ s.person.full_name }}{% elif s.kind == "supervisor" %}{% translate ": the employee's own supervisor" %}{% elif s.kind == "head" %}{% translate ": of the employee's department" %}{% endif %}</small></div>
+        <div class="flow-tools">
+          {% if not forloop.first %}<form method="post" action="{% url 'leave_flow_move' s.pk 'up' %}">{% csrf_token %}<button class="btn btn-ghost btn-sm" title="{% translate "Move up" %}">{% include "core/partials/icon.html" with name="chevron-up" %}</button></form>{% endif %}
+          {% if not forloop.last %}<form method="post" action="{% url 'leave_flow_move' s.pk 'down' %}">{% csrf_token %}<button class="btn btn-ghost btn-sm" title="{% translate "Move down" %}">{% include "core/partials/icon.html" with name="chevron-down" %}</button></form>{% endif %}
+          <a class="btn btn-ghost btn-sm" href="?tab=flow&edit={{ s.pk }}" title="{% translate "Edit" %}">{% include "core/partials/icon.html" with name="edit" %}</a>
+          <button type="button" class="btn btn-ghost btn-sm text-danger" title="{% translate "Remove" %}" data-confirm data-url="{% url 'leave_settings_delete' 'flow' s.pk %}" data-title="Remove “{{ s.title }}”?" data-message="{% translate "Requests waiting at this step go on to the next one when acted on." %}">{% include "core/partials/icon.html" with name="trash" %}</button>
+        </div>
+      </li>
+      {% empty %}
+      <li class="flow-step"><span class="flow-n">1</span><div><strong>{% translate "HR" %}</strong><small>{% translate "No steps set: anyone who manages leaves decides." %}</small></div></li>
+      {% endfor %}
+      <li class="flow-step is-end"><span class="flow-n">{% include "core/partials/icon.html" with name="check" %}</span><div><strong>{% translate "Approved" %}</strong><small>{% translate "The employee is told, the days are taken off; for sick leave the certificate is then verified." %}</small></div></li>
+    </ol>
+  </section>
+  <aside>
+    <section class="card">
+      <h2 class="card-title">{% include "core/partials/icon.html" with name=editing|yesno:"edit,plus" %}{% if editing %}{% translate "Edit step" %}{% else %}{% translate "Add a step" %}{% endif %}</h2>
+      <form method="post" class="form" data-form data-flow-form novalidate>
+        {% csrf_token %}
+        {% include "core/partials/field.html" with field=form.kind %}
+        <div data-flow-for="rank">{% include "core/partials/field.html" with field=form.rank %}</div>
+        <div data-flow-for="role">{% include "core/partials/field.html" with field=form.role %}</div>
+        <div data-flow-for="person">{% include "core/partials/field.html" with field=form.person %}</div>
+        {% include "core/partials/field.html" with field=form.label %}
+        <div class="form-actions">
+          {% if editing %}<a class="btn btn-ghost" href="?tab=flow">{% translate "Cancel" %}</a>{% endif %}
+          <button type="submit" class="btn btn-primary" data-loading-text="{% translate "Saving…" %}">{% include "core/partials/icon.html" with name="check" %}<span>{% if editing %}{% translate "Save" %}{% else %}{% translate "Add step" %}{% endif %}</span></button>
+        </div>
+      </form>
+      <p class="small muted">{% translate "Away leaders are covered: whoever acts for them gets the request." %}</p>
+    </section>
+  </aside>
+
+{% else %}
+  <section class="card table-card">
+    <header class="section-head">
+      <span class="section-icon tone-indigo">{% include "core/partials/icon.html" with name="calendar" %}</span>
+      <div><h2>{% translate "Public holidays in" %} {{ year }}</h2><p>{% translate "Not counted for leave types counted in working days." %}</p></div>
+    </header>
+    {% if this_year %}
+    <ul class="holiday-year">{% for d, name in this_year %}<li><b>{{ d|date:"d M" }}</b><span>{{ name }}</span><small>{{ d|date:"l" }}</small></li>{% endfor %}</ul>
+    {% endif %}
+    <div class="table-wrap">
+      <table class="data-table compact">
+        <thead><tr><th>{% translate "Date" %}</th><th>{% translate "Holiday" %}</th><th>{% translate "Repeats" %}</th><th></th></tr></thead>
+        <tbody>
+          {% for h in holidays %}
+          <tr{% if editing.pk == h.pk %} class="is-selected"{% endif %}>
+            <td class="nowrap">{% if h.every_year %}{{ h.date|date:"d F" }}{% else %}{{ h.date|date:"d M Y" }}{% endif %}</td>
+            <td>{{ h.name }}</td>
+            <td>{% if h.every_year %}<span class="tag tone-blue">{% translate "every year" %}</span>{% else %}<span class="tag tone-slate">{% translate "once" %}</span>{% endif %}</td>
+            <td class="num nowrap">
+              <a class="btn btn-ghost btn-sm" href="?tab=holidays&edit={{ h.pk }}" title="{% translate "Edit" %}">{% include "core/partials/icon.html" with name="edit" %}</a>
+              <button type="button" class="btn btn-ghost btn-sm text-danger" title="{% translate "Delete" %}" data-confirm data-url="{% url 'leave_settings_delete' 'holidays' h.pk %}" data-title="Delete {{ h.name }}?" data-message="{% translate "Leave already approved keeps its day count." %}">{% include "core/partials/icon.html" with name="trash" %}</button>
+            </td>
+          </tr>
+          {% empty %}<tr><td colspan="4"><p class="soft-empty">{% include "core/partials/icon.html" with name="info" %}{% translate "No holidays yet." %}</p></td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  <aside>
+    <section class="card">
+      <h2 class="card-title">{% include "core/partials/icon.html" with name=editing|yesno:"edit,plus" %}{% if editing %}{% translate "Edit holiday" %}{% else %}{% translate "Add a holiday" %}{% endif %}</h2>
+      <form method="post" class="form" data-form novalidate>
+        {% csrf_token %}
+        {% include "core/partials/field.html" with field=form.date %}
+        {% include "core/partials/field.html" with field=form.name %}
+        {% include "core/partials/field.html" with field=form.every_year %}
+        <p class="small muted">{% translate "For holidays whose date moves (Eid, Good Friday…), add each year's date with “Same date every year” off." %}</p>
+        <div class="form-actions">
+          {% if editing %}<a class="btn btn-ghost" href="?tab=holidays">{% translate "Cancel" %}</a>{% endif %}
+          <button type="submit" class="btn btn-primary" data-loading-text="{% translate "Saving…" %}">{% include "core/partials/icon.html" with name="check" %}<span>{% if editing %}{% translate "Save" %}{% else %}{% translate "Add holiday" %}{% endif %}</span></button>
+        </div>
+      </form>
+    </section>
+  </aside>
+{% endif %}
+</div>
+{% endblock %}

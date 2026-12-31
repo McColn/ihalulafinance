@@ -1,0 +1,26 @@
+{% load i18n %}{# One acting assignment: include with a=<ActingAssignment> state="current|upcoming" #}
+<article class="card acting-card is-{{ state }}">
+  <div class="acting-pair">
+    <div class="acting-person">
+      {% include "core/partials/avatar.html" with person=a.leader size="md" %}
+      <span><small>{% translate "Away" %}</small><strong>{{ a.leader.full_name }}</strong><em>{{ a.leader.job_title|default:a.leader.rank_name }}</em></span>
+    </div>
+    <span class="acting-arrow" aria-hidden="true">{% include "core/partials/icon.html" with name="arrow-right" %}</span>
+    <div class="acting-person">
+      {% include "core/partials/avatar.html" with person=a.acting size="md" %}
+      <span><small>{% translate "Acting (Ag.)" %}</small><strong>{{ a.acting.full_name }}</strong><em>{% translate "Ag." %} {{ a.leader.job_title|default:a.leader.rank_name }}</em></span>
+    </div>
+  </div>
+  <div class="acting-meta">
+    <span class="tag tone-{% if state == 'current' %}amber{% else %}blue{% endif %}">{% include "core/partials/icon.html" with name="calendar" %}{{ a.start_date|date:"d M" }} – {{ a.end_date|date:"d M Y" }}</span>
+    {% if state == "current" %}<span class="muted small">{{ a.days_left }} {% translate "day" %}{{ a.days_left|pluralize }} {% translate "left" %}</span>{% else %}<span class="muted small">{% translate "starts in" %} {{ a.start_date|timeuntil }}</span>{% endif %}
+    {% if a.waiting %}<a class="tag tone-rose" href="{% url 'request_inbox' %}">{{ a.waiting }} {% translate "request" %}{{ a.waiting|pluralize }} {% translate "waiting" %}</a>{% endif %}
+  </div>
+  {% if a.reason %}<p class="acting-reason">{% include "core/partials/icon.html" with name="note" %}{{ a.reason }}</p>{% endif %}
+  {% if a.can_end %}
+  <form method="post" action="{% url 'acting_end' a.pk %}" class="acting-end">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-outline btn-sm">{% include "core/partials/icon.html" with name="x" %}<span>{% if state == "current" %}{% translate "Leader is back — end now" %}{% else %}{% translate "Remove" %}{% endif %}</span></button>
+  </form>
+  {% endif %}
+</article>

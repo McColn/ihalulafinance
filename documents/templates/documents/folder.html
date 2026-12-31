@@ -1,0 +1,67 @@
+{% extends "core/panel.html" %}
+{% load i18n %}
+{% load ui %}
+
+{% block title %}{{ current.name }} · {% translate "Library" %}{% endblock %}
+{% block topbar_title %}{% translate "Documents" %}{% endblock %}
+{% block breadcrumb %}<nav class="breadcrumb"><a href="{% url 'library' %}">{% translate "Library" %}</a>{% for c in crumbs %}<span>/</span><a href="{% url 'library_folder' c.pk %}">{{ c.name }}</a>{% endfor %}<span>/</span><span>{{ current.name }}</span></nav>{% endblock %}
+{% block heading %}{{ current.name }}{% endblock %}
+{% block subheading %}<p class="page-sub">{{ current.description|default:current.path_label }}</p>{% endblock %}
+{% block actions %}
+  {% if can_edit %}<a class="btn btn-outline" href="{% url 'folder_edit' current.pk %}" data-remote-modal>{% include "core/partials/icon.html" with name="edit" %}<span>{% translate "Edit folder" %}</span></a>{% endif %}
+  {% if can_manage %}<a class="btn btn-outline" href="{% url 'folder_add' %}?parent={{ current.pk }}" data-remote-modal>{% include "core/partials/icon.html" with name="folder-plus" %}<span>{% translate "New subfolder" %}</span></a>{% endif %}
+  {% if share_form %}<button type="button" class="btn btn-outline" data-open-modal="share-dialog">{% include "core/partials/icon.html" with name="user-plus" %}<span>{% translate "Share access" %}</span></button>{% endif %}
+  <button type="button" class="btn btn-primary" data-open-modal="upload-dialog">{% include "core/partials/icon.html" with name="upload" %}<span>{% translate "Upload here" %}</span></button>
+{% endblock %}
+
+{% block content %}
+{% include "documents/_tabs.html" %}
+
+{% if missing %}
+<div class="decision-banner tone-blue">
+  <span class="section-icon tone-blue">{% include "core/partials/icon.html" with name="lock" %}</span>
+  <div><strong>{% if access == "none" %}{% translate "You can upload here." %}{% elif missing == "download" %}{% translate "Open only." %}{% else %}{% translate "Some files only." %}{% endif %}</strong>
+    <p>{% if access == "none" %}{% translate "You will open and download the files you upload; other people's files here are locked." %}{% elif missing == "download" %}{% translate "You can open the files in this folder but not download them." %}{% else %}{% translate "Some files here were shared with you; the others are locked." %}{% endif %} {% translate "If you need one of them, choose “Request” on that file." %}</p></div>
+</div>
+{% endif %}
+
+<section class="card folder-hero tone-{{ current.color }}">
+  <span class="folder-icon is-lg">{% include "core/partials/icon.html" with name="folder" %}</span>
+  <div class="folder-hero-text">
+    <strong>{{ current.name }}</strong>
+    <small>{{ rows|length }} {% translate "file" %}{{ rows|length|pluralize }}{% if subfolders %} · {{ subfolders|length }} {% translate "folder" %}{{ subfolders|length|pluralize }}{% endif %}</small>
+  </div>
+  <span class="access-chip tone-{{ access_label.1 }} is-lg">{% include "core/partials/icon.html" with name=access_label.2 %}{{ access_label.0 }}</span>
+</section>
+
+{% if subfolders %}
+<section class="lib-section">
+  <h2 class="lib-label">{% translate "Folders" %}</h2>
+  <div class="folder-grid">{% for c in subfolders %}{% include "documents/_folder_card.html" %}{% endfor %}</div>
+</section>
+{% endif %}
+
+<section class="card table-card">
+  <header class="lib-head"><h2>{% include "core/partials/icon.html" with name="file" %}{% translate "Files" %} <em class="count">{{ rows|length }}</em></h2></header>
+  {% if rows %}{% include "documents/_doc_table.html" with show_folder=False %}{% else %}
+  <div class="empty-state">
+    <span class="empty-icon">{% include "core/partials/icon.html" with name="folder" %}</span>
+    <h2>{% translate "No files here yet" %}</h2>
+    <p>{% translate "Upload a file and it is kept here straight away." %}</p>
+    <div class="btn-row">
+      <button type="button" class="btn btn-primary" data-open-modal="upload-dialog">{% include "core/partials/icon.html" with name="upload" %}<span>{% translate "Upload a file" %}</span></button>
+      {% if can_delete and not subfolders %}<button type="button" class="btn btn-ghost danger-outline" data-confirm data-url="{% url 'folder_delete' current.pk %}" data-title="{% translate "Delete this folder?" %}" data-message="{% translate "The folder is empty. This cannot be undone." %}">{% include "core/partials/icon.html" with name="trash" %}<span>{% translate "Delete folder" %}</span></button>{% endif %}
+    </div>
+  </div>
+  {% endif %}
+</section>
+
+{% if share_form %}
+<section class="card folder-access">
+  {% include "documents/_grants.html" with target_folder=current %}
+</section>
+{% url 'folder_share' current.pk as share_url %}{% include "documents/_share_modal.html" with form=share_form action=share_url name=current.name is_folder=True %}
+{% endif %}
+{% include "documents/_upload_modal.html" %}
+{% include "documents/_move_modal.html" %}
+{% endblock %}

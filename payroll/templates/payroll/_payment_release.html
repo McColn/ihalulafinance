@@ -1,0 +1,65 @@
+{% load ui %}{% load i18n %}{# Payroll payments waiting for release: payment_groups, payments_decidable, sms_live. #}
+  {% if payment_groups %}
+  <form method="post" action="{% url 'payment_token' %}" data-form data-check-group>
+    {% csrf_token %}
+    <div class="approval-list">
+      {% for g in payment_groups %}
+      <article class="card table-card">
+        <header class="section-head">
+          <span class="period-badge"><small>{{ g.payroll.period|date:"M" }}</small><strong>{{ g.payroll.period|date:"y" }}</strong></span>
+          <div><h2><a class="link" href="{% url 'payroll_detail' g.payroll.pk %}">{% translate "Payroll ·" %} {{ g.payroll.label }}</a></h2>
+            <p>{% translate "Tick the payments to release, check the receivers' accounts, then approve with your SMS code." %}</p></div>
+          <div class="queue-amount head-action"><small>{{ g.payroll.currency }}</small><strong>{{ g.total|money }}</strong></div>
+        </header>
+        <div class="table-wrap">
+          <table class="data-table payments-table">
+            <thead><tr><th class="col-check"><span class="sr-only">{% translate "Choose" %}</span></th><th>{% translate "Payment" %}</th><th>{% translate "Receivers &amp; accounts" %}</th><th>{% translate "Sent by" %}</th><th class="num">{% translate "Amount" %}</th><th class="col-actions"><span class="sr-only">{% translate "Actions" %}</span></th></tr></thead>
+            <tbody>
+              {% for p in g.payments %}
+              <tr>
+                <td class="col-check">{% if p.decidable %}<label class="check"><input type="checkbox" name="ids" value="{{ p.pk }}" checked aria-label="Release {{ p.title }}"></label>{% endif %}</td>
+                <td><span class="pay-name tone-{{ p.category_tone }}"><i></i><span><strong><a class="link" href="{% url 'payroll_payment' p.pk %}">{{ p.title }}</a></strong><small><code class="req-no">{{ p.number }}</code> {% translate "· to" %} {{ p.payee }}</small></span></span></td>
+                <td class="small">
+                  {% if p.is_net %}
+                    {{ p.line_list|length }} {% translate "employee" %}{{ p.line_list|length|pluralize }} · <a class="link" href="{% url 'payroll_payment' p.pk %}">{% translate "see every account" %}</a>
+                  {% else %}
+                    {% for l in p.line_list %}{{ l.get_method_display }} · {{ l.institution }} <span class="mono">{{ l.account_number }}</span>{% if l.reference %} {% translate "· ref" %} {{ l.reference }}{% endif %}{% endfor %}
+                  {% endif %}
+                  {% if p.by_snippe %}<div><span class="tag tone-blue">{% translate "With Snippe" %}: {{ p.by_snippe }}</span></div>{% endif %}
+                </td>
+                <td class="small">{{ p.initiated_by.full_name|default:"—" }}<div class="muted">{{ p.initiated_at|date:"d M, H:i" }}</div></td>
+                <td class="num"><strong>{{ p.due|money }}</strong>{% if p.paid_amount %}<div class="muted small">{% translate "Paid so far:" %} {{ p.paid_amount|money }}</div>{% endif %}</td>
+                <td class="col-actions">{% if p.decidable %}<button type="button" class="btn btn-ghost btn-sm danger-outline" data-open-modal="return-{{ p.pk }}">{% include "core/partials/icon.html" with name="x" %}<span>{% translate "Cancel" %}</span></button>{% else %}<span class="muted small" title="{% translate "You sent it for approval, so someone else must approve it" %}">{% translate "Sent by you" %}</span>{% endif %}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+    {% if payments_decidable %}
+    <div class="form-actions sticky">
+      <span class="muted small">{% include "core/partials/icon.html" with name="lock" %} {% translate "A one-time code is sent to your phone" %}{% if not sms_live %} {% translate "(for now it is printed in the server console)" %}{% endif %}.</span>
+      <button type="submit" class="btn btn-success" data-loading-text="{% translate "Sending code…" %}">{% include "core/partials/icon.html" with name="shield" %}<span>{% translate "Approve selected · get SMS code" %}</span></button>
+    </div>
+    {% endif %}
+  </form>
+  {% for g in payment_groups %}{% for p in g.payments %}{% if p.decidable %}
+  <dialog class="modal modal-sm" id="return-{{ p.pk }}" data-modal aria-labelledby="return-{{ p.pk }}-title">
+    <form method="post" action="{% url 'payroll_payment_return' p.pk %}" data-form>
+      {% csrf_token %}
+      <div class="modal-body confirm-body">
+        <span class="confirm-icon">{% include "core/partials/icon.html" with name="x" %}</span>
+        <h2 id="return-{{ p.pk }}-title">{% translate "Cancel" %} {{ p.title|lower }}?</h2>
+        <p>{% translate "Nothing is paid. It goes back to" %} {{ p.initiated_by.full_name|default:"the accountant" }} {% translate "with your reason, who can correct the accounts and send it again. It is listed under Cancelled." %}</p>
+        <label class="decision-note"><span>{% translate "Reason" %} <span class="req">*</span></span><textarea name="note" rows="3" required placeholder="{% translate "e.g. Juma's account number does not match the bank's records" %}"></textarea></label>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-ghost" data-modal-close>{% translate "Back" %}</button>
+        <button type="submit" class="btn btn-danger" data-loading-text="{% translate "Cancelling…" %}">{% include "core/partials/icon.html" with name="x" %}<span>{% translate "Cancel payment" %}</span></button>
+      </div>
+    </form>
+  </dialog>
+  {% endif %}{% endfor %}{% endfor %}
+  {% endif %}

@@ -1,0 +1,297 @@
+{% extends "core/panel.html" %}
+{% load i18n %}
+{% load ui %}
+
+{% block title %}{{ req.number }} · {{ req.title }}{% endblock %}
+{% block topbar_title %}{% translate "Payment requests" %}{% endblock %}
+{% block breadcrumb %}<nav class="breadcrumb"><a href="{% url 'request_list' %}">{% translate "Payment requests" %}</a><span>/</span><span>{{ req.number }}</span></nav>{% endblock %}
+{% block heading %}{{ req.title }}{% endblock %}
+{% block subheading %}<p class="page-sub"><code class="req-no">{{ req.number }}</code> {% translate "· written" %} {{ req.created_at|date:"d M Y, H:i" }} {% translate "by" %} {{ req.requested_by.full_name }}</p>{% endblock %}
+{% block actions %}<span class="status pill-{{ req.tone }} status-lg">{{ req.get_status_display }}</span>{% endblock %}
+
+{% block content %}
+{# ---- Whose turn is it? ---- #}
+{% if req.receipt_missing and can_upload_receipt %}
+  <div class="decision-banner tone-rose">
+    <span class="section-icon tone-rose">{% include "core/partials/icon.html" with name="receipt" %}</span>
+    <div><strong>{% translate "Paid — upload the receipt." %}</strong><p>{{ req.currency }} {{ req.amount|money }} {% translate "was paid on" %} {{ req.paid_on|date:"d M Y" }}. {{ req.prepared_by.full_name|default:"The accountant" }} {% translate "asked for the receipt: upload a photo or scan of it" %}{% if req.requested_by_id != user.pk %} {% translate "for" %} {{ req.requested_by.full_name }}{% endif %}.</p></div>
+    <a class="btn btn-danger decision-actions" href="#receipt">{% include "core/partials/icon.html" with name="upload" %}<span>{% translate "Upload receipt" %}</span></a>
+  </div>
+{% elif can_forward and req.status == "in_review" %}
+  <div class="decision-banner tone-amber">
+    <span class="section-icon tone-amber">{% include "core/partials/icon.html" with name="inbox" %}</span>
+    <div><strong>{% if covering %}{% translate "You are acting for" %} {{ covering.full_name }} {% translate "(Ag.)." %}{% else %}{% translate "It is your turn." %}{% endif %}</strong><p>{% translate "Read the minutes below, then" %} {% if can_approve %}{% translate "approve it and send it to the accountant, who completes the payment — or forward it to another Director" %}{% else %}{% translate "add your minute and forward it to the next leader up" %}{% endif %}{% translate ". You can also cancel it with a reason." %}</p></div>
+    <a class="btn btn-primary decision-actions" href="#act">{% include "core/partials/icon.html" with name="arrow-right" %}<span>{% translate "Act now" %}</span></a>
+  </div>
+{% elif can_release %}
+  <div class="decision-banner tone-violet">
+    <span class="section-icon tone-violet">{% include "core/partials/icon.html" with name="lock" %}</span>
+    <div><strong>{% translate "Complete the payment." %}</strong><p>{% translate "Check the account below, then type the SMS code sent to you: it is paid at once and recorded in expenses. If a detail is wrong, correct it first." %}</p></div>
+    <a class="btn btn-success decision-actions" href="#act">{% include "core/partials/icon.html" with name="banknote" %}<span>{% translate "Pay now" %}</span></a>
+  </div>
+{% elif can_prepare %}
+  <div class="decision-banner tone-blue">
+    <span class="section-icon tone-blue">{% include "core/partials/icon.html" with name="wallet" %}</span>
+    <div><strong>{% translate "Approved — make the payment." %}</strong><p>{{ req.approved_by.full_name|default:"The Director" }} {% translate "approved this request" %}{% if req.holder_id == user.pk %} {% translate "and sent it to you" %}{% else %} {% translate "and sent it to" %} {{ req.holder.full_name|default:"a payment officer" }}{% endif %}{% translate ". Enter how and where the money goes, then complete it with the SMS code sent to you. The approved amount cannot be changed." %}</p></div>
+    <a class="btn btn-primary decision-actions" href="#act">{% include "core/partials/icon.html" with name="wallet" %}<span>{% translate "Make payment" %}</span></a>
+  </div>
+{% elif req.status == "ready" %}
+  <div class="decision-banner tone-violet">
+    <span class="section-icon tone-violet">{% include "core/partials/icon.html" with name="clock" %}</span>
+    <div><strong>{% translate "The accountant is completing the payment." %}</strong><p>{% translate "Prepared by" %} {{ req.prepared_by.full_name|default:"the accountant" }} {% translate "on" %} {{ req.prepared_at|date:"d M Y, H:i" }}.</p></div>
+  </div>
+{% elif req.status == "sending" %}
+  <div class="decision-banner tone-blue"{% if can_check_payout %} data-payout-watch="{% url 'request_payout' req.pk %}"{% endif %}>
+    <span class="section-icon tone-blue">{% include "core/partials/icon.html" with name="send" %}</span>
+    <div><strong>{% translate "Snippe is sending the money." %}</strong><p>{% translate "It shows as paid once the money arrives. Do not pay it again another way." %}</p></div>
+  </div>
+{% elif req.status == "in_review" and req.holder %}
+  <div class="decision-banner tone-indigo">
+    <span class="section-icon tone-indigo">{% include "core/partials/icon.html" with name="clock" %}</span>
+    <div><strong>{% translate "With" %} {{ req.holder.full_name }}.</strong><p>{% with last=steps|last %}{% translate "Waiting for their review for" %} {{ last.created_at|timesince|cut_first }}.{% endwith %} {% translate "You will get a notification when it moves." %}</p></div>
+  </div>
+{% endif %}
+
+{# ---- Hero ---- #}
+<section class="card req-hero tone-{{ req.category_tone }}">
+  <div class="req-hero-main">
+    <span class="req-hero-icon">{% include "core/partials/icon.html" with name="note" %}</span>
+    <div class="req-hero-amount">
+      <small>{% translate "Amount requested" %}</small>
+      <strong><span>{{ req.currency }}</span> {{ req.amount|money }}</strong>
+      <span class="tag tone-{{ req.category_tone }}">{{ req.get_category_display }}</span>
+    </div>
+  </div>
+  <dl class="req-facts">
+    {% if req.payee %}<div><dt>{% translate "Pay to" %}</dt><dd>{{ req.payee }}{% if req.payee_line %}<small>{{ req.payee_line }}</small>{% elif req.payee_details %}<small>{{ req.payee_details }}</small>{% endif %}</dd></div>{% elif req.pay_to == "employee" %}<div><dt>{% translate "Pay to" %}</dt><dd>{{ req.requested_by.full_name }}<small>{% translate "their own account, from their profile" %}</small></dd></div>{% endif %}
+    {% if req.needed_by %}<div><dt>{% translate "Needed by" %}</dt><dd>{{ req.needed_by|date:"d M Y" }}<small>{% if req.is_open %}{{ req.needed_by|timeuntil|cut_first }}{% endif %}</small></dd></div>{% endif %}
+    <div><dt>{% translate "Written" %}</dt><dd>{{ req.created_at|date:"d M Y" }}<small>{{ req.created_at|date:"H:i" }}</small></dd></div>
+    <div><dt>{% translate "Requested by" %}</dt><dd class="with-avatar">{% include "core/partials/avatar.html" with person=req.requested_by size="sm" %}<span>{{ req.requested_by.full_name }}<small>{{ req.requested_by.job_title|default:"" }}{% if req.requested_by.department %} · {{ req.requested_by.department.name }}{% endif %}</small></span></dd></div>
+    {% if req.status == "paid" %}
+    <div><dt>{% translate "Paid" %}</dt><dd>{{ req.paid_on|date:"d M Y" }}<small>{{ req.get_payment_method_display }}{% if req.payment_reference %} · {{ req.payment_reference }}{% endif %}</small></dd></div>
+    {% endif %}
+  </dl>
+</section>
+
+<div class="req-layout">
+  {# ---- Minutes thread ---- #}
+  <section class="card thread-card">
+    <header class="section-head">
+      <span class="section-icon tone-blue">{% include "core/partials/icon.html" with name="note" %}</span>
+      <div><h2>{% translate "Minutes" %}</h2></div>
+    </header>
+    <ol class="thread">
+      {% for step in steps %}
+      <li class="thread-item tone-{{ step.tone }}{% if step.author_id == user.pk %} is-me{% endif %}">
+        <span class="thread-avatar">{% include "core/partials/avatar.html" with person=step.author size="md" %}<i class="thread-badge">{% include "core/partials/icon.html" with name=step.icon %}</i></span>
+        <div class="thread-bubble">
+          <header>
+            <strong>{% if step.author_id == user.pk %}{% translate "You" %}{% else %}{{ step.author.full_name|default:"Someone" }}{% endif %}{% if step.acting_for %} <span class="ag-tag" title="Acting for {{ step.acting_for.full_name }}">{% translate "Ag. for" %} {{ step.acting_for.full_name }}</span>{% endif %}</strong>
+            <span class="thread-action">{{ step.get_action_display }}{% if step.to_user %} <span class="arrow">→</span> {% include "core/partials/avatar.html" with person=step.to_user size="xs" %}{% if step.to_user_id == user.pk %}{% translate "you" %}{% else %}{{ step.to_user.full_name }}{% endif %}{% if step.to_acting_for %} {% translate "(Ag.)" %}{% endif %}{% endif %}</span>
+            <time datetime="{{ step.created_at|date:'c' }}" title="{{ step.created_at|date:'d M Y, H:i' }}">{{ step.created_at|date:"d M, H:i" }}</time>
+          </header>
+          {% if step.action == "submitted" %}
+            <div class="thread-text dokezo">
+              <p class="dokezo-subject"><b>{% translate "Subject:" %}</b> {{ req.title }}</p>
+              {{ req.purpose|linebreaks }}
+              <p class="dokezo-sum">{% translate "Requesting" %} <b>{{ req.currency }} {{ req.amount|money }}</b> {% if req.payee %} {% translate "to be paid to" %} <b>{{ req.payee }}</b>{% endif %}{% if req.needed_by %} {% translate "by" %} {{ req.needed_by|date:"d M Y" }}{% endif %}.</p>
+            </div>
+          {% endif %}
+          {% if step.note %}<div class="thread-text">{{ step.note|linebreaks }}</div>{% elif step.action != "submitted" %}<p class="thread-text muted small">{% translate "No minute added." %}</p>{% endif %}
+          {% if step.attachment %}
+          <a class="attach-chip" href="{% url 'step_attachment' step.pk %}?view=1" target="_blank" rel="noopener">
+            {% include "core/partials/icon.html" with name="paperclip" %}<span>{{ step.attachment_name }}</span><small>{% translate "Open" %}</small>
+          </a>
+          {% endif %}
+        </div>
+      </li>
+      {% endfor %}
+      {% if req.status == "in_review" and req.holder %}
+      <li class="thread-item is-waiting">
+        <span class="thread-avatar">{% include "core/partials/avatar.html" with person=req.holder size="md" %}</span>
+        <div class="thread-bubble"><p class="muted small"><span class="typing"><i></i><i></i><i></i></span>{% translate "Waiting for" %} {% if req.holder_id == user.pk %}{% translate "your" %}{% else %}{{ req.holder.full_name }}’s{% endif %} {% translate "minute…" %}</p></div>
+      </li>
+      {% endif %}
+    </ol>
+  </section>
+
+  <aside class="req-side">
+    {% if budget %}{% include "budgets/_request_budget.html" %}{% endif %}
+    {# ---- Actions ---- #}
+    {% if payout %}
+    <section class="card pay-account-card">
+      <h2 class="card-title">{% include "core/partials/icon.html" with name="send" %}{% translate "Sent with Snippe" %} <span class="tag tone-{{ payout.tone }}">{{ payout.get_status_display }}</span></h2>
+      {% if not payout.live %}<div class="alert alert-info" role="status">{% include "core/partials/icon.html" with name="alert" %}<span>{% translate "Sandbox test: no real money moves." %}</span></div>{% endif %}
+      <dl class="queue-facts">
+        <div><dt>{% translate "Amount" %}</dt><dd>{{ req.currency }} {{ payout.amount|money }}{% if payout.fee %}<small>{% translate "Snippe fee:" %} {{ payout.fee|money }}</small>{% endif %}</dd></div>
+        <div><dt>{% translate "Sent" %}</dt><dd>{{ payout.created_at|date:"d M Y, H:i" }}<small>{{ payout.sent_by.full_name|default:"" }}</small></dd></div>
+        {% if payout.reference %}<div><dt>{% translate "Snippe reference" %}</dt><dd class="mono">{{ payout.reference }}{% if payout.external_reference %}<small>{{ payout.external_reference }}</small>{% endif %}</dd></div>{% endif %}
+      </dl>
+      {% if payout.problem %}<p class="muted small">{{ payout.problem }}</p>{% endif %}
+      {% if payout.is_open and can_check_payout %}
+      <form method="post" action="{% url 'request_payout' req.pk %}" data-form="Checking…">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-outline btn-sm">{% include "core/partials/icon.html" with name="clock" %}<span>{% translate "Check now" %}</span></button>
+      </form>
+      {% endif %}
+    </section>
+    {% endif %}
+    {% if req.pay_account_number or req.status == "ready" or req.status == "sending" or req.status == "paid" and req.payment_method %}
+    <section class="card pay-account-card">
+      <h2 class="card-title">{% include "core/partials/icon.html" with name="banknote" %}{% translate "Payment" %} {% if req.status == "paid" %}{% translate "made" %}{% else %}{% translate "prepared" %}{% endif %}</h2>
+      <dl class="queue-facts">
+        <div><dt>{% translate "Method" %}</dt><dd>{{ req.get_payment_method_display|default:"—" }}{% if req.pay_institution %}<small>{{ req.pay_institution }}</small>{% endif %}</dd></div>
+        <div><dt>{% translate "Account" %}</dt><dd class="mono">{{ req.pay_account_number|default:"—" }}<small>{{ req.pay_account_name }}</small></dd></div>
+        {% if req.payment_reference %}<div><dt>{% translate "Reference" %}</dt><dd>{{ req.payment_reference }}</dd></div>{% endif %}
+        <div><dt>{% translate "Prepared by" %}</dt><dd>{{ req.prepared_by.full_name|default:"—" }}<small>{{ req.prepared_at|date:"d M Y, H:i" }}</small></dd></div>
+        <div><dt>{% translate "Receipt" %}</dt><dd>{% if not req.receipt_required %}{% translate "Not required" %}{% elif req.receipt_uploaded_at %}<span class="receipt-flag is-done">{% include "core/partials/icon.html" with name="check" %}{% translate "Uploaded" %}</span><small>{{ req.receipt_uploaded_at|date:"d M Y, H:i" }}</small>{% elif req.status == "paid" %}<span class="receipt-flag">{% include "core/partials/icon.html" with name="receipt" %}{% translate "Missing" %}</span><small>{{ req.requested_by.full_name }} {% translate "to upload" %}</small>{% else %}{% translate "Required after payment" %}<small>{{ req.requested_by.full_name }} {% translate "will be asked" %}</small>{% endif %}</dd></div>
+      </dl>
+    </section>
+    {% endif %}
+
+    {% if can_forward or can_prepare or can_release or can_cancel %}
+    <section class="card act-card" id="act" data-act-tabs>
+      <h2 class="card-title">{% include "core/partials/icon.html" with name="edit" %}{% translate "Your action" %}</h2>
+      <div class="act-tabs" role="tablist">
+        {% if can_approve %}<button type="button" role="tab" class="tone-green" data-act-tab="approve"{% if open_panel == "approve" or not open_panel %} aria-selected="true"{% endif %}>{% include "core/partials/icon.html" with name="check" %}<span>{% translate "Approve" %}</span></button>{% endif %}
+        {% if can_prepare %}<button type="button" role="tab" class="tone-teal" data-act-tab="prepare"{% if open_panel == "prepare" or not open_panel and not can_release %} aria-selected="true"{% endif %}>{% include "core/partials/icon.html" with name="wallet" %}<span>{% if can_release %}{% translate "Correct details" %}{% else %}{% translate "Payment details" %}{% endif %}</span></button>{% endif %}
+        {% if can_release %}<button type="button" role="tab" class="tone-green" data-act-tab="release"{% if open_panel == "release" or not open_panel %} aria-selected="true"{% endif %}>{% include "core/partials/icon.html" with name="banknote" %}<span>{% translate "Pay" %}</span></button>{% endif %}
+        {% if can_forward %}<button type="button" role="tab" class="tone-blue" data-act-tab="forward"{% if open_panel == "forward" or not open_panel %} aria-selected="true"{% endif %}>{% include "core/partials/icon.html" with name="send" %}<span>{% if req.status == "approved" %}{% translate "Pass on" %}{% else %}{% translate "Forward" %}{% endif %}</span></button>{% endif %}
+        {% if can_cancel %}<button type="button" role="tab" class="tone-rose" data-act-tab="cancel"{% if open_panel == "cancel" or not open_panel and not can_forward and not can_prepare and not can_release %} aria-selected="true"{% endif %}>{% include "core/partials/icon.html" with name="x" %}<span>{% translate "Cancel" %}</span></button>{% endif %}
+      </div>
+
+      {% if can_approve %}
+      <form method="post" action="{% url 'request_act' req.pk 'approve' %}" enctype="multipart/form-data" class="act-panel" data-act-panel="approve" data-form="Approving…" novalidate>
+        {% csrf_token %}
+        <p class="act-intro">{% translate "Approve and send it to the accountant, who completes the payment with an SMS code. The amount you approve cannot be changed afterwards." %}</p>
+        {% if not approve_form.fields.payer.queryset.exists %}<div class="alert alert-error" role="alert">{% include "core/partials/icon.html" with name="alert" %}<span>{% translate "No one can initiate payments yet. Give the" %} <b>{% translate "Payment initiation" %}</b> {% translate "permission to a role (e.g. Accountant) first." %}</span></div>{% endif %}
+        {% include "core/partials/field.html" with field=approve_form.payer icon="user" wide=True %}
+        {% include "core/partials/field.html" with field=approve_form.note %}
+        {% include "payments/_file_field.html" with field=approve_form.attachment %}
+        <button type="submit" class="btn btn-success btn-block">{% include "core/partials/icon.html" with name="check" %}<span>{% translate "Approve &amp; send to accountant" %}</span></button>
+      </form>
+      {% endif %}
+      {% if can_forward %}
+      <form method="post" action="{% url 'request_act' req.pk 'forward' %}" enctype="multipart/form-data" class="act-panel" data-act-panel="forward" data-form="Sending…" novalidate>
+        {% csrf_token %}
+        <p class="act-intro">{% if req.status == "approved" %}{% translate "Hand this payment to a fellow payment officer, with a note." %}{% elif can_approve %}{% translate "Send it to another Director for their view." %}{% else %}{% translate "Write your minute and send it to the next leader up. Only the next rank can be chosen, so no step is skipped." %}{% endif %}</p>
+        {% if not forward_form.fields.send_to.queryset.exists %}<div class="alert alert-error" role="alert">{% include "core/partials/icon.html" with name="alert" %}<span>{% if req.status == "approved" %}{% translate "There is no other payment officer." %}{% else %}{% translate "There is nobody at the next rank up. Ask HR to set leadership ranks." %}{% endif %}</span></div>{% endif %}
+        {% include "core/partials/field.html" with field=forward_form.send_to icon="user" wide=True %}
+        {% include "core/partials/field.html" with field=forward_form.note %}
+        {% include "payments/_file_field.html" with field=forward_form.attachment %}
+        <button type="submit" class="btn btn-primary btn-block">{% include "core/partials/icon.html" with name="send" %}<span>{% if req.status == "approved" %}{% translate "Pass on" %}{% else %}{% translate "Forward" %}{% endif %}</span></button>
+      </form>
+      {% endif %}
+      {% if can_prepare %}
+      <form method="post" action="{% url 'request_act' req.pk 'prepare' %}" enctype="multipart/form-data" class="act-panel" data-act-panel="prepare" data-form="Sending…" novalidate>
+        {% csrf_token %}
+        <p class="act-intro">{% translate "How and where should" %} <b>{{ req.currency }} {{ req.amount|money }}</b> {% translate "go" %}{% if req.payee %} {% translate "to" %} {{ req.payee }}{% endif %}{% translate "? The amount is the one approved and cannot be changed. An SMS code is then sent to you to complete the payment." %}</p>
+        {% if req.payee_details %}<p class="muted small">{% translate "Details from the request:" %} {{ req.payee_details }}</p>{% endif %}
+        <div class="form-grid">
+          {% include "core/partials/field.html" with field=prepare_form.pay_to wide=True %}
+          {% include "core/partials/field.html" with field=prepare_form.method %}
+          {% include "core/partials/field.html" with field=prepare_form.institution %}
+          {% include "core/partials/field.html" with field=prepare_form.account_name %}
+          {% include "core/partials/field.html" with field=prepare_form.account_number %}
+          {% include "core/partials/field.html" with field=prepare_form.reference wide=True %}
+          {% include "core/partials/field.html" with field=prepare_form.note %}
+          {% include "payments/_file_field.html" with field=prepare_form.attachment %}
+          {% include "core/partials/field.html" with field=prepare_form.receipt_required wide=True %}
+          {% if prepare_form.via_snippe %}{% include "core/partials/field.html" with field=prepare_form.via_snippe wide=True %}{% endif %}
+        </div>
+        {% include "employees/_pay_datalists.html" %}
+        <button type="submit" class="btn btn-primary btn-block">{% include "core/partials/icon.html" with name="send" %}<span>{% translate "Continue and send me the code" %}</span></button>
+      </form>
+      {% endif %}
+      {% if can_release %}
+      <form method="post" action="{% url 'request_act' req.pk 'release' %}" class="act-panel" data-act-panel="release" data-form="Paying…" novalidate>
+        {% csrf_token %}
+        <p class="act-intro">{% translate "Pay" %} <b>{{ req.currency }} {{ req.amount|money }}</b> {% translate "by" %} {{ req.get_payment_method_display|lower }} {% translate "to" %} <b>{{ req.pay_account_name|default:req.payee }}</b>{% if req.pay_account_number %} ({{ req.pay_institution }} <span class="mono">{{ req.pay_account_number }}</span>){% endif %}{% if req.via_snippe %}{% translate ". Snippe sends the money at once; it shows as paid when the money arrives." %}{% else %}{% translate ". It is paid at once and recorded in expenses." %}{% endif %}{% if req.receipt_required %} {{ req.requested_by.full_name }} {% translate "will then be asked to upload the receipt." %}{% endif %}</p>
+        <div class="code-step{% if code_sent %} is-sent{% endif %}">
+          <span class="section-icon sm tone-violet">{% include "core/partials/icon.html" with name="lock" %}</span>
+          <p class="small">{% if code_sent %}{% translate "A code was sent to you. Type it below — or send a new one." %}{% else %}<strong>{% translate "Step 1:" %}</strong> {% translate "send yourself the SMS payment code (for now it is printed in the server console)." %}{% endif %}</p>
+          <button type="submit" class="btn btn-outline btn-sm" formaction="{% url 'request_code' req.pk %}" formnovalidate data-loading-text="{% translate "Sending…" %}">{% include "core/partials/icon.html" with name="send" %}<span>{% if code_sent %}{% translate "New code" %}{% else %}{% translate "Send code" %}{% endif %}</span></button>
+        </div>
+        {% include "core/partials/field.html" with field=release_form.code %}
+        {% include "core/partials/field.html" with field=release_form.note %}
+        <button type="submit" class="btn btn-success btn-block">{% include "core/partials/icon.html" with name="banknote" %}<span>{% translate "Pay" %} {{ req.currency }} {{ req.amount|money }}</span></button>
+      </form>
+      {% endif %}
+      {% if can_cancel %}
+      <form method="post" action="{% url 'request_act' req.pk 'cancel' %}" class="act-panel" data-act-panel="cancel" data-form="Cancelling…" novalidate>
+        {% csrf_token %}
+        <p class="act-intro">{% translate "Stop this request for good. Everyone involved is told, with your reason." %}</p>
+        {% include "core/partials/field.html" with field=cancel_form.reason %}
+        <button type="submit" class="btn btn-danger btn-block">{% include "core/partials/icon.html" with name="x" %}<span>{% translate "Cancel request" %}</span></button>
+      </form>
+      {% endif %}
+    </section>
+    {% endif %}
+
+    {% if req.status == "paid" %}
+    <section class="card outcome-card tone-green">
+      <span class="outcome-icon">{% include "core/partials/icon.html" with name="banknote" %}</span>
+      <h2>{% translate "Paid" %}</h2>
+      <p>{{ req.currency }} {{ req.amount|money }} {% translate "paid on" %} {{ req.paid_on|date:"d M Y" }}{% if req.paid_by %}{% translate ", with an SMS code, by" %} {{ req.paid_by.full_name }}{% endif %}{% translate ". Recorded in expenses." %}</p>
+      {% if expense and perms.finance.view_expense %}<a class="btn btn-outline btn-sm" href="{% url 'expense_list' %}?source=request">{% include "core/partials/icon.html" with name="receipt" %}<span>{% translate "See in expenses" %}</span></a>{% endif %}
+    </section>
+    {% if req.receipt_required %}
+    <section class="card receipt-card" id="receipt">
+      <h2 class="card-title">{% include "core/partials/icon.html" with name="receipt" %}{% translate "Receipt" %}
+        {% if req.receipt_uploaded_at %}<span class="receipt-flag is-done">{% include "core/partials/icon.html" with name="check" %}{% translate "Uploaded" %}</span>{% else %}<span class="receipt-flag">{% translate "Missing" %}</span>{% endif %}</h2>
+      {% for step in receipt_steps %}
+        <a class="attach-chip" href="{% url 'step_attachment' step.pk %}?view=1" target="_blank" rel="noopener">{% include "core/partials/icon.html" with name="paperclip" %}<span>{{ step.attachment_name }}</span><small>{{ step.created_at|date:"d M" }} · {{ step.author.full_name|default:"" }}</small></a>
+      {% empty %}
+        <p class="muted small">{{ req.prepared_by.full_name|default:"The accountant" }} {% translate "asked for the receipt of this payment." %} {% if not can_upload_receipt %}{{ req.requested_by.full_name }} {% translate "has been asked to upload it." %}{% endif %}</p>
+      {% endfor %}
+      {% if can_upload_receipt %}
+      <form method="post" action="{% url 'request_act' req.pk 'receipt' %}" enctype="multipart/form-data" class="form" data-form="Uploading…" novalidate>
+        {% csrf_token %}
+        {% include "payments/_file_field.html" with field=receipt_form.receipt %}
+        {% include "core/partials/field.html" with field=receipt_form.note %}
+        <p class="muted small">{% translate "A copy of the receipt is also kept in your own folder of the documents library." %}</p>
+        <button type="submit" class="btn {% if req.receipt_uploaded_at %}btn-outline{% else %}btn-primary{% endif %} btn-block">{% include "core/partials/icon.html" with name="upload" %}<span>{% if req.receipt_uploaded_at %}{% translate "Upload a corrected receipt" %}{% else %}{% translate "Upload receipt" %}{% endif %}</span></button>
+      </form>
+      {% endif %}
+    </section>
+    {% endif %}
+    {% elif req.status == "cancelled" %}
+    <section class="card outcome-card tone-rose">
+      <span class="outcome-icon">{% include "core/partials/icon.html" with name="x" %}</span>
+      <h2>{% translate "Cancelled" %}</h2>
+      <p>{% translate "This request was stopped. The reason is the last minute in the thread." %}</p>
+    </section>
+    {% endif %}
+
+    {# ---- Stages: a slim vertical tracker ---- #}
+    <section class="card stage-card">
+      <h2 class="card-title">{% include "core/partials/icon.html" with name="sitemap" %}{% translate "Stages" %}<span class="stage-count" title="{% translate "The first desk is at the bottom, the latest at the top" %}">{% include "core/partials/icon.html" with name="arrow-right" %}{% translate "Bottom to top" %}</span></h2>
+      <ol class="stage-list">
+        {% for s in stages reversed %}
+        <li class="stage-row is-{{ s.state }}">
+          <span class="stage-node">
+            {% if s.person %}{% include "core/partials/avatar.html" with person=s.person size="sm" %}{% else %}<span class="stage-ghost">{% include "core/partials/icon.html" with name="banknote" %}</span>{% endif %}
+            <i class="stage-mark">{% if s.state == "done" %}{% include "core/partials/icon.html" with name="tick" %}{% elif s.state == "stopped" %}{% include "core/partials/icon.html" with name="x" %}{% elif s.state == "current" %}{% include "core/partials/icon.html" with name="clock" %}{% endif %}</i>
+          </span>
+          <span class="stage-text">
+            <strong>{% if s.person %}{% if s.person.pk == user.pk %}{% translate "You" %}{% else %}{{ s.person.full_name }}{% endif %}{% else %}{% translate "Payment" %}{% endif %}</strong>
+            <small>{% if s.acting_for %}{% translate "Ag. for" %} {{ s.acting_for.full_name }}{% elif s.person %}{{ s.person.job_title|default:s.person.rank_name }}{% else %}{% translate "Payment officer, after approval" %}{% endif %}</small>
+          </span>
+          <span class="stage-state"><em>{{ s.role }}</em>{% if s.at %}<small>{{ s.at|date:"d M, H:i" }}</small>{% endif %}</span>
+        </li>
+        {% endfor %}
+      </ol>
+    </section>
+
+    <section class="card people-card">
+      <h2 class="card-title">{% include "core/partials/icon.html" with name="users" %}{% translate "People on this dokezo" %}</h2>
+      <ul class="people-list">
+        {% for p in req.participants.all %}
+        <li>{% include "core/partials/avatar.html" with person=p size="sm" %}<span><strong>{% if p.pk == user.pk %}{% translate "You" %}{% else %}{{ p.full_name }}{% endif %}</strong><small>{{ p.job_title|default:p.email }}</small></span>{% if p.pk == req.holder_id and req.is_open %}<em class="tag tone-amber">{% translate "Has it" %}</em>{% endif %}</li>
+        {% endfor %}
+      </ul>
+      <p class="muted small privacy-note">{% include "core/partials/icon.html" with name="lock" %}{% translate "Private to these people" %}{% if req.budget_line.department.head_id %} {% translate "and the head of the department whose budget it is charged to" %}{% endif %}{% if perms.payments.view_all_requests %} {% translate "and auditors who can see all requests" %}{% endif %}.</p>
+    </section>
+  </aside>
+</div>
+{% endblock %}

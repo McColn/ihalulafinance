@@ -1,0 +1,77 @@
+{% extends "core/panel.html" %}
+{% load i18n %}
+{% load ui %}
+
+{% block title %}{% translate "Library" %}{% endblock %}
+{% block topbar_title %}{% translate "Documents" %}{% endblock %}
+{% block breadcrumb %}<nav class="breadcrumb"><span>{% translate "Documents" %}</span><span>/</span><span>{% translate "Library" %}</span></nav>{% endblock %}
+{% block heading %}{% translate "Document library" %}{% endblock %}
+{% block subheading %}<p class="page-sub">{% translate "Open a folder and upload your files into it. Everyone sees the folders and file names, but you open or download only your own files and what you were given access to." %}</p>{% endblock %}
+{% block actions %}
+  {% if can_manage %}<a class="btn btn-outline" href="{% url 'folder_add' %}" data-remote-modal>{% include "core/partials/icon.html" with name="folder-plus" %}<span>{% translate "New folder" %}</span></a>{% endif %}
+  {% if upload_form %}<button type="button" class="btn btn-primary" data-open-modal="upload-dialog">{% include "core/partials/icon.html" with name="upload" %}<span>{% translate "Upload file" %}</span></button>{% endif %}
+{% endblock %}
+
+{% block content %}
+{% include "documents/_tabs.html" %}
+
+<div class="stat-grid pay-cards">
+  {% for s in stats %}
+  <div class="stat-card is-static tone-{{ s.tone }}"><span class="stat-icon">{% include "core/partials/icon.html" with name=s.icon %}</span>
+    <span class="stat-body"><small>{{ s.label }}</small><strong>{{ s.value }}</strong><em>{{ s.note }}</em></span></div>
+  {% endfor %}
+</div>
+
+<section class="card table-card lib-search">
+  <form method="get" class="toolbar" role="search" data-auto-submit>
+    <div class="toolbar-row">
+      <div class="search-box">
+        {% include "core/partials/icon.html" with name="search" %}
+        <input type="search" name="q" value="{{ q }}" placeholder="{% translate "Search folders and files: name, title, reference…" %}" aria-label="{% translate "Search documents" %}" autocomplete="off">
+      </div>
+      <label class="sort-select"><span class="sr-only">{% translate "Category" %}</span>
+        <select name="category" aria-label="{% translate "Category" %}"><option value="">{% translate "Any category" %}</option>{% for v, l in categories %}<option value="{{ v }}"{% if category == v %} selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+      </label>
+      {% if searching %}<a class="btn btn-ghost btn-sm" href="?">{% include "core/partials/icon.html" with name="x" %}<span>{% translate "Clear" %}</span></a>{% endif %}
+    </div>
+  </form>
+</section>
+
+{% if tab == "mine" %}<p class="tab-hint">{% include "core/partials/icon.html" with name="user" %}<span>{% translate "Every file you uploaded, newest first, whichever folder it is in." %}</span></p>
+{% elif tab == "access" %}<p class="tab-hint">{% include "core/partials/icon.html" with name="eye" %}<span>{% translate "Folders where you can open at least one file: folders you or your department were given access to, and folders holding your own files or files shared with you." %}</span></p>
+{% elif tab == "locked" %}<p class="tab-hint">{% include "core/partials/icon.html" with name="lock" %}<span>{% translate "You can upload into these folders and see their file names, but not open or download other people's files. Open one and choose “Request” on the file you need." %}</span></p>{% endif %}
+
+{% if cards %}
+<section class="lib-section">
+  <h2 class="lib-label">{% translate "Folders" %}</h2>
+  <div class="folder-grid">{% for c in cards %}{% include "documents/_folder_card.html" %}{% endfor %}</div>
+</section>
+{% endif %}
+
+{% if show_files %}
+<section class="card table-card">
+  <header class="lib-head"><h2>{% include "core/partials/icon.html" with name="file" %}{% translate "Files" %} <em class="count">{{ rows|length }}</em></h2></header>
+  {% if rows %}{% include "documents/_doc_table.html" with show_folder=True %}{% else %}
+  <div class="empty-state"><span class="empty-icon">{% include "core/partials/icon.html" with name="search" %}</span>{% if searching %}<h2>{% translate "No files match" %}</h2><p>{% translate "Try other words, or clear the filters." %}</p>{% else %}<h2>{% translate "You have not uploaded any file yet" %}</h2><p>{% translate "Open a folder and choose “Upload here”, or use “Upload file” above and pick the folder." %}</p>{% endif %}</div>{% endif %}
+</section>
+{% elif not cards %}
+<section class="card empty-state big">
+  {% if tab == "locked" %}
+    <span class="empty-icon tone-green">{% include "core/partials/icon.html" with name="check" %}</span>
+    <h2>{% translate "No locked folders" %}</h2><p>{% translate "You can open files in every folder." %}</p>
+  {% elif tab == "access" %}
+    <span class="empty-icon">{% include "core/partials/icon.html" with name="eye" %}</span>
+    <h2>{% translate "No folders open to you yet" %}</h2><p>{% translate "Upload a file, or request access to a file in a folder of the “No access” tab." %}</p>
+  {% else %}
+    <span class="empty-icon">{% include "core/partials/icon.html" with name="library" %}</span>
+    <h2>{% translate "The library is empty" %}</h2><p>{% if can_manage %}{% translate "Create the folders your staff will upload into, such as Finance or Contracts." %}{% else %}{% translate "Folders appear here once someone allowed to create folders adds them. You can then upload files into them." %}{% endif %}</p>
+    {% if can_manage %}<div class="btn-row">
+      <a class="btn btn-primary" href="{% url 'folder_add' %}" data-remote-modal>{% include "core/partials/icon.html" with name="folder-plus" %}<span>{% translate "New folder" %}</span></a>
+      <form method="post" action="{% url 'folder_seed' %}">{% csrf_token %}<button type="submit" class="btn btn-outline">{% include "core/partials/icon.html" with name="sitemap" %}<span>{% translate "Create the standard folders" %}</span></button></form>
+    </div>{% endif %}
+  {% endif %}
+</section>
+{% endif %}
+
+{% include "documents/_upload_modal.html" %}
+{% endblock %}

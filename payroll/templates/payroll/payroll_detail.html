@@ -1,0 +1,126 @@
+{% extends "core/panel.html" %}
+{% load i18n %}
+{% load ui %}
+
+{% block title %}{% translate "Payroll ·" %} {{ payroll.label }}{% endblock %}
+{% block topbar_title %}{% translate "Payroll" %}{% endblock %}
+{% block breadcrumb %}<nav class="breadcrumb"><span>{% translate "Payroll" %}</span><span>/</span><a href="{% url 'payroll_list' %}">{% translate "Payroll history" %}</a><span>/</span><span>{{ payroll.label }}</span></nav>{% endblock %}
+{% block heading %}<span class="title-with-badge">{% translate "Payroll ·" %} {{ payroll.label }} <span class="status pill-{{ payroll.tone }}">{{ payroll.get_status_display }}</span></span>{% endblock %}
+{% block subheading %}<p class="page-sub">{% translate "Pay date" %} {{ payroll.pay_date|date:"d M Y" }} {% translate "· submitted" %} {{ payroll.created_at|date:"d M Y, H:i" }}{% if payroll.created_by %} {% translate "by" %} {{ payroll.created_by.full_name }}{% endif %} {% translate "· amounts in" %} {{ payroll.currency }}</p>{% endblock %}
+{% block actions %}
+  {% include "core/partials/export_buttons.html" %}
+  {% if can_download %}<a class="btn {% if payroll.is_approved %}btn-primary{% else %}btn-outline{% endif %}" href="{% url 'payroll_payslips_pdf' payroll.pk %}">{% include "core/partials/icon.html" with name="download" %}<span>{% if payroll.is_approved %}{% translate "All payslips (PDF)" %}{% else %}{% translate "Payslips preview" %}{% endif %}</span></a>{% endif %}
+  {% if can_delete and deletable %}
+  <button type="button" class="btn btn-outline danger-outline" data-confirm data-url="{% url 'payroll_delete' payroll.pk %}"
+    data-title="Delete the {{ payroll.label }} payroll?" data-action="Delete payroll"
+    data-message="Its {{ payroll.employee_count }} payslip{{ payroll.employee_count|pluralize }} and approval history will be removed, and the month can be paid again. This cannot be undone.">{% include "core/partials/icon.html" with name="trash" %}<span class="hide-sm">{% translate "Delete" %}</span></button>
+  {% endif %}
+{% endblock %}
+
+{% block content %}
+{% if payroll.is_pending %}
+<div class="decision-banner tone-amber">
+  <span class="section-icon">{% include "core/partials/icon.html" with name="clock" %}</span>
+  <div>
+    <strong>{% translate "Waiting for final approval" %}</strong>
+    <p>{% if can_decide %}{% translate "Review the figures below, then approve to release the payslips and queue its payments, or cancel with a reason." %}{% elif own_submission %}{% translate "You submitted this payroll, so another approver must approve or cancel it." %}{% else %}{% translate "A director or manager with approval rights must approve it. Until then employees cannot see their payslips." %}{% endif %}</p>
+  </div>
+  {% if can_decide %}<div class="decision-actions">
+    <button type="button" class="btn btn-success btn-sm" data-open-modal="approve-{{ payroll.pk }}">{% include "core/partials/icon.html" with name="check" %}<span>{% translate "Approve" %}</span></button>
+    <button type="button" class="btn btn-outline btn-sm danger-outline" data-open-modal="cancel-{{ payroll.pk }}">{% include "core/partials/icon.html" with name="x" %}<span>{% translate "Cancel" %}</span></button>
+  </div>{% endif %}
+</div>
+{% elif payroll.is_approved %}
+<div class="decision-banner tone-green">
+  <span class="section-icon">{% include "core/partials/icon.html" with name="check" %}</span>
+  <div><strong>{% translate "Approved" %}{% if payroll.decided_by %} {% translate "by" %} {{ payroll.decided_by.full_name }}{% endif %} {% translate "on" %} {{ payroll.decided_at|date:"d M Y, H:i" }}</strong>
+    <p>{% if payroll.decision_note %}“{{ payroll.decision_note }}” · {% endif %}{% translate "Employees can download their payslips." %}{% if payments %} {% translate "The money is paid through the payments below; each is recorded as an expense when a director releases it with the SMS code." %}{% else %} {% translate "Expenses were recorded at approval." %}{% endif %}</p></div>
+</div>
+{% else %}
+<div class="decision-banner tone-rose">
+  <span class="section-icon">{% include "core/partials/icon.html" with name="x" %}</span>
+  <div><strong>{% translate "Cancelled" %}{% if payroll.decided_by %} {% translate "by" %} {{ payroll.decided_by.full_name }}{% endif %} {% translate "on" %} {{ payroll.decided_at|date:"d M Y, H:i" }}</strong>
+    <p>{% translate "Reason: “" %}{{ payroll.decision_note }}{% translate "” · Nothing was recorded;" %} {{ payroll.label }} {% translate "can be run again." %}</p></div>
+</div>
+{% endif %}
+
+{% include "payroll/_cards.html" %}
+
+{% if payments %}
+<section class="card table-card section-gap-bottom">
+  <header class="section-head">
+    <span class="section-icon tone-green">{% include "core/partials/icon.html" with name="banknote" %}</span>
+    <div><h2>{% translate "Payments" %}</h2><p>{% translate "Net salaries and each deduction's total, paid separately: confirmed in Payment initiation, released by a director with an SMS code." %}</p></div>
+    {% if perms.payments.process_payment %}<a class="btn btn-ghost btn-sm head-action" href="{% url 'payment_queue' %}?tab=payroll">{% include "core/partials/icon.html" with name="arrow-right" %}<span>{% translate "Payment initiation" %}</span></a>{% endif %}
+  </header>
+  {% include "payroll/_payments_table.html" with link=can_open_payments act=perms.payments.process_payment %}
+</section>
+{% endif %}
+
+<section class="card table-card">
+  <div class="toolbar">
+    <div class="toolbar-row">
+      <div class="search-box">
+        {% include "core/partials/icon.html" with name="search" %}
+        <input type="search" placeholder="{% translate "Find an employee…" %}" aria-label="{% translate "Find an employee" %}" data-pay-search autocomplete="off">
+      </div>
+      <span class="muted small">{{ entries|length }} {% translate "employee" %}{{ entries|length|pluralize }}{% if can_download %} {% translate "· use" %} {% include "core/partials/icon.html" with name="download" %} {% translate "to download a payslip" %}{% endif %}</span>
+    </div>
+  </div>
+  {% include "payroll/_entries_table.html" with rows=entries review=False %}
+</section>
+
+<div class="review-grid">
+  <section class="card">
+    <header class="section-head">
+      <span class="section-icon tone-violet">{% include "core/partials/icon.html" with name="receipt" %}</span>
+      {% if payroll.is_approved %}
+      <div><h2>{% translate "Expenses" %}</h2>{% if payments %}<p>{{ payroll.currency }} {{ recorded_total|money }} {% translate "recorded so far, as payments are released." %}</p>{% endif %}</div>
+      {% elif payroll.is_pending %}
+      <div><h2>{% translate "Expenses when paid" %}</h2></div>
+      {% else %}
+      <div><h2>{% translate "No expenses recorded" %}</h2></div>
+      {% endif %}
+      {% if can_view_expenses and payroll.is_approved %}<a class="btn btn-ghost btn-sm head-action" href="{% url 'expense_list' %}?year={{ payroll.year }}&month={{ payroll.month }}">{% include "core/partials/icon.html" with name="arrow-right" %}<span>{% translate "Open" %}</span></a>{% endif %}
+    </header>
+    <ul class="expense-lines{% if not payroll.is_approved %} is-planned{% endif %}">
+      {% for e in expenses %}
+      <li>
+        <span class="pay-name tone-{{ e.tone }}"><i></i><span><strong>{{ e.short_title }}</strong><small>{{ e.source_label }} {% translate "· paid to" %} {{ e.payee }}{% if payroll.is_approved and payments %} · {% if e.recorded %}<span class="tag tone-green">{% translate "Recorded" %}</span>{% elif e.payment %}<span class="tag tone-slate">{% translate "On release of" %} {{ e.payment.number }}</span>{% endif %}{% endif %}</small></span></span>
+        <strong{% if payroll.is_approved and payments and not e.recorded %} class="muted"{% endif %}>{{ e.amount|money }}</strong>
+      </li>
+      {% endfor %}
+    </ul>
+    <div class="expense-total"><span>{% translate "Total cost to company" %}</span><strong>{{ payroll.currency }} {{ expense_total|money }}</strong></div>
+  </section>
+
+  <section class="card">
+    <header class="section-head">
+      <span class="section-icon tone-slate">{% include "core/partials/icon.html" with name="sliders" %}</span>
+      <div><h2>{% translate "Rates used" %}</h2></div>
+    </header>
+    <p class="card-subtitle">{% translate "Deducted from employees" %}</p>
+    <ul class="rate-list">
+      <li><span>{% translate "NSSF" %}</span><strong>{{ payroll.nssf_rate|floatformat:"-2" }}%</strong></li>
+      <li><span>{% translate "NHIF" %}</span><strong>{{ payroll.nhif_rate|floatformat:"-2" }}%</strong></li>
+      <li><span>{% translate "HESLB" %}</span><strong>{{ payroll.heslb_rate|floatformat:"-2" }}%</strong></li>
+      <li><span>{% translate "PAYE" %}</span><strong>{% translate "Monthly bands" %}</strong></li>
+    </ul>
+    <p class="card-subtitle">{% translate "Paid by the company" %}</p>
+    <ul class="rate-list">
+      <li><span>{% translate "NSSF employer" %}</span><strong>{{ payroll.employer_nssf_rate|floatformat:"-2" }}%</strong></li>
+      <li><span>{% translate "NHIF employer" %}</span><strong>{{ payroll.employer_nhif_rate|floatformat:"-2" }}%</strong></li>
+      <li><span>{% translate "SDL" %}</span><strong>{{ payroll.sdl_rate|floatformat:"-2" }}%</strong></li>
+      <li><span>{% translate "WCF" %}</span><strong>{{ payroll.wcf_rate|floatformat:"-2" }}%</strong></li>
+    </ul>
+
+    <header class="section-head history-head">
+      <span class="section-icon tone-blue">{% include "core/partials/icon.html" with name="clock" %}</span>
+      <div><h2>{% translate "Approval history" %}</h2></div>
+    </header>
+    {% include "payroll/_history.html" %}
+  </section>
+</div>
+
+{% if can_decide %}{% include "payroll/_decision_dialogs.html" with p=payroll next=request.path %}{% endif %}
+{% endblock %}

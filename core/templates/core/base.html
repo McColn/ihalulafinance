@@ -1,0 +1,29 @@
+{% load static ui i18n %}{% get_current_language as LANGUAGE_CODE %}<!DOCTYPE html>
+<html lang="{{ LANGUAGE_CODE }}" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>{% block title %}{% endblock %} · {{ company_name }}</title>
+  <script>
+    (function () {  /* saved theme and sidebar state, applied before paint */
+      try {
+        var theme = localStorage.getItem("cms-theme") ||
+          (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+        document.documentElement.setAttribute("data-theme", theme);
+        if (localStorage.getItem("cms-sidebar") === "collapsed") document.documentElement.classList.add("sidebar-collapsed");
+      } catch (e) {}
+    })();
+  </script>
+  {% if company.logo %}<link rel="icon" href="{{ company.logo.url }}">{% else %}<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='9' fill='%234f46e5'/><text x='16' y='22' font-size='17' font-family='Arial' font-weight='700' text-anchor='middle' fill='white'>{{ company.initial }}</text></svg>">{% endif %}
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap">
+  <link rel="stylesheet" href="{% asset 'core/css/app.css' %}">
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  {% block body %}{% endblock %}
+  {% js_texts %}
+  <script src="{% asset 'core/js/app.js' %}" defer></script>
+</body>
+</html>

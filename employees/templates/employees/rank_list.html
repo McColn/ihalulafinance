@@ -1,0 +1,87 @@
+{% extends "core/panel.html" %}
+
+{% load i18n %}
+{% block title %}{% translate "Leadership ranks" %}{% endblock %}
+{% block topbar_title %}{% translate "Settings" %}{% endblock %}
+{% block breadcrumb %}<nav class="breadcrumb"><span>{% translate "Settings" %}</span><span>/</span><span>{% translate "Leadership ranks" %}</span></nav>{% endblock %}
+{% block heading %}{% translate "Leadership ranks" %}{% endblock %}
+{% block actions %}
+  {% if can_add %}<a class="btn btn-primary" href="{% url 'rank_add' %}" data-remote-modal>{% include "core/partials/icon.html" with name="plus" %}<span>{% translate "New rank" %}</span></a>{% endif %}
+{% endblock %}
+
+{% block content %}
+{% if ranks %}
+{% if not approvers %}
+<div class="alert alert-error" role="alert">{% include "core/partials/icon.html" with name="alert" %}<span>{% translate "No rank gives the final approval, so payment requests cannot be approved. Edit the top rank and switch on “Gives the final approval”." %}</span></div>
+{% endif %}
+<div class="rank-layout">
+  <section class="card rank-ladder" aria-label="{% translate "Ranks, most senior first" %}">
+    <header class="card-title"><h2>{% include "core/partials/icon.html" with name="sitemap" %}{% translate "The ladder" %} <em class="count">{{ ranks|length }}</em></h2><span class="muted small">{% translate "Most senior at the top" %}</span></header>
+    <ol class="rank-steps">
+      {% for r in ladder %}
+      <li class="rank-step tone-{{ r.color }}">
+        <span class="rank-level" title="Level {{ r.level }}">{{ r.level }}</span>
+        <div class="rank-body">
+          <div class="rank-name">
+            <strong>{{ r.name }}</strong>
+            <span class="tag">{% if r.scope == "company" %}{% include "core/partials/icon.html" with name="building" %}{% translate "Company-wide" %}{% else %}{% include "core/partials/icon.html" with name="layers" %}{% translate "Within the department" %}{% endif %}</span>
+            {% if r.can_approve %}<span class="tag tone-green">{% include "core/partials/icon.html" with name="shield" %}{% translate "Final approval" %}</span>{% endif %}
+            {% if r.for_department_heads %}<span class="tag tone-violet">{% include "core/partials/icon.html" with name="users" %}{% translate "Department heads" %}</span>{% endif %}
+            {% if r == lowest %}<span class="tag">{% translate "Default" %}</span>{% endif %}
+          </div>
+          {% if r.description %}<p>{{ r.description }}</p>{% endif %}
+          <small class="muted">
+            {% if can_view_employees and r.total %}<a class="link" href="{% url 'employee_list' %}?rank={{ r.pk }}">{{ r.total }} {% translate "employee" %}{{ r.total|pluralize }}</a>{% else %}{{ r.total }} {% translate "employee" %}{{ r.total|pluralize }}{% endif %}{% if r.for_department_heads and heads %} {% translate "· plus" %} {{ heads }} {% translate "department head" %}{{ heads|pluralize }}{% endif %}
+          </small>
+        </div>
+        {% if can_edit or can_delete %}
+        <div class="row-actions">
+          {% if can_edit %}<a class="icon-btn" href="{% url 'rank_edit' r.pk %}" data-remote-modal title="{% translate "Edit" %}" aria-label="Edit {{ r.name }}">{% include "core/partials/icon.html" with name="edit" %}</a>{% endif %}
+          {% if can_delete %}<button type="button" class="icon-btn danger" title="{% translate "Delete" %}" aria-label="Delete {{ r.name }}"
+            data-confirm data-url="{% url 'rank_delete' r.pk %}" data-title="Delete “{{ r.name }}”?"
+            data-message="{% if r.total %}Its {{ r.total }} employee{{ r.total|pluralize }} will drop to the lowest rank. {% endif %}Requests already on someone's desk stay there.">{% include "core/partials/icon.html" with name="trash" %}</button>{% endif %}
+        </div>
+        {% endif %}
+      </li>
+      {% if not forloop.last %}<li class="rank-arrow" aria-hidden="true">{% include "core/partials/icon.html" with name="arrow-right" %}</li>{% endif %}
+      {% endfor %}
+    </ol>
+  </section>
+
+  <aside class="card rank-help">
+    <header class="card-title"><h2>{% include "core/partials/icon.html" with name="info" %}{% translate "How it works" %}</h2></header>
+    <ul class="rank-rules">
+      <li><strong>{% translate "One step at a time." %}</strong> {% translate "“Send to” only offers the next rank up that has someone; nobody can skip a rank." %}</li>
+      <li><strong>{% translate "Within the department" %}</strong> {% translate "ranks are offered only from the sender's own department;" %} <strong>{% translate "company-wide" %}</strong> {% translate "ranks from anywhere." %}</li>
+      <li><strong>{% translate "Final approval" %}</strong>{% if approvers %} ({% for a in approvers %}{{ a.name }}{% if not forloop.last %}, {% endif %}{% endfor %}){% endif %}{% translate ": approves and tags the accountant who pays." %}</li>
+      <li><strong>{% translate "Department heads" %}</strong>{% if head %} {% translate "hold “" %}{{ head.name }}”{% endif %} {% translate "for the department they head, whatever their own rank." %}</li>
+      <li><strong>{% translate "Away?" %}</strong> {% translate "An acting leader (Ag.) takes the rank while they stand in." %}</li>
+    </ul>
+    {% if can_add %}
+    <form method="post" action="{% url 'rank_seed' %}">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-outline btn-sm">{% include "core/partials/icon.html" with name="plus" %}<span>{% translate "Add any missing standard rank" %}</span></button>
+    </form>
+    {% endif %}
+  </aside>
+</div>
+{% else %}
+<section class="card empty-state big">
+  <span class="empty-icon">{% include "core/partials/icon.html" with name="sitemap" %}</span>
+  <h2>{% translate "No leadership ranks yet" %}</h2>
+  <p>{% translate "Without ranks nobody can be tagged on a payment request. Start from the standard ladder (Staff, Supervisor, Head of department, Director) and adjust it." %}</p>
+  {% if can_add %}
+  <form method="post" action="{% url 'rank_seed' %}">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-primary">{% include "core/partials/icon.html" with name="plus" %}<span>{% translate "Add the standard ranks" %}</span></button>
+  </form>
+  {% endif %}
+</section>
+{% endif %}
+
+{% if form %}
+<dialog class="modal" id="rank-dialog" data-modal data-open-on-load aria-label="{% translate "Leadership rank" %}">
+  {% include "employees/_rank_form.html" %}
+</dialog>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,52 @@
+{% extends "core/panel.html" %}
+{% load i18n %}
+{% load ui %}
+
+{% block title %}{% translate "Journal entries" %}{% endblock %}
+{% block topbar_title %}{% translate "Reports &amp; books" %}{% endblock %}
+{% block breadcrumb %}<nav class="breadcrumb"><span>{% translate "Books" %}</span><span>/</span><span>{% translate "Journal entries" %}</span></nav>{% endblock %}
+{% block heading %}{% translate "Journal entries" %}{% endblock %}
+{% block subheading %}<p class="page-sub">{% translate "What the books need besides the system's own records: opening balances, loans repaid, money owed, corrections. Each entry must balance before it can be saved." %}</p>{% endblock %}
+{% block actions %}
+  {% include "core/partials/export_buttons.html" %}
+  {% if can_write %}
+  <a class="btn btn-outline" href="{% url 'opening_balances' %}">{% include "core/partials/icon.html" with name="layers" %}<span class="hide-sm">{% translate "Opening balances" %}</span></a>
+  <a class="btn btn-primary" href="{% url 'journal_new' %}">{% include "core/partials/icon.html" with name="plus" %}<span>{% translate "New journal entry" %}</span></a>
+  {% endif %}
+{% endblock %}
+
+{% block content %}
+{% include "accounting/_tabs.html" with here="journal" %}
+
+<section class="card table-card">
+  <form method="get" class="toolbar" data-auto-submit>
+    <div class="toolbar-row expense-filters">
+      <label class="mini-field"><span>{% translate "Kind" %}</span><select name="kind"><option value="">{% translate "All entries" %}</option>{% for v, l in kinds %}<option value="{{ v }}"{% if kind == v %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
+    </div>
+  </form>
+  {% if entries %}
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>{% translate "Entry" %}</th><th>{% translate "Description" %}</th><th>{% translate "Accounts" %}</th><th class="num">{% translate "Amount" %}</th></tr></thead>
+      <tbody>
+        {% for e in entries %}
+        <tr>
+          <td class="nowrap"><a class="link" href="{% url 'journal_detail' e.pk %}"><code class="req-no">{{ e.number }}</code></a><small class="block muted">{{ e.date|date:"d M Y" }}</small></td>
+          <td>{{ e.description }} <span class="tag tone-{{ e.tone }}">{{ e.get_kind_display }}</span>{% if e.reference %}<small class="block muted">{% translate "Ref." %} {{ e.reference }}</small>{% endif %}</td>
+          <td class="small">{% for l in e.lines.all %}<span class="block">{% if l.credit %}<span class="muted">{% translate "&nbsp;&nbsp;&nbsp;Cr" %}</span>{% else %}{% translate "Dr" %}{% endif %} {{ l.account.name }}</span>{% endfor %}</td>
+          <td class="num"><strong>{{ e.total|acct }}</strong></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <span class="empty-icon">{% include "core/partials/icon.html" with name="note" %}</span>
+    <h2>{% translate "No journal entries yet" %}</h2>
+    <p>{% translate "Start with the opening balances: the money in the bank and in cash, and any loans, on the day before you began recording in the system." %}</p>
+    {% if can_write %}<a class="btn btn-primary" href="{% url 'opening_balances' %}">{% include "core/partials/icon.html" with name="layers" %}<span>{% translate "Enter opening balances" %}</span></a>{% endif %}
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

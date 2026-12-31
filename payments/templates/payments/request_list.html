@@ -1,0 +1,123 @@
+{% extends "core/panel.html" %}
+{% load i18n %}
+{% load ui %}
+
+{% block title %}{% translate "Payment requests" %}{% endblock %}
+{% block topbar_title %}{% translate "Payment requests" %}{% endblock %}
+{% block breadcrumb %}<nav class="breadcrumb"><span>{% translate "Payment requests" %}</span>{% if box != "all" %}<span>/</span><span>{% for t in tabs %}{% if t.box == box %}{{ t.label }}{% endif %}{% endfor %}</span>{% endif %}</nav>{% endblock %}
+{% block heading %}{% translate "Payment requests" %}{% endblock %}
+{% block actions %}
+  {% include "core/partials/export_buttons.html" %}
+  <button type="button" class="btn btn-primary" data-open-modal="new-dokezo">{% include "core/partials/icon.html" with name="plus" %}<span>{% translate "New request" %}</span></button>
+{% endblock %}
+
+{% block content %}
+<div class="stat-grid pay-cards">
+  {% for s in stats %}
+  <div class="stat-card is-static tone-{{ s.tone }}"><span class="stat-icon">{% include "core/partials/icon.html" with name=s.icon %}</span>
+    <span class="stat-body"><small>{{ s.label }}</small><strong>{{ s.value }}</strong><em>{{ s.note }}</em></span></div>
+  {% endfor %}
+</div>
+
+{% if receipts_missing and box != "receipts" %}
+<div class="decision-banner tone-rose">
+  <span class="section-icon tone-rose">{% include "core/partials/icon.html" with name="receipt" %}</span>
+  <div><strong>{{ receipts_missing }} {% translate "receipt" %}{{ receipts_missing|pluralize }} {% translate "to upload." %}</strong><p>{% if receipts_missing == 1 %}{% translate "A request of yours was" %}{% else %}{% translate "Requests of yours were" %}{% endif %} {% translate "paid and the accountant asked for the receipt. Open" %} {% if receipts_missing == 1 %}{% translate "it" %}{% else %}{% translate "each one" %}{% endif %} {% translate "and press Upload receipt." %}</p></div>
+  <a class="btn btn-danger decision-actions" href="{% url 'request_receipts' %}">{% include "core/partials/icon.html" with name="upload" %}<span>{% translate "Upload receipts" %}</span></a>
+</div>
+{% endif %}
+
+<nav class="view-toggle req-tabs" aria-label="{% translate "Show" %}">
+  {% for t in tabs %}<a href="{% url t.url %}" class="{% if t.box == box %}is-active{% endif %}{% if t.alert %} is-alert-tab{% endif %}"{% if t.box == box %} aria-current="page"{% endif %}>{% include "core/partials/icon.html" with name=t.icon %}<span>{{ t.label }}</span>{% if t.count %}<em class="count">{{ t.count }}</em>{% endif %}</a>{% endfor %}
+</nav>
+
+<section class="card table-card">
+  <form method="get" class="toolbar" role="search" data-auto-submit>
+    <div class="toolbar-row">
+      <div class="search-box">
+        {% include "core/partials/icon.html" with name="search" %}
+        <input type="search" name="q" value="{{ q }}" placeholder="{% translate "Search subject, purpose or DKZ number…" %}" aria-label="{% translate "Search requests" %}" autocomplete="off" data-pay-search>
+      </div>
+      <label class="sort-select">
+        <span class="sr-only">{% translate "Status" %}</span>
+        <select name="status" aria-label="{% translate "Status" %}">
+          <option value="">{% translate "Any status" %}</option>
+          {% for value, label in statuses %}<option value="{{ value }}"{% if status == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+      </label>
+    </div>
+  </form>
+
+  {% if rows %}
+  <div class="req-list">
+    {% for r in rows %}{% include "payments/_request_row.html" with me=user %}{% endfor %}
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <span class="empty-icon tone-{% if box == "inbox" or box == "receipts" %}green{% else %}indigo{% endif %}">{% include "core/partials/icon.html" with name=box_icon %}</span>
+    {% if q or status %}
+      <h2>{% translate "No requests match" %}</h2><p>{% translate "Try a different search or status." %}</p>
+      <a class="btn btn-outline" href="?">{% include "core/partials/icon.html" with name="x" %}<span>{% translate "Clear filters" %}</span></a>
+    {% elif box == "inbox" %}
+      <h2>{% translate "Your desk is clear" %}</h2><p>{% translate "When someone tags you on a dokezo it appears here, and you get a notification." %}</p>
+    {% elif box == "receipts" %}
+      <h2>{% translate "All receipts are in" %}</h2><p>{% translate "Every paid request that needed a receipt has one. Thank you!" %}</p>
+    {% else %}
+      <h2>{% translate "No payment requests yet" %}</h2><p>{% translate "Ask for a payment and tag your supervisor; you will be notified at every stage." %}</p>
+      <button type="button" class="btn btn-primary" data-open-modal="new-dokezo">{% include "core/partials/icon.html" with name="plus" %}<span>{% translate "Write a dokezo" %}</span></button>
+    {% endif %}
+  </div>
+  {% endif %}
+</section>
+
+{# ---- New dokezo popup ---- #}
+<dialog class="modal modal-lg" id="new-dokezo" data-modal aria-labelledby="new-dokezo-title"{% if open_new %} data-open-on-load{% endif %}>
+  <form method="post" action="{% url 'request_new' %}" enctype="multipart/form-data" class="form" novalidate data-form>
+    {% csrf_token %}
+    <div class="modal-head">
+      <span class="modal-icon">{% include "core/partials/icon.html" with name="note" %}</span>
+      <div><h2 id="new-dokezo-title">{% translate "New request" %}</h2><p>{% translate "Ask for a payment and send it to the first reviewer." %}</p></div>
+      <button type="button" class="icon-btn ghost" data-modal-close aria-label="{% translate "Close" %}">{% include "core/partials/icon.html" with name="x" %}</button>
+    </div>
+    <div class="modal-body">
+      {% if form.non_field_errors %}<div class="alert alert-error" role="alert">{% include "core/partials/icon.html" with name="alert" %}<span>{% for e in form.non_field_errors %}{{ e }} {% endfor %}</span></div>{% endif %}
+      {% if not form.has_options %}<div class="alert alert-error" role="alert">{% include "core/partials/icon.html" with name="alert" %}<span>{% translate "There is no leader above you to send a request to yet. Ask HR to set your department and the leadership ranks." %}</span></div>{% endif %}
+      <div class="form-grid">
+        {% include "core/partials/field.html" with field=form.title wide=True %}
+        {% if form.budget_line %}
+        {% if form.no_budget_lines %}<div class="alert alert-error is-wide" role="alert">{% include "core/partials/icon.html" with name="alert" %}<span>{% translate "Your department has no budget items in" %} {{ form.budget_period }}{% translate ", so no payment can be requested yet. Ask the accountant to plan your department's budget." %}</span></div>{% endif %}
+        {% if form.no_department %}<div class="alert alert-error is-wide" role="alert">{% include "core/partials/icon.html" with name="alert" %}<span>{% translate "Provide this employee's department in their profile first." %} {% if form.picks_department %}{% translate "Until then, choose the department to charge below." %}{% else %}{% translate "Ask HR to add it, then come back to send the request." %}{% endif %}</span></div>{% endif %}
+        {% include "core/partials/field.html" with field=form.department icon="building" wide=True %}
+        <div class="field-group is-wide budget-pick">
+          {% include "core/partials/field.html" with field=form.budget_line icon="pie" %}
+          <p class="budget-none muted small" data-budget-none hidden>{% translate "This department has no budget items yet." %}</p>
+          <div class="budget-hint" data-budget-hint hidden>
+            <div class="budget-hint-bar"><span data-budget-bar></span></div>
+            <p><strong data-budget-left></strong> {% translate "left of" %} <span data-budget-total></span><span class="muted" data-budget-after></span></p>
+          </div>
+        </div>
+        {% else %}
+        {% include "core/partials/field.html" with field=form.category icon="layers" %}
+        {% endif %}
+        {% include "core/partials/field.html" with field=form.amount icon="wallet" %}
+        {% include "core/partials/field.html" with field=form.pay_to icon="banknote" wide=True %}
+        <div class="form-grid is-wide" style="grid-column:1/-1" data-supplier{% if form.pay_to.value != "supplier" %} hidden{% endif %}>
+          {% include "core/partials/field.html" with field=form.supplier_name icon="user" %}
+          {% include "core/partials/field.html" with field=form.supplier_method %}
+          {% include "core/partials/field.html" with field=form.supplier_institution %}
+          {% include "core/partials/field.html" with field=form.supplier_account %}
+        </div>
+        {% include "employees/_pay_datalists.html" %}
+        {% include "core/partials/field.html" with field=form.send_to icon="user" wide=True %}
+        {% include "core/partials/field.html" with field=form.purpose %}
+        {% include "payments/_file_field.html" with field=form.attachment %}
+      </div>
+      <p class="modal-note">{% include "core/partials/icon.html" with name="bell" %}<span>{% translate "The person you send it to is notified. It climbs one leadership rank at a time; a Director gives the final approval and tags the person who pays. You are told at every step." %}</span></p>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn btn-ghost" data-modal-close>{% translate "Cancel" %}</button>
+      <button type="submit" class="btn btn-primary" data-loading-text="{% translate "Sending…" %}">{% include "core/partials/icon.html" with name="send" %}<span>{% translate "Send dokezo" %}</span></button>
+    </div>
+  </form>
+</dialog>
+{% endblock %}

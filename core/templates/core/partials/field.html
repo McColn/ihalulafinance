@@ -1,0 +1,25 @@
+{% load ui %}{% load i18n %}{# include with field=<bound field> icon="mail" (optional) wide=True (optional, full row) #}{% with kind=field|field_type %}
+<div class="field field-{{ kind }}{% if field.errors %} has-error{% endif %}{% if wide or kind == 'textarea' %} is-wide{% endif %}">
+  {% if kind == "checkbox" %}
+    <label class="switch">
+      {{ field }}
+      <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+      <span class="switch-text"><strong>{{ field.label }}</strong>{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}</span>
+    </label>
+  {% else %}
+    <label class="field-label" for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} <span class="req" aria-hidden="true">*</span>{% endif %}</label>
+    <div class="control{% if icon %} has-icon{% endif %}">
+      {% if icon %}<span class="control-icon">{% include "core/partials/icon.html" with name=icon %}</span>{% endif %}
+      {{ field }}
+      {% if field.field.widget.input_type == "password" %}
+        <button type="button" class="reveal" data-reveal aria-label="{% translate "Show password" %}" title="{% translate "Show password" %}">
+          <span class="eye-open">{% include "core/partials/icon.html" with name="eye" %}</span>
+          <span class="eye-closed">{% include "core/partials/icon.html" with name="eye-off" %}</span>
+        </button>
+      {% endif %}
+    </div>
+    {% for error in field.errors %}<small class="error">{{ error }}</small>{% empty %}{% if field.help_text %}<small class="hint">{{ field.help_text }}</small>{% endif %}{% endfor %}
+  {% endif %}
+  {% if kind == "checkbox" %}{% for error in field.errors %}<small class="error">{{ error }}</small>{% endfor %}{% endif %}
+</div>
+{% endwith %}

@@ -1,0 +1,119 @@
+{% extends "core/panel.html" %}
+{% load i18n %}
+{% load ui %}
+
+{% block title %}{% if was_filed %}{% translate "Organise" %}{% else %}{% translate "File" %}{% endif %} · {{ doc.title }}{% endblock %}
+{% block topbar_title %}{% translate "Documents" %}{% endblock %}
+{% block breadcrumb %}<nav class="breadcrumb"><a href="{% url 'library' %}">{% translate "Library" %}</a><span>/</span>{% if was_filed %}<a href="{% url 'document_detail' doc.pk %}">{{ doc.number }}</a>{% else %}<a href="{% url 'filing_queue' %}">{% translate "Filing queue" %}</a>{% endif %}<span>/</span><span>{% if was_filed %}{% translate "Organise" %}{% else %}{% translate "File" %}{% endif %}</span></nav>{% endblock %}
+{% block heading %}{% if was_filed %}{% translate "Organise document" %}{% else %}{% translate "File document" %}{% endif %}{% endblock %}
+
+{% block content %}
+<section class="card file-summary">
+  {% include "documents/_file_tile.html" with f=doc size="lg" %}
+  <div class="file-summary-text">
+    <strong>{{ doc.title }}</strong>
+    <small><code class="req-no">{{ doc.number }}</code> · {{ doc.original_name }} · {{ doc.size|filesizeformat }}</small>
+    <small>{% translate "From" %} {{ doc.uploaded_by.full_name|default:"—" }}{% if doc.department %}, {{ doc.department.name }}{% endif %} · {% if doc.is_receipt %}{% translate "receipt of" %} {{ doc.payment_request.number }}{% translate ", paid by" %}{% else %}{% translate "approved by" %}{% endif %} {{ doc.approved_by.full_name|default:"—" }}{% if doc.approved_at %} {% translate "on" %} {{ doc.approved_at|date:"d M Y" }}{% endif %}</small>
+  </div>
+  <div class="btn-row">
+    {% if doc.previewable %}<a class="btn btn-outline btn-sm" href="{% url 'document_view' doc.pk %}" target="_blank" rel="noopener">{% include "core/partials/icon.html" with name="eye" %}<span>{% translate "Preview" %}</span></a>{% endif %}
+    {% if doc.request_id %}<a class="btn btn-ghost btn-sm" href="{% url 'doc_request_detail' doc.request_id %}" target="_blank" rel="noopener">{% include "core/partials/icon.html" with name="note" %}<span>{% translate "Minutes" %}</span></a>{% endif %}
+    {% if doc.payment_request_id %}<a class="btn btn-ghost btn-sm" href="{% url 'request_detail' doc.payment_request_id %}" target="_blank" rel="noopener">{% include "core/partials/icon.html" with name="send" %}<span>{% translate "Payment request" %}</span></a>{% endif %}
+  </div>
+</section>
+
+<form method="post" class="form organize-form" novalidate data-form data-level-form>
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="alert alert-error" role="alert">{% include "core/partials/icon.html" with name="alert" %}<span>{% for e in form.non_field_errors %}{{ e }} {% endfor %}</span></div>{% endif %}
+  <div class="organize-layout">
+    <div class="organize-main">
+      <section class="card">
+        <header class="section-head">
+          <span class="section-icon tone-indigo">1</span>
+          <div><h2>{% translate "Where it is kept" %}</h2></div>
+          <a class="btn btn-ghost btn-sm head-action" href="{% url 'folder_add' %}?next={{ request.get_full_path|urlencode }}" data-remote-modal>{% include "core/partials/icon.html" with name="folder-plus" %}<span>{% translate "New folder" %}</span></a>
+        </header>
+        {% if not has_folders %}<div class="alert alert-error" role="alert">{% include "core/partials/icon.html" with name="alert" %}<span>{% translate "The library has no folders yet. Create one first (“New folder”), or add the standard folders from the library page." %}</span></div>{% endif %}
+        <div class="form-grid">
+          {% include "core/partials/field.html" with field=form.folder icon="folder" wide=True %}
+        </div>
+      </section>
+
+      <section class="card">
+        <header class="section-head">
+          <span class="section-icon tone-blue">2</span>
+          <div><h2>{% translate "Details" %}</h2></div>
+        </header>
+        <div class="form-grid">
+          {% include "core/partials/field.html" with field=form.title icon="file" wide=True %}
+          {% include "core/partials/field.html" with field=form.reference icon="id-card" %}
+          {% include "core/partials/field.html" with field=form.category icon="layers" %}
+          {% include "core/partials/field.html" with field=form.description %}
+        </div>
+      </section>
+
+      <section class="card">
+        <header class="section-head">
+          <span class="section-icon tone-rose">3</span>
+          <div><h2>{% translate "Classification" %}</h2></div>
+        </header>
+        <div class="form-grid">{% include "documents/_level_choice.html" with field=form.confidentiality %}</div>
+      </section>
+
+      <section class="card">
+        <header class="section-head">
+          <span class="section-icon tone-green">4</span>
+          <div><h2>{% translate "Who can open it" %}</h2></div>
+        </header>
+        <div class="form-grid">{% include "core/partials/field.html" with field=form.open_to_all wide=True %}</div>
+        <p class="hint conf-only">{% include "core/partials/icon.html" with name="lock" %} {% translate "Confidential documents cannot be opened by everyone: pick the roles, departments or people below." %}</p>
+        <div class="checklists">
+          {% for g in form.access_groups %}
+          <div class="checklist{% if g.field.errors %} has-error{% endif %}" data-checklist="{{ g.key }}">
+            <div class="checklist-head">
+              <span class="section-icon sm">{% include "core/partials/icon.html" with name=g.icon %}</span>
+              <div><strong>{{ g.field.label }}</strong><small>{{ g.hint }}</small></div>
+              <em class="count" data-checklist-count>0</em>
+            </div>
+            {% if g.field.field.queryset.count > 8 %}
+            <div class="search-box sm">{% include "core/partials/icon.html" with name="search" %}<input type="search" placeholder="Filter {{ g.field.label|lower }}…" aria-label="Filter {{ g.field.label|lower }}" data-checklist-search></div>
+            {% endif %}
+            <div class="checklist-items{% if g.people %} is-people{% endif %}">
+              {% for c in g.field %}
+                {% if g.people %}{% with p=c.data.value.instance %}
+                <label class="check-row" data-text="{{ p.full_name|lower }} {{ p.department.name|lower }} {{ p.job_title|lower }}">
+                  {{ c.tag }}{% include "core/partials/avatar.html" with person=p size="xs" %}<span><strong>{{ p.full_name }}</strong><small>{{ p.job_title|default:"" }}{% if p.department %}{% if p.job_title %} · {% endif %}{{ p.department.name }}{% endif %}</small></span>
+                </label>
+                {% endwith %}{% else %}
+                <label class="check-chip" data-text="{{ c.choice_label|lower }}">{{ c.tag }}<span>{{ c.choice_label }}</span></label>
+                {% endif %}
+              {% empty %}<p class="muted small">{% translate "None defined yet." %}</p>
+              {% endfor %}
+              <p class="muted small" data-checklist-empty hidden>{% translate "No match." %}</p>
+            </div>
+            {% for e in g.field.errors %}<small class="error">{{ e }}</small>{% endfor %}
+          </div>
+          {% endfor %}
+        </div>
+      </section>
+    </div>
+
+    <aside class="organize-side">
+      <section class="card access-preview">
+        <h2 class="card-title">{% include "core/partials/icon.html" with name="key" %}{% translate "Access at a glance" %}</h2>
+        <ul class="access-sum">
+          <li data-sum-all><span>{% include "core/partials/icon.html" with name="globe" %}{% translate "Everyone" %}</span><b data-sum-all-text>{% translate "No" %}</b></li>
+          <li><span>{% include "core/partials/icon.html" with name="shield" %}{% translate "Roles" %}</span><b data-access-sum="roles">0</b></li>
+          <li><span>{% include "core/partials/icon.html" with name="layers" %}{% translate "Departments" %}</span><b data-access-sum="departments">0</b></li>
+          <li><span>{% include "core/partials/icon.html" with name="sitemap" %}{% translate "Department leaders" %}</span><b data-access-sum="led">0</b></li>
+          <li><span>{% include "core/partials/icon.html" with name="user" %}{% translate "People" %}</span><b data-access-sum="people">0</b></li>
+        </ul>
+        <p class="access-note is-general">{% include "core/partials/icon.html" with name="globe" %}<span>{% translate "Listed for all staff. Only the people above can open or download it." %}</span></p>
+        <p class="access-note is-confidential">{% include "core/partials/icon.html" with name="lock" %}<span>{% translate "Hidden from everyone else. Opened in the app only, watermarked, never downloaded." %}</span></p>
+        <button type="submit" class="btn btn-primary btn-block" data-loading-text="{% translate "Saving…" %}">{% include "core/partials/icon.html" with name="folder" %}<span>{% if was_filed %}{% translate "Save changes" %}{% else %}{% translate "File in the library" %}{% endif %}</span></button>
+        <a class="btn btn-ghost btn-block" href="{{ back_url }}">{% translate "Cancel" %}</a>
+      </section>
+    </aside>
+  </div>
+</form>
+{% endblock %}

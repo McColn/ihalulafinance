@@ -1,0 +1,50 @@
+{% extends "core/panel.html" %}
+{% load i18n %}
+{% load ui %}
+
+{% block title %}{% translate "Notifications" %}{% endblock %}
+{% block topbar_title %}{% translate "Notifications" %}{% endblock %}
+{% block breadcrumb %}<nav class="breadcrumb"><span>{% translate "My space" %}</span><span>/</span><span>{% translate "Notifications" %}</span></nav>{% endblock %}
+{% block heading %}{% translate "Notifications" %}{% endblock %}
+{% block actions %}
+  <nav class="view-toggle" aria-label="{% translate "Show" %}">
+    <a href="?" class="{% if show == 'all' %}is-active{% endif %}">{% include "core/partials/icon.html" with name="bell" %}<span>{% translate "All" %}</span></a>
+    <a href="?show=unread" class="{% if show == 'unread' %}is-active{% endif %}">{% include "core/partials/icon.html" with name="inbox" %}<span>{% translate "Unread" %}</span>{% if unread_notifications %}<em class="count">{{ unread_notifications }}</em>{% endif %}</a>
+  </nav>
+  {% if unread_notifications %}
+  <form method="post" action="{% url 'notifications_read_all' %}">{% csrf_token %}
+    <button type="submit" class="btn btn-outline">{% include "core/partials/icon.html" with name="tick" %}<span>{% translate "Mark all read" %}</span></button>
+  </form>
+  {% endif %}
+{% endblock %}
+
+{% block content %}
+{% if groups %}
+  {% for g in groups %}
+  <section class="notif-group">
+    <h2 class="notif-day">{{ g.label }}</h2>
+    <ul class="card notif-list">
+      {% for n in g.items %}
+      <li>
+        <a class="notif{% if n.is_unread %} is-unread{% endif %}" href="{% url 'notification_open' n.pk %}">
+          <span class="notif-icon tone-{{ n.tone }}">{% include "core/partials/icon.html" with name=n.icon %}</span>
+          <span class="notif-body">
+            <span class="notif-text">{{ n.text }}</span>
+            <small>{% if n.actor %}{{ n.actor.full_name }} · {% endif %}<time datetime="{{ n.created_at|date:'c' }}" title="{{ n.created_at|date:'d M Y, H:i' }}">{{ n.created_at|timesince|cut_first }} {% translate "ago" %}</time></small>
+          </span>
+          {% if n.is_unread %}<i class="notif-dot" aria-label="{% translate "Unread" %}"></i>{% endif %}
+          <span class="notif-go">{% include "core/partials/icon.html" with name="chevron-right" %}</span>
+        </a>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endfor %}
+{% else %}
+  <section class="card empty-state big">
+    <span class="empty-icon tone-indigo">{% include "core/partials/icon.html" with name="bell" %}</span>
+    <h2>{% if show == "unread" %}{% translate "No unread notifications" %}{% else %}{% translate "No notifications yet" %}{% endif %}</h2>
+    <p>{% translate "When someone tags you on a payment request, or one of yours moves, you will see it here and on the bell at the top." %}</p>
+  </section>
+{% endif %}
+{% endblock %}

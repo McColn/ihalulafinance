@@ -1,0 +1,73 @@
+{% load ui %}{% load i18n %}
+<section class="card salary-card" id="salary">
+  <header class="section-head">
+    <span class="section-icon tone-green">{% include "core/partials/icon.html" with name="wallet" %}</span>
+    <div><h2>{% translate "Salary &amp; deductions" %}</h2></div>
+    {% if can_edit_salary %}<a class="btn btn-ghost btn-sm head-action" href="{% url 'employee_edit' employee.pk %}#section-4">{% include "core/partials/icon.html" with name="edit" %}<span>{% translate "Edit" %}</span></a>{% endif %}
+  </header>
+
+  {% if salary %}
+  <div class="pay-figures">
+    <div class="pay-figure">
+      <small>{% translate "Gross salary" %}</small>
+      <strong>{{ salary.gross|money }}</strong>
+      <em>{{ salary.currency }} {% translate "before deductions" %}</em>
+    </div>
+    <div class="pay-figure is-minus">
+      <small>{% translate "Total deductions" %}</small>
+      <strong>−{{ salary.total|money }}</strong>
+      <em>{{ salary.total_share|floatformat:1 }}{% translate "% of gross ·" %} {{ salary.lines|length }} {% translate "item" %}{{ salary.lines|length|pluralize }}</em>
+    </div>
+    <div class="pay-figure is-net{% if salary.is_negative %} is-negative{% endif %}">
+      <small>{% translate "Take-home pay" %}</small>
+      <strong>{{ salary.net|money }}</strong>
+      <em>{{ salary.currency }} {% translate "per month" %}</em>
+    </div>
+  </div>
+
+  <div class="pay-bar big" role="img" aria-label="Take-home is {{ salary.net_share|floatformat:0 }}% of gross">
+    {% for line in salary.lines %}{% if line.amount %}<span class="tone-{{ line.tone }}" style="width: {{ line.share|stringformat:'.3f' }}%" title="{{ line.name }}: {{ line.amount|money }}"></span>{% endif %}{% endfor %}
+    {% if salary.net_share %}<span class="is-net" style="width: {{ salary.net_share|stringformat:'.3f' }}%" title="Take-home: {{ salary.net|money }}"></span>{% endif %}
+  </div>
+  <div class="pay-legend">
+    {% for line in salary.lines %}<span class="tone-{{ line.tone }}"><i></i>{{ line.name }}</span>{% endfor %}
+    <span class="is-net"><i></i>{% translate "Take-home" %} {{ salary.net_share|floatformat:0 }}%</span>
+  </div>
+
+  {% if salary.is_negative %}
+  <div class="alert alert-error">{% include "core/partials/icon.html" with name="alert" %}<span>{% translate "Deductions are more than the gross salary. Check the amounts." %}</span></div>
+  {% endif %}
+
+  <table class="pay-table">
+    <thead><tr><th>{% translate "Deduction" %}</th><th class="num">{% translate "% of gross" %}</th><th class="num">{% translate "Amount (" %}{{ salary.currency }})</th></tr></thead>
+    <tbody>
+      <tr class="pay-gross"><td><strong>{% translate "Gross salary" %}</strong></td><td class="num">100%</td><td class="num"><strong>{{ salary.gross|money }}</strong></td></tr>
+      {% for line in salary.statutory %}
+      <tr><td><span class="pay-name tone-{{ line.tone }}"><i></i><span><strong>{{ line.name }}</strong><small>{{ line.basis }}</small></span></span></td>
+        <td class="num muted">{{ line.share|floatformat:1 }}%</td><td class="num minus">−{{ line.amount|money }}</td></tr>
+      {% endfor %}
+      {% if salary.others %}
+      <tr class="pay-group"><td colspan="3">{% translate "Other deductions" %}</td></tr>
+      {% for line in salary.others %}
+      <tr><td><span class="pay-name tone-{{ line.tone }}"><i></i><span><strong>{{ line.name }}</strong><small>{{ line.basis }}</small></span></span></td>
+        <td class="num muted">{{ line.share|floatformat:1 }}%</td><td class="num minus">−{{ line.amount|money }}</td></tr>
+      {% endfor %}
+      {% endif %}
+      {% if not salary.lines %}
+      <tr><td colspan="3" class="muted">{% translate "No deductions apply." %}</td></tr>
+      {% endif %}
+    </tbody>
+    <tfoot>
+      <tr><td>{% translate "Total deductions" %}</td><td class="num">{{ salary.total_share|floatformat:1 }}%</td><td class="num minus">−{{ salary.total|money }}</td></tr>
+      <tr class="pay-net"><td>{% translate "Take-home pay" %}</td><td class="num">{{ salary.net_share|floatformat:1 }}%</td><td class="num">{{ salary.currency }} {{ salary.net|money }}</td></tr>
+    </tfoot>
+  </table>
+  {% if salary.statutory %}<p class="muted small pay-note">{% translate "PAYE is charged on" %} {{ salary.currency }} {{ salary.taxable|money }} {% translate "(gross less NSSF and NHIF) using the Tanzania mainland monthly bands. Statutory rates are set in Company settings." %}</p>{% endif %}
+  {% else %}
+  <div class="soft-empty column">
+    <span class="section-icon tone-slate">{% include "core/partials/icon.html" with name="wallet" %}</span>
+    <p>{% translate "No salary recorded yet." %}</p>
+    {% if can_edit_salary %}<a class="link small" href="{% url 'employee_edit' employee.pk %}#section-4">{% translate "Add salary and deductions" %} {% include "core/partials/icon.html" with name="arrow-right" %}</a>{% endif %}
+  </div>
+  {% endif %}
+</section>

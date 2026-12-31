@@ -1,0 +1,172 @@
+{% extends "core/panel.html" %}
+{% load i18n %}
+{% load ui %}
+
+{% block title %}{% translate "Budget tracking" %}{% endblock %}
+{% block topbar_title %}{% translate "Budget" %}{% endblock %}
+{% block breadcrumb %}<nav class="breadcrumb"><span>{% translate "Budget" %}</span><span>/</span><span>{% translate "Budget tracking" %}</span></nav>{% endblock %}
+{% block heading %}{% translate "Budget tracking" %}{% endblock %}
+{% block subheading %}<p class="page-sub">{% if period %}{{ period.name }} · {{ period.start_date|date:"d M Y" }} {% translate "to" %} {{ period.end_date|date:"d M Y" }}{% translate ". Planned, added, used and what is left, for each department and budget item." %}{% else %}{% translate "Plan what each department may spend, then follow what is used." %}{% endif %}</p>{% endblock %}
+{% block actions %}
+  {% if period %}
+  <a class="btn btn-outline" href="{% qs export='xlsx' %}">{% include "core/partials/icon.html" with name="download" %}<span class="hide-sm">{% translate "Excel" %}</span></a><a class="btn btn-outline" href="{% qs export='xlsx' pdf=1 %}">{% include "core/partials/icon.html" with name="file" %}<span>PDF</span></a>
+  {% if line_form %}<button type="button" class="btn btn-primary" data-open-modal="line-form">{% include "core/partials/icon.html" with name="plus" %}<span>{% translate "Add budget item" %}</span></button>{% endif %}
+  {% endif %}
+{% endblock %}
+
+{% block content %}
+{% include "budgets/_tabs.html" with here="overview" %}
+
+{% if not period %}
+<section class="card">
+  <div class="empty-state">
+    <span class="empty-icon tone-indigo">{% include "core/partials/icon.html" with name="pie" %}</span>
+    <h2>{% translate "No budget yet" %}</h2>
+    {% if can_manage %}
+    <p>{% translate "Start with a budget period" %}{% if suggested %} {% translate "— your settings suggest" %} <strong>{{ suggested.name }}</strong>, {{ suggested.start|date:"d M Y" }} {% translate "to" %} {{ suggested.end|date:"d M Y" }}{% endif %}{% translate ". Then add each department's budget items with their planned amounts. Once a period is open, every payment request must be charged to one of its items." %}</p>
+    <a class="btn btn-primary" href="{% url 'budget_periods' %}?new=1">{% include "core/partials/icon.html" with name="plus" %}<span>{% translate "Plan a budget period" %}</span></a>
+    {% else %}
+    <p>{% translate "The accountant has not planned a budget yet." %}</p>
+    {% endif %}
+  </div>
+</section>
+{% else %}
+
+<div class="period-switch">
+  <form method="get" class="toolbar-inline" data-auto-submit>
+    <label class="mini-field"><span>{% translate "Budget period" %}</span>
+      <select name="period">{% for p in periods %}<option value="{{ p.pk }}"{% if p.pk == period.pk %} selected{% endif %}>{{ p.name }} · {{ p.state_label }}</option>{% endfor %}</select>
+    </label>
+  </form>
+  <span class="tag tone-{{ period.state_tone }}">{{ period.state_label }}</span>
+  {% if period.state == "open" %}<span class="muted small">{% translate "Payment requests are charged to these items." %}</span>{% elif period.state == "upcoming" %}<span class="muted small">{% translate "Requests use it from" %} {{ period.start_date|date:"d M Y" }}.</span>{% else %}<span class="muted small">{% translate "No new requests can be charged to it." %}</span>{% endif %}
+</div>
+
+<div class="stat-grid budget-stats">
+  <div class="stat-card is-static tone-indigo"><span class="stat-icon">{% include "core/partials/icon.html" with name="pie" %}</span><span class="stat-body"><small>{% translate "Planned" %}</small><strong class="is-money">{{ totals.planned|money }}</strong><em>{{ totals.count }} {% translate "budget item" %}{{ totals.count|pluralize }}</em></span></div>
+  <div class="stat-card is-static tone-teal"><span class="stat-icon">{% include "core/partials/icon.html" with name="plus" %}</span><span class="stat-body"><small>{% translate "Added" %}</small><strong class="is-money">{{ totals.added_amount|money }}</strong><em><a class="link" href="{% url 'budget_adjustments' %}?period={{ period.pk }}">{% translate "See every change" %}</a></em></span></div>
+  <div class="stat-card is-static tone-blue"><span class="stat-icon">{% include "core/partials/icon.html" with name="wallet" %}</span><span class="stat-body"><small>{% translate "Budget now" %}</small><strong class="is-money">{{ totals.total|money }}</strong><em>{% translate "planned + added" %}</em></span></div>
+  <div class="stat-card is-static tone-amber"><span class="stat-icon">{% include "core/partials/icon.html" with name="receipt" %}</span><span class="stat-body"><small>{% translate "Used (paid)" %}</small><strong class="is-money">{{ totals.used_amount|money }}</strong><em>{{ totals.used_pct }}{% translate "% of the budget" %}{% if totals.reserved_amount %} · {{ totals.reserved_amount|money }} {% translate "reserved" %}{% endif %}</em></span></div>
+  <div class="stat-card is-static tone-{% if totals.balance < 0 %}rose{% else %}green{% endif %}"><span class="stat-icon">{% include "core/partials/icon.html" with name="layers" %}</span><span class="stat-body"><small>{% translate "Difference (budget − used)" %}</small><strong class="is-money">{{ totals.balance|money }}</strong><em>{{ totals.available|money }} {% translate "left to request" %}</em></span></div>
+  <div class="stat-card is-static tone-{% if totals.finished %}rose{% elif totals.low %}amber{% else %}green{% endif %}"><span class="stat-icon">{% include "core/partials/icon.html" with name="alert" %}</span><span class="stat-body"><small>{% translate "Items finished" %}</small><strong>{{ totals.finished }}</strong><em>{{ totals.low }} {% translate "running low (80%+)" %}</em></span></div>
+</div>
+
+<section class="card table-card">
+  <form method="get" class="toolbar" data-auto-submit>
+    <input type="hidden" name="period" value="{{ period.pk }}">
+    <div class="toolbar-row">
+      <div class="search-box">
+        {% include "core/partials/icon.html" with name="search" %}
+        <input type="search" name="q" value="{{ q }}" placeholder="{% translate "Search budget items…" %}" aria-label="{% translate "Search budget items" %}" autocomplete="off">
+      </div>
+      <label class="mini-field"><span>{% translate "Department" %}</span><select name="department"><option value="">{% translate "All departments" %}</option>{% for d in departments %}<option value="{{ d.pk }}"{% if dept == d.pk|stringformat:"s" %} selected{% endif %}>{{ d.name }}</option>{% endfor %}</select></label>
+      <label class="mini-field"><span>{% translate "Status" %}</span><select name="state"><option value="">{% translate "Any" %}</option><option value="finished"{% if state == "finished" %} selected{% endif %}>{% translate "Finished" %}</option><option value="low"{% if state == "low" %} selected{% endif %}>{% translate "Running low" %}</option><option value="ok"{% if state == "ok" %} selected{% endif %}>{% translate "Available" %}</option></select></label>
+      {% if filtered %}<a class="btn btn-ghost btn-sm" href="?period={{ period.pk }}">{% translate "Clear" %}</a>{% endif %}
+    </div>
+  </form>
+
+  {% if groups %}
+  <div class="table-wrap">
+    <table class="data-table budget-table">
+      <thead><tr>
+        <th>{% translate "Budget item" %}</th><th class="num">{% translate "Planned" %}</th><th class="num">{% translate "Added" %}</th><th class="num">{% translate "Budget" %}</th>
+        <th class="num">{% translate "Used" %}</th><th class="num">{% translate "Reserved" %}</th><th class="num">{% translate "Difference" %}</th><th class="budget-progress-col">{% translate "Used / left" %}</th><th></th>
+      </tr></thead>
+      {% for g in groups %}
+      <tbody>
+        <tr class="budget-dept-row">
+          <th colspan="9"><span class="dept-dot tone-{{ g.department.color }}"></span>{{ g.department.name }} <small class="muted">· {{ g.totals.count }} {% translate "item" %}{{ g.totals.count|pluralize }}</small>
+            {% if line_form %}<a class="link small budget-dept-add" href="?period={{ period.pk }}&add_for={{ g.department.pk }}&new=1">{% include "core/partials/icon.html" with name="plus" %}{% translate "Add item" %}</a>{% endif %}
+          </th>
+        </tr>
+        {% for l in g.lines %}
+        <tr class="budget-row is-{{ l.state }}">
+          <td>
+            <a class="link" href="{{ l.get_absolute_url }}">{{ l.name }}</a>
+            {% if l.category_label != l.name or l.description %}<small class="block muted">{% if l.category_label != l.name %}{{ l.category_label }}{% endif %}{% if l.description %}{% if l.category_label != l.name %} · {% endif %}{{ l.description }}{% endif %}</small>{% endif %}
+          </td>
+          <td class="num">{{ l.planned|money }}</td>
+          <td class="num">{% if l.added_amount %}<span class="{% if l.added_amount > 0 %}text-success{% else %}text-danger{% endif %}">{% if l.added_amount > 0 %}+{% endif %}{{ l.added_amount|money }}</span>{% else %}<span class="muted">—</span>{% endif %}</td>
+          <td class="num"><strong>{{ l.total|money }}</strong></td>
+          <td class="num">{{ l.used_amount|money_dash }}</td>
+          <td class="num">{% if l.reserved_amount %}<span class="text-warning">{{ l.reserved_amount|money }}</span>{% else %}<span class="muted">—</span>{% endif %}</td>
+          <td class="num"><strong class="{% if l.balance < 0 %}text-danger{% endif %}">{{ l.balance|money }}</strong></td>
+          <td class="budget-progress-col">
+            <div class="budget-bar is-sm" title="Used {{ l.used_pct }}% · reserved {{ l.reserved_pct }}%"><span class="is-used" style="width: {{ l.used_pct }}%"></span><span class="is-reserved" style="width: {{ l.reserved_pct }}%"></span></div>
+            <small class="budget-left"><span class="tag tone-{{ l.state_tone }}">{{ l.state_label }}</span> {{ l.available|money }} {% translate "left" %}</small>
+          </td>
+          <td class="num nowrap">
+            {% if can_adjust %}<a class="btn btn-ghost btn-sm" href="{{ l.get_absolute_url }}?adjust=1" title="{% translate "Add or reduce funds" %}">{% include "core/partials/icon.html" with name="plus" %}</a>{% endif %}
+            {% if line_form %}<a class="btn btn-ghost btn-sm" href="?period={{ period.pk }}&edit={{ l.pk }}" title="{% translate "Edit" %}">{% include "core/partials/icon.html" with name="edit" %}</a>{% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+        <tr class="budget-total-row">
+          <td>{% translate "Total" %} {{ g.department.name }}</td>
+          <td class="num">{{ g.totals.planned|money }}</td>
+          <td class="num">{{ g.totals.added_amount|money_dash }}</td>
+          <td class="num">{{ g.totals.total|money }}</td>
+          <td class="num">{{ g.totals.used_amount|money_dash }}</td>
+          <td class="num">{{ g.totals.reserved_amount|money_dash }}</td>
+          <td class="num">{{ g.totals.balance|money }}</td>
+          <td class="budget-progress-col"><div class="budget-bar is-sm"><span class="is-used" style="width: {{ g.totals.used_pct }}%"></span><span class="is-reserved" style="width: {{ g.totals.reserved_pct }}%"></span></div><small class="budget-left">{{ g.totals.used_pct }}{% translate "% used" %}</small></td>
+          <td></td>
+        </tr>
+      </tbody>
+      {% endfor %}
+      <tfoot>
+        <tr class="budget-grand-row">
+          <td>{% if filtered %}{% translate "Total shown" %}{% else %}{% translate "Company total" %}{% endif %}</td>
+          <td class="num">{{ shown.planned|money }}</td>
+          <td class="num">{{ shown.added_amount|money_dash }}</td>
+          <td class="num">{{ shown.total|money }}</td>
+          <td class="num">{{ shown.used_amount|money_dash }}</td>
+          <td class="num">{{ shown.reserved_amount|money_dash }}</td>
+          <td class="num">{{ shown.balance|money }}</td>
+          <td class="budget-progress-col"><small class="budget-left">{{ shown.used_pct }}{% translate "% used ·" %} {{ shown.available|money }} {% translate "left" %}</small></td>
+          <td></td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+  <p class="table-note">{% include "core/partials/icon.html" with name="info" %}<span><b>{% translate "Used" %}</b> {% translate "is what was paid." %} <b>{% translate "Reserved" %}</b> {% translate "is held by requests still under review or awaiting payment; it is given back if they are cancelled. A request can only take what is left after both." %}</span></p>
+  {% else %}
+  <div class="empty-state">
+    <span class="empty-icon tone-indigo">{% include "core/partials/icon.html" with name="pie" %}</span>
+    {% if filtered %}<h2>{% translate "No budget items match" %}</h2><p>{% translate "Try a different search, department or status." %}</p>
+    {% else %}<h2>{% translate "No budget items in" %} {{ period.name }}</h2><p>{% if line_form %}{% translate "Add each department's items and planned amounts." %}{% else %}{% translate "None have been planned yet." %}{% endif %}</p>
+    {% if line_form %}<button type="button" class="btn btn-primary" data-open-modal="line-form">{% include "core/partials/icon.html" with name="plus" %}<span>{% translate "Add budget item" %}</span></button>{% endif %}{% endif %}
+  </div>
+  {% endif %}
+</section>
+
+{% if line_form %}
+<dialog class="modal" id="line-form" data-modal aria-labelledby="line-form-title"{% if open_form or request.GET.new %} data-open-on-load{% endif %}>
+  <form method="post" action="{% url 'budget_line_save' %}?period={{ period.pk }}{% if editing %}&edit={{ editing.pk }}{% endif %}" class="form" data-form novalidate>
+    {% csrf_token %}
+    <div class="modal-head">
+      <span class="modal-icon">{% include "core/partials/icon.html" with name="pie" %}</span>
+      <div><h2 id="line-form-title">{% if editing %}{% translate "Edit" %} {{ editing.name }}{% else %}{% translate "Add a budget item" %}{% endif %}</h2><p>{{ period.name }}</p></div>
+      {% if editing %}<a class="icon-btn ghost" href="?period={{ period.pk }}" aria-label="{% translate "Close" %}">{% include "core/partials/icon.html" with name="x" %}</a>{% else %}<button type="button" class="icon-btn ghost" data-modal-close aria-label="{% translate "Close" %}">{% include "core/partials/icon.html" with name="x" %}</button>{% endif %}
+    </div>
+    <div class="modal-body">
+      {% if line_form.non_field_errors %}<div class="alert alert-error" role="alert">{% include "core/partials/icon.html" with name="alert" %}<span>{{ line_form.non_field_errors|first }}</span></div>{% endif %}
+      <div class="form-grid">
+        {% include "core/partials/field.html" with field=line_form.department icon="layers" wide=True %}
+        {% include "core/partials/field.html" with field=line_form.name %}
+        {% include "core/partials/field.html" with field=line_form.category %}
+        {% include "core/partials/field.html" with field=line_form.planned icon="wallet" %}
+        {% include "core/partials/field.html" with field=line_form.description %}
+      </div>
+      {% if editing %}<p class="hint">{% translate "To give an item more money during the period, use" %} <b>{% translate "Add funds" %}</b> {% translate "on the item instead, so the change is recorded with its reason." %}</p>{% endif %}
+    </div>
+    <div class="modal-foot">
+      {% if editing and not editing.requests.exists and not editing.adjustments.exists %}<button type="button" class="btn btn-ghost text-danger" data-confirm data-url="{% url 'budget_line_delete' editing.pk %}" data-title="Delete {{ editing.name }}?" data-message="{% translate "No request uses it, so nothing else changes." %}">{% include "core/partials/icon.html" with name="trash" %}<span>{% translate "Delete" %}</span></button>{% endif %}
+      {% if editing %}<a class="btn btn-ghost" href="?period={{ period.pk }}">{% translate "Cancel" %}</a>{% else %}<button type="button" class="btn btn-ghost" data-modal-close>{% translate "Cancel" %}</button>{% endif %}
+      <button type="submit" class="btn btn-primary" data-loading-text="{% translate "Saving…" %}">{% include "core/partials/icon.html" with name="check" %}<span>{% translate "Save" %}</span></button>
+    </div>
+  </form>
+</dialog>
+{% endif %}
+{% endif %}
+{% endblock %}

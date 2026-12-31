@@ -1,0 +1,109 @@
+{% extends "core/panel.html" %}
+{% load i18n %}
+{% load ui %}
+
+{% block title %}{% translate "Payroll ·" %} {{ label }}{% endblock %}
+{% block topbar_title %}{% translate "Payroll" %}{% endblock %}
+{% block breadcrumb %}<nav class="breadcrumb"><span>{% translate "Payroll" %}</span><span>/</span><a href="{% url 'payroll_new' %}?year={{ year }}">{% translate "Run payroll" %}</a><span>/</span><span>{{ label }}</span></nav>{% endblock %}
+{% block heading %}{% translate "Payroll for" %} {{ label }}{% endblock %}
+{% block actions %}
+  <a class="btn btn-outline" href="{% url 'payroll_new' %}?year={{ year }}">{% include "core/partials/icon.html" with name="calendar" %}<span>{% translate "Change month" %}</span></a>
+{% endblock %}
+
+{% block content %}
+<ol class="stepper" aria-label="{% translate "Steps" %}">
+  <li class="is-done"><span>{% include "core/partials/icon.html" with name="tick" %}</span>{{ label }}</li>
+  <li class="is-current"><span>2</span>{% translate "Review &amp; submit" %}</li>
+</ol>
+
+{% if not rows %}
+<section class="card empty-state big">
+  <span class="empty-icon">{% include "core/partials/icon.html" with name="wallet" %}</span>
+  <h2>{% translate "No one to pay" %}</h2>
+  <p>{% translate "A payroll lists active employees who have a gross salary. Add salaries on the employees' profiles first." %}</p>
+  {% if perms.employees.view_employee %}<a class="btn btn-primary" href="{% url 'employee_list' %}">{% include "core/partials/icon.html" with name="users" %}<span>{% translate "Go to employees" %}</span></a>{% endif %}
+</section>
+{% else %}
+
+<div data-payroll-review>
+  {% include "payroll/_cards.html" %}
+
+  {% if blocked %}
+  <div class="alert alert-error">{% include "core/partials/icon.html" with name="alert" %}<span>{{ blocked }} {% translate "employee" %}{{ blocked|pluralize }} {% translate "cannot be paid: deductions are more than the gross salary. They are marked below and left out; fix the salary on the profile to include them." %}</span></div>
+  {% endif %}
+  {% if missing_salary %}
+  <div class="alert alert-info">{% include "core/partials/icon.html" with name="info" %}<span>{{ missing_salary }} {% translate "active employee" %}{{ missing_salary|pluralize }} {{ missing_salary|pluralize:"has,have" }} {% translate "no salary recorded and" %} {{ missing_salary|pluralize:"is,are" }} {% translate "not listed." %}{% if perms.employees.view_employee %} <a class="link" href="{% url 'employee_list' %}">{% translate "Review employees" %}</a>{% endif %}</span></div>
+  {% endif %}
+
+  <form method="post" action="{% url 'payroll_new' %}" id="payroll-form" data-form>
+    {% csrf_token %}
+    <input type="hidden" name="year" value="{{ year }}">
+    <input type="hidden" name="month" value="{{ month }}">
+
+    <section class="card table-card">
+      <div class="toolbar">
+        <div class="toolbar-row">
+          <div class="search-box">
+            {% include "core/partials/icon.html" with name="search" %}
+            <input type="search" placeholder="{% translate "Find an employee…" %}" aria-label="{% translate "Find an employee" %}" data-pay-search autocomplete="off">
+          </div>
+          <span class="muted small included-count"><strong data-sum="count">{{ totals.count }}</strong> {% translate "of" %} {{ rows|length }} {% translate "included" %}</span>
+          <button type="button" class="btn btn-sm btn-ghost" data-pay-restore hidden>{% include "core/partials/icon.html" with name="plus" %}<span>{% translate "Include everyone" %}</span></button>
+        </div>
+      </div>
+      {% include "payroll/_entries_table.html" with review=True sums=totals %}
+    </section>
+
+    <div class="review-grid">
+      <section class="card">
+        <header class="section-head">
+          <span class="section-icon tone-violet">{% include "core/partials/icon.html" with name="receipt" %}</span>
+          <div><h2>{% translate "Expenses when paid" %}</h2></div>
+        </header>
+        <ul class="expense-lines">
+          {% for e in expenses %}
+          <li data-expense="{{ e.key }}"{% if not e.amount %} hidden{% endif %}>
+            <span class="pay-name tone-{{ e.tone }}"><i></i><span><strong>{{ e.title }}</strong><small>{{ e.source_label }} {% translate "· paid to" %} {{ e.payee }}</small></span></span>
+            <strong data-expense-amount>{{ e.amount|money }}</strong>
+          </li>
+          {% endfor %}
+        </ul>
+        <div class="expense-total"><span>{% translate "Total cost to company" %}</span><strong>{{ company.currency }} <span data-sum="cost">{{ totals.cost|money }}</span></strong></div>
+      </section>
+
+      <section class="card submit-card">
+        <header class="section-head">
+          <span class="section-icon tone-green">{% include "core/partials/icon.html" with name="check" %}</span>
+          <div><h2>{% translate "Ready to submit" %}</h2><p>{{ label }}</p></div>
+        </header>
+        <dl class="submit-figures">
+          <div><dt>{% translate "Employees paid" %}</dt><dd data-sum="count">{{ totals.count }}</dd></div>
+          <div><dt>{% translate "Gross salaries" %}</dt><dd data-sum="gross">{{ totals.gross|money }}</dd></div>
+          <div><dt>{% translate "Employee deductions" %}</dt><dd class="minus">−<span data-sum="total_deductions">{{ totals.total_deductions|money }}</span></dd></div>
+          <div class="is-net"><dt>{% translate "Net pay to employees" %}</dt><dd data-sum="net">{{ totals.net|money }}</dd></div>
+          <div><dt>{% translate "Employer contributions" %}</dt><dd>+<span data-sum="employer_total">{{ totals.employer_total|money }}</span></dd></div>
+        </dl>
+        <ul class="check-list">
+          <li class="is-ok">{% include "core/partials/icon.html" with name="tick" %}{% translate "It goes to" %} <strong>{% translate "Approvals" %}</strong> {% translate "for a final decision by a director or manager." %}</li>
+          <li class="is-ok">{% include "core/partials/icon.html" with name="tick" %}{% translate "Payslips are released after approval; each cost is recorded as an expense when its payment is released by a director." %}</li>
+          <li class="is-ok">{% include "core/partials/icon.html" with name="tick" %}{% translate "Rates come from Company settings and are saved with the payroll." %}</li>
+        </ul>
+        <button type="button" class="btn btn-primary btn-lg btn-block" data-open-modal="payroll-confirm" data-pay-submit>{% include "core/partials/icon.html" with name="check" %}<span>{% translate "Submit for approval" %}</span></button>
+      </section>
+    </div>
+  </form>
+
+  <dialog class="modal modal-sm" id="payroll-confirm" data-modal aria-labelledby="payroll-confirm-title">
+    <div class="modal-body confirm-body">
+      <span class="confirm-icon tone-green">{% include "core/partials/icon.html" with name="wallet" %}</span>
+      <h2 id="payroll-confirm-title">{% translate "Submit the" %} {{ label }} {% translate "payroll for approval?" %}</h2>
+      <p><strong data-sum="count">{{ totals.count }}</strong> {% translate "employees, net total" %} {{ company.currency }} <strong data-sum="net">{{ totals.net|money }}</strong>{% translate ". It goes to Approvals; once approved the payslips are released, and each cost is recorded as an expense when its payment is released with the director's SMS code. If it is cancelled," %} {{ label }} {% translate "can be run again." %}</p>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn btn-ghost" data-modal-close>{% translate "Cancel" %}</button>
+      <button type="submit" form="payroll-form" class="btn btn-success" data-loading-text="{% translate "Submitting…" %}" data-pay-submit>{% include "core/partials/icon.html" with name="check" %}<span>{% translate "Submit for approval" %}</span></button>
+    </div>
+  </dialog>
+</div>
+{% endif %}
+{% endblock %}

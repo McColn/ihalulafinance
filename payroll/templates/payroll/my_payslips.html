@@ -1,0 +1,148 @@
+{% extends "core/panel.html" %}
+{% load i18n %}
+{% load ui %}
+
+{% block title %}{% translate "My payslips" %}{% endblock %}
+{% block topbar_title %}{% translate "My space" %}{% endblock %}
+{% block breadcrumb %}<nav class="breadcrumb"><span>{% translate "My space" %}</span><span>/</span><span>{% translate "My payslips" %}</span></nav>{% endblock %}
+{% block heading %}{% translate "My payslips" %}{% endblock %}
+{% block actions %}
+  {% if slips %}
+  <nav class="view-toggle" aria-label="{% translate "Show" %}">
+    <a href="{% url 'my_payslips' %}" class="{% if not show_all %}is-active{% endif %}"{% if not show_all %} aria-current="page"{% endif %}>{% include "core/partials/icon.html" with name="file" %}<span>{% if slip and not is_latest %}{% translate "Payslip" %}{% else %}{% translate "Latest" %}{% endif %}</span></a>
+    <a href="?show=all" class="{% if show_all %}is-active{% endif %}"{% if show_all %} aria-current="page"{% endif %}>{% include "core/partials/icon.html" with name="layers" %}<span>{% translate "All payslips" %}</span><em class="count">{{ slips|length }}</em></a>
+  </nav>
+  {% endif %}
+{% endblock %}
+
+{% block content %}
+{% if not slips %}
+<section class="card empty-state big">
+  <span class="empty-icon">{% include "core/partials/icon.html" with name="file" %}</span>
+  <h2>{% translate "No payslips yet" %}</h2>
+  <p>{% translate "Your payslip appears here as soon as a payroll that includes you is recorded. You can then view and download it as a PDF." %}</p>
+  <a class="btn btn-outline" href="{% url 'profile' %}">{% include "core/partials/icon.html" with name="user" %}<span>{% translate "My profile" %}</span></a>
+</section>
+
+{% elif show_all %}
+<div class="stat-grid stat-grid-4">
+  <div class="stat-card is-static tone-indigo"><span class="stat-icon">{% include "core/partials/icon.html" with name="file" %}</span>
+    <span class="stat-body"><small>{% translate "Payslips in" %} {{ year }}</small><strong>{{ ytd.count }}</strong><em>{{ slips|length }} {% translate "in total" %}</em></span></div>
+  <div class="stat-card is-static tone-blue"><span class="stat-icon">{% include "core/partials/icon.html" with name="wallet" %}</span>
+    <span class="stat-body"><small>{% translate "Gross in" %} {{ year }}</small><strong class="is-money">{{ ytd.gross|money|default:"0" }}</strong><em>{{ company.currency }} {% translate "before deductions" %}</em></span></div>
+  <div class="stat-card is-static tone-rose"><span class="stat-icon">{% include "core/partials/icon.html" with name="minus" %}</span>
+    <span class="stat-body"><small>{% translate "Deductions in" %} {{ year }}</small><strong class="is-money">{{ ytd.deductions|money|default:"0" }}</strong><em>{% translate "of which PAYE" %} {{ ytd.paye|money|default:"0" }}</em></span></div>
+  <div class="stat-card is-static tone-green"><span class="stat-icon">{% include "core/partials/icon.html" with name="check" %}</span>
+    <span class="stat-body"><small>{% translate "Take-home in" %} {{ year }}</small><strong class="is-money">{{ ytd.net|money|default:"0" }}</strong><em>{% translate "paid to you so far this year" %}</em></span></div>
+</div>
+
+{% for y in years %}
+<section class="card table-card year-block">
+  <header class="year-block-head"><h2>{{ y.year }}</h2><span class="muted small">{{ y.slips|length }} {% translate "payslip" %}{{ y.slips|length|pluralize }} {% translate "· take-home" %} {{ company.currency }} {{ y.net|money }}</span></header>
+  <div class="table-wrap">
+    <table class="data-table pay-grid">
+      <thead><tr><th>{% translate "Month" %}</th><th class="num">{% translate "Gross" %}</th><th class="num">{% translate "Deductions" %}</th><th class="num">{% translate "Take-home" %}</th><th class="col-actions"><span class="sr-only">{% translate "Actions" %}</span></th></tr></thead>
+      <tbody>
+        {% for e in y.slips %}
+        <tr>
+          <td data-label="Employee">
+            <a class="person" href="?slip={{ e.pk }}">
+              <span class="period-badge"><small>{{ e.payroll.period|date:"M" }}</small><strong>{{ e.payroll.period|date:"y" }}</strong></span>
+              <span class="person-text"><strong>{{ e.payroll.label }}</strong><small>{% translate "Paid" %} {{ e.payroll.pay_date|date:"d M Y" }}{% if forloop.parentloop.first and forloop.first %} {% translate "· latest" %}{% endif %}</small></span>
+            </a>
+          </td>
+          <td class="num" data-label="Gross">{{ e.gross|money }}</td>
+          <td class="num minus" data-label="Deductions">−{{ e.total_deductions|money }}</td>
+          <td class="num net" data-label="Take-home"><strong>{{ e.net|money }}</strong></td>
+          <td class="col-actions">
+            <div class="row-actions">
+              <a class="icon-btn" href="?slip={{ e.pk }}" title="{% translate "See details" %}" aria-label="See the {{ e.payroll.label }} payslip">{% include "core/partials/icon.html" with name="eye" %}</a>
+              <a class="icon-btn" href="{% url 'payslip_pdf' e.pk %}" title="{% translate "Download PDF" %}" aria-label="Download the {{ e.payroll.label }} payslip">{% include "core/partials/icon.html" with name="download" %}</a>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endfor %}
+
+{% else %}
+<section class="card slip-card">
+  <header class="slip-head">
+    <span class="period-badge big"><small>{{ slip.payroll.period|date:"M" }}</small><strong>{{ slip.payroll.period|date:"y" }}</strong></span>
+    <div class="slip-title">
+      <p class="slip-kicker">{% if is_latest %}<span class="status is-on">{% translate "Latest payslip" %}</span>{% else %}<span class="status">{% translate "Earlier payslip" %}</span>{% endif %}</p>
+      <h2>{{ slip.payroll.label }}</h2>
+      <p class="muted">{% translate "Paid" %} {{ slip.payroll.pay_date|date:"d M Y" }} · {{ slip.employee_no }}{% if slip.job_title %} · {{ slip.job_title }}{% endif %}{% if slip.department %} · {{ slip.department }}{% endif %}</p>
+    </div>
+    <div class="slip-actions">
+      <a class="btn btn-outline" href="{% url 'payslip_pdf' slip.pk %}?view=1" target="_blank" rel="noopener">{% include "core/partials/icon.html" with name="eye" %}<span>{% translate "View PDF" %}</span></a>
+      <a class="btn btn-primary" href="{% url 'payslip_pdf' slip.pk %}">{% include "core/partials/icon.html" with name="download" %}<span>{% translate "Download" %}</span></a>
+    </div>
+  </header>
+
+  <div class="pay-figures">
+    <div class="pay-figure"><small>{% translate "Gross salary" %}</small><strong>{{ slip.gross|money }}</strong><em>{{ slip.payroll.currency }} {% translate "before deductions" %}</em></div>
+    <div class="pay-figure is-minus"><small>{% translate "Total deductions" %}</small><strong>−{{ slip.total_deductions|money }}</strong><em>{{ total_share|floatformat:1 }}{% translate "% of gross ·" %} {{ lines|length }} {% translate "item" %}{{ lines|length|pluralize }}</em></div>
+    <div class="pay-figure is-net"><small>{% translate "Take-home pay" %}</small><strong>{{ slip.net|money }}</strong><em>{{ slip.payroll.currency }} {% translate "paid to you" %}</em></div>
+  </div>
+
+  <div class="pay-bar big" role="img" aria-label="Take-home is {{ net_share|floatformat:0 }}% of gross">
+    {% for line in lines %}<span class="tone-{{ line.tone }}" style="width: {{ line.share|stringformat:'.3f' }}%" title="{{ line.name }}: {{ line.amount|money }}"></span>{% endfor %}
+    {% if net_share %}<span class="is-net" style="width: {{ net_share|stringformat:'.3f' }}%" title="Take-home: {{ slip.net|money }}"></span>{% endif %}
+  </div>
+  <div class="pay-legend">
+    {% for line in lines %}<span class="tone-{{ line.tone }}"><i></i>{{ line.name }}</span>{% endfor %}
+    <span class="is-net"><i></i>{% translate "Take-home" %} {{ net_share|floatformat:0 }}%</span>
+  </div>
+
+  <div class="slip-columns">
+    <table class="pay-table">
+      <thead><tr><th>{% translate "Deduction" %}</th><th class="num">{% translate "% of gross" %}</th><th class="num">{% translate "Amount (" %}{{ slip.payroll.currency }})</th></tr></thead>
+      <tbody>
+        <tr class="pay-gross"><td><strong>{% translate "Gross salary" %}</strong></td><td class="num">100%</td><td class="num"><strong>{{ slip.gross|money }}</strong></td></tr>
+        {% for line in statutory %}
+        <tr><td><span class="pay-name tone-{{ line.tone }}"><i></i><span><strong>{{ line.name }}</strong><small>{{ line.basis }}</small></span></span></td>
+          <td class="num muted">{{ line.share|floatformat:1 }}%</td><td class="num minus">−{{ line.amount|money }}</td></tr>
+        {% endfor %}
+        {% if others %}
+        <tr class="pay-group"><td colspan="3">{% translate "Other deductions" %}</td></tr>
+        {% for line in others %}
+        <tr><td><span class="pay-name tone-{{ line.tone }}"><i></i><span><strong>{{ line.name }}</strong><small>{{ line.basis }}</small></span></span></td>
+          <td class="num muted">{{ line.share|floatformat:1 }}%</td><td class="num minus">−{{ line.amount|money }}</td></tr>
+        {% endfor %}
+        {% endif %}
+        {% if not lines %}<tr><td colspan="3" class="muted">{% translate "No deductions." %}</td></tr>{% endif %}
+      </tbody>
+      <tfoot>
+        <tr><td>{% translate "Total deductions" %}</td><td class="num">{{ total_share|floatformat:1 }}%</td><td class="num minus">−{{ slip.total_deductions|money }}</td></tr>
+        <tr class="pay-net"><td>{% translate "Take-home pay" %}</td><td class="num">{{ net_share|floatformat:1 }}%</td><td class="num">{{ slip.payroll.currency }} {{ slip.net|money }}</td></tr>
+      </tfoot>
+    </table>
+
+    <aside class="slip-side">
+      {% if contributions %}
+      <div class="slip-box">
+        <p class="slip-box-title">{% include "core/partials/icon.html" with name="building" %}{% translate "Paid by the company for you" %}</p>
+        <ul class="pay-lines">
+          {% for name, basis, amount in contributions %}<li><span>{{ name }}<small class="muted">· {{ basis }}</small></span><strong>{{ amount|money }}</strong></li>{% endfor %}
+        </ul>
+        <div class="pay-total"><span>{% translate "Not deducted from your pay" %}</span><span>{{ contributions_total|money }}</span></div>
+      </div>
+      {% endif %}
+      {% if slip.paye or slip.nssf or slip.nhif %}
+      <p class="muted small">{% translate "PAYE is charged on" %} {{ slip.payroll.currency }} {{ slip.taxable|money }} {% translate "(gross less NSSF and NHIF) using the Tanzania mainland monthly bands." %}</p>
+      {% endif %}
+    </aside>
+  </div>
+
+  <footer class="slip-nav">
+    {% if older %}<a class="btn btn-ghost btn-sm" href="?slip={{ older.pk }}">{% include "core/partials/icon.html" with name="chevron-left" %}<span>{{ older.payroll.label }}</span></a>{% else %}<span></span>{% endif %}
+    <a class="link small" href="?show=all">{% translate "See all" %} {{ slips|length }} {% translate "payslip" %}{{ slips|length|pluralize }}</a>
+    {% if newer %}<a class="btn btn-ghost btn-sm" href="?slip={{ newer.pk }}"><span>{{ newer.payroll.label }}</span>{% include "core/partials/icon.html" with name="chevron-right" %}</a>{% else %}<span></span>{% endif %}
+  </footer>
+</section>
+{% endif %}
+{% endblock %}

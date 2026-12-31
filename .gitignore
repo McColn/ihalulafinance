@@ -1,0 +1,45 @@
+# ---- Secrets: never commit these ----
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# ---- Database and backups (salaries, bank details) ----
+*.sqlite3
+*.sqlite3-*
+*.sql
+*.bak
+*.backup
+*.zip
+
+# ---- Files people upload ----
+# Only in the main folder, so app folders with the same names are not affected
+/media/
+/private_media/
+
+# ---- Logs and server files ----
+/logs/
+*.log
+/tmp/
+
+# ---- Made again by a command ----
+# python -m venv venv / pip install -r requirements.txt
+/venv/
+/.venv/
+# python manage.py collectstatic
+/staticfiles/
+__pycache__/
+*.py[cod]
+.coverage
+htmlcov/
+
+# ---- Editors and computers ----
+.vscode/
+.idea/
+*.swp
+*~
+.DS_Store
+Thumbs.db
+
+# locale/**/django.mo is kept on purpose: the Swahili texts need it on the server

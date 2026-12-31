@@ -1,0 +1,67 @@
+{% extends "core/panel.html" %}
+{% load i18n %}
+{% load ui %}
+
+{% block title %}{% translate "All leaves" %}{% endblock %}
+{% block topbar_title %}{% translate "Leaves" %}{% endblock %}
+{% block breadcrumb %}<nav class="breadcrumb"><span>{% translate "Leaves" %}</span><span>/</span><span>{% translate "All leaves" %}</span></nav>{% endblock %}
+{% block heading %}{% translate "All leaves" %}{% endblock %}
+{% block subheading %}<p class="page-sub">{% translate "Every leave request in" %} {{ f.year }}{% translate ": who is away, who is about to go, and what is waiting." %}</p>{% endblock %}
+{% block actions %}
+  <a class="btn btn-outline" href="{% qs export='xlsx' page=None %}" title="{% translate "Download the filtered list as Excel" %}">{% include "core/partials/icon.html" with name="download" %}<span class="hide-sm">{% translate "Excel" %}</span></a><a class="btn btn-outline" href="{% qs export='xlsx' pdf=1 page=None %}">{% include "core/partials/icon.html" with name="file" %}<span>PDF</span></a>
+  {% if can_manage %}<a class="btn btn-primary" href="{% url 'leave_record' %}">{% include "core/partials/icon.html" with name="plus" %}<span>{% translate "Record a leave" %}</span></a>{% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="stat-grid stat-grid-4">
+  {% for s in stats %}
+    <div class="stat-card is-static tone-{{ s.tone }}">
+      <span class="stat-icon">{% include "core/partials/icon.html" with name=s.icon %}</span>
+      <span class="stat-body"><small>{{ s.label }}</small><strong>{{ s.value }}</strong><em>{{ s.note }}</em></span>
+    </div>
+  {% endfor %}
+</div>
+
+{% if away or soon %}
+<div class="leave-now">
+  <section class="card">
+    <h2 class="card-title">{% include "core/partials/icon.html" with name="calendar" %}{% translate "Away today" %}</h2>
+    {% if away %}
+    <ul class="leave-people">{% for r in away %}<li><a href="{% url 'leave_detail' r.pk %}">{% include "core/partials/avatar.html" with person=r.employee size="xs" %}<span><b>{{ r.employee.full_name }}</b><small>{{ r.leave_type.name }} {% translate "· back" %} {{ r.return_date|date:"D d M" }}</small></span></a></li>{% endfor %}</ul>
+    {% else %}<p class="soft-empty">{% include "core/partials/icon.html" with name="check" %}{% translate "Everyone is at work." %}</p>{% endif %}
+  </section>
+  <section class="card">
+    <h2 class="card-title">{% include "core/partials/icon.html" with name="clock" %}{% translate "Starting in the next 14 days" %}</h2>
+    {% if soon %}
+    <ul class="leave-people">{% for r in soon %}<li><a href="{% url 'leave_detail' r.pk %}">{% include "core/partials/avatar.html" with person=r.employee size="xs" %}<span><b>{{ r.employee.full_name }}</b><small>{{ r.leave_type.name }} · {{ r.start_date|date:"D d M" }}, {{ r.days|floatformat:"-1" }} {% translate "day" %}{{ r.days|pluralize }}</small></span></a></li>{% endfor %}</ul>
+    {% else %}<p class="soft-empty">{% include "core/partials/icon.html" with name="info" %}{% translate "No approved leave coming up." %}</p>{% endif %}
+  </section>
+</div>
+{% endif %}
+
+<section class="card table-card">
+  <form method="get" class="toolbar" data-auto-submit>
+    <div class="toolbar-row expense-filters">
+      <label class="mini-field asset-search"><span>{% translate "Search" %}</span><input type="search" name="q" value="{{ f.q }}" placeholder="{% translate "Name, employee ID, reason…" %}"></label>
+      <label class="mini-field"><span>{% translate "Year" %}</span><select name="year">{% for y in years %}<option value="{{ y }}"{% if y == f.year %} selected{% endif %}>{{ y }}</option>{% endfor %}</select></label>
+      <label class="mini-field"><span>{% translate "Month" %}</span><select name="month"><option value="">{% translate "All months" %}</option>{% for n, name in months %}<option value="{{ n }}"{% if f.month == n|stringformat:"d" %} selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
+      <label class="mini-field"><span>{% translate "Leave type" %}</span><select name="type"><option value="">{% translate "All types" %}</option>{% for t in types %}<option value="{{ t.pk }}"{% if f.type == t.pk|stringformat:"d" %} selected{% endif %}>{{ t.name }}</option>{% endfor %}</select></label>
+      <label class="mini-field"><span>{% translate "Status" %}</span><select name="status"><option value="">{% translate "Any status" %}</option>{% for v, l in statuses %}<option value="{{ v }}"{% if f.status == v %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
+      <label class="mini-field"><span>{% translate "Department" %}</span><select name="department"><option value="">{% translate "All" %}</option>{% for d in departments %}<option value="{{ d.pk }}"{% if f.department == d.pk|stringformat:"d" %} selected{% endif %}>{{ d.name }}</option>{% endfor %}</select></label>
+      <label class="mini-field"><span>{% translate "Certificate" %}</span><select name="cert"><option value="">—</option><option value="missing"{% if f.cert == "missing" %} selected{% endif %}>{% translate "Not uploaded" %}</option><option value="uploaded"{% if f.cert == "uploaded" %} selected{% endif %}>{% translate "To verify" %}</option><option value="verified"{% if f.cert == "verified" %} selected{% endif %}>{% translate "Verified" %}</option></select></label>
+      {% if filtered %}<a class="btn btn-sm btn-ghost" href="{% url 'leave_list' %}?year={{ f.year }}">{% include "core/partials/icon.html" with name="x" %}<span>{% translate "Clear" %}</span></a>{% endif %}
+      <noscript><button type="submit" class="btn btn-sm btn-outline">{% translate "Apply" %}</button></noscript>
+    </div>
+  </form>
+
+  {% if page.object_list %}
+    {% include "leaves/_request_rows.html" with requests=page.object_list show_employee=True %}
+    {% include "leaves/_pager.html" with noun="request" %}
+  {% else %}
+  <div class="empty-state">
+    <span class="empty-icon">{% include "core/partials/icon.html" with name="calendar" %}</span>
+    {% if filtered %}<h2>{% translate "No leave matches" %}</h2><p>{% translate "Try a different search, or remove some filters." %}</p>{% else %}<h2>{% translate "No leave in" %} {{ f.year }}</h2><p>{% translate "Requests appear here as soon as employees apply." %}</p>{% endif %}
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,3 @@
+{% load ui %}{% pay_suggestions as opts %}
+<datalist id="bank-options">{% for b in opts.banks %}<option value="{{ b }}">{% endfor %}</datalist>
+<datalist id="network-options">{% for n in opts.networks %}<option value="{{ n }}">{% endfor %}</datalist>

@@ -1,0 +1,69 @@
+{% extends "core/panel.html" %}
+{% load i18n %}
+{% load ui %}
+
+{% block title %}{% translate "Accounts &amp; ledger" %}{% endblock %}
+{% block topbar_title %}{% translate "Reports &amp; books" %}{% endblock %}
+{% block breadcrumb %}<nav class="breadcrumb"><span>{% translate "Books" %}</span><span>/</span><span>{% translate "Accounts &amp; ledger" %}</span></nav>{% endblock %}
+{% block heading %}{% translate "Chart of accounts" %}{% endblock %}
+{% block subheading %}<p class="page-sub">{% translate "Every account and its balance as at" %} {{ as_of|date:"d F Y" }}{% translate ". Open one to see each posting in its ledger." %}</p>{% endblock %}
+{% block actions %}
+  {% include "core/partials/export_buttons.html" %}
+  {% if form %}<button type="button" class="btn btn-primary" data-open-modal="account-form">{% include "core/partials/icon.html" with name="plus" %}<span>{% translate "Add account" %}</span></button>{% endif %}
+{% endblock %}
+
+{% block content %}
+{% include "accounting/_tabs.html" with here="accounts" %}
+
+{% for g in groups %}
+<section class="card table-card">
+  <header class="section-head">
+    <span class="section-icon tone-{{ g.tone }}">{% include "core/partials/icon.html" with name="library" %}</span>
+    <div><h2>{{ g.label }} {% translate "accounts" %}</h2><p>{{ g.rows|length }} {% translate "account" %}{{ g.rows|length|pluralize }}{% if g.type == "income" or g.type == "expense" %} {% translate "· balances for" %} {{ as_of.year }}{% endif %}</p></div>
+  </header>
+  <div class="table-wrap">
+    <table class="data-table compact">
+      <thead><tr><th class="code">{% translate "Code" %}</th><th>{% translate "Account" %}</th><th>{% translate "Section" %}</th><th class="num">{% translate "Balance" %}</th>{% if form %}<th></th>{% endif %}</tr></thead>
+      <tbody>
+        {% for r in g.rows %}
+        <tr{% if not r.account.is_active %} class="is-inactive"{% endif %}>
+          <td class="code"><code>{{ r.account.code }}</code></td>
+          <td><a class="link" href="{% url 'account_ledger' r.account.pk %}">{{ r.account.name }}</a>{% if r.account.is_system %} <span class="tag tone-slate" title="{% translate "The system posts to this account by itself" %}">{% translate "auto" %}</span>{% endif %}{% if not r.account.is_active %} <span class="tag tone-slate">{% translate "off" %}</span>{% endif %}{% if r.account.description %}<small class="block muted">{{ r.account.description }}</small>{% endif %}</td>
+          <td class="muted">{{ r.account.get_section_display }}</td>
+          <td class="num"><strong>{{ r.balance|acct }}</strong></td>
+          {% if form %}<td class="num nowrap">
+            <a class="btn btn-ghost btn-sm" href="?edit={{ r.account.pk }}" title="{% translate "Edit" %}">{% include "core/partials/icon.html" with name="edit" %}</a>
+            {% if not r.account.is_system and not r.account.n %}<button type="button" class="btn btn-ghost btn-sm text-danger" title="{% translate "Delete" %}" data-confirm data-url="{% url 'account_delete' r.account.pk %}" data-title="Delete {{ r.account.name }}?" data-message="{% translate "It has no postings, so nothing changes in the reports." %}">{% include "core/partials/icon.html" with name="trash" %}</button>{% endif %}
+          </td>{% endif %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endfor %}
+
+{% if form %}
+<dialog class="modal" id="account-form" data-modal aria-labelledby="account-form-title"{% if open_form %} data-open-on-load{% endif %}>
+  <form method="post" action="{% url 'account_list' %}{% if editing %}?edit={{ editing.pk }}{% endif %}" class="form" data-form novalidate>
+    {% csrf_token %}
+    <div class="modal-body">
+      <h2 id="account-form-title">{% if editing %}{% translate "Edit" %} {{ editing.code }} · {{ editing.name }}{% else %}{% translate "Add an account" %}{% endif %}</h2>
+      <p class="muted small">{% translate "Use it in journal entries. Codes: 1… assets, 2… liabilities, 3… equity, 4… income, 5… expenses." %}</p>
+      <div class="form-grid">
+        {% include "core/partials/field.html" with field=form.code %}
+        {% include "core/partials/field.html" with field=form.name %}
+        {% include "core/partials/field.html" with field=form.type %}
+        {% include "core/partials/field.html" with field=form.section %}
+        {% include "core/partials/field.html" with field=form.description wide=True %}
+        {% include "core/partials/field.html" with field=form.is_active wide=True %}
+      </div>
+    </div>
+    <div class="modal-foot">
+      {% if editing %}<a class="btn btn-ghost" href="{% url 'account_list' %}">{% translate "Cancel" %}</a>{% else %}<button type="button" class="btn btn-ghost" data-modal-close>{% translate "Cancel" %}</button>{% endif %}
+      <button type="submit" class="btn btn-primary" data-loading-text="{% translate "Saving…" %}">{% include "core/partials/icon.html" with name="check" %}<span>{% translate "Save" %}</span></button>
+    </div>
+  </form>
+</dialog>
+{% endif %}
+{% endblock %}

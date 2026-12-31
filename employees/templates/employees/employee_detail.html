@@ -1,0 +1,360 @@
+{% extends "core/panel.html" %}
+{% load i18n %}
+{% load ui %}
+
+{% block title %}{{ employee.full_name }}{% endblock %}
+{% block topbar_title %}{% if is_self %}{% translate "My profile" %}{% else %}{% translate "Employees" %}{% endif %}{% endblock %}
+{% block header %}{% endblock %}
+
+{% block content %}
+{% if perms.employees.view_employee %}
+<nav class="breadcrumb"><a href="{% url 'employee_list' %}">{% translate "All employees" %}</a><span>/</span><span>{{ employee.full_name }}</span></nav>
+{% endif %}
+
+{# ------------------------------------------------------------------ Hero #}
+<section class="card profile-hero">
+  <div class="profile-cover tone-{{ employee.department.color|default:'indigo' }}">
+    <span class="cover-chip">{% include "core/partials/icon.html" with name="id-card" %}{{ employee.employee_no }}</span>
+  </div>
+  <div class="profile-main">
+    <div class="profile-avatar{% if employee.is_active %} is-on{% endif %}">
+      {% include "core/partials/avatar.html" with person=employee size="xl" %}
+      <span class="presence" title="{{ employee.status_label }}"></span>
+    </div>
+    <div class="profile-id">
+      <h1>{{ employee.full_name }}{% if is_self %} <em class="you">{% translate "You" %}</em>{% endif %}</h1>
+      <p class="profile-role">
+        <strong>{{ employee.job_title|default:"No job title" }}</strong>
+        {% if employee.department %}<span class="dot-sep"></span><span class="dept-pill tone-{{ employee.department.color }}"><i></i>{{ employee.department.name }}</span>{% endif %}
+      </p>
+      <div class="profile-tags">
+        <span class="status {% if employee.is_active %}is-on{% else %}is-off{% endif %}">{{ employee.status_label }}</span>
+        <span class="tag">{% include "core/partials/icon.html" with name="briefcase" %}{{ employee.get_employment_type_display }}</span>
+        {% if employee.is_superuser %}<span class="tag tone-violet">{% include "core/partials/icon.html" with name="shield" %}{% translate "Administrator" %}</span>{% endif %}
+      </div>
+    </div>
+    <div class="profile-actions">
+      {% if can_edit %}<a class="btn btn-primary" href="{% url 'employee_edit' employee.pk %}">{% include "core/partials/icon.html" with name="edit" %}<span>{% translate "Edit profile" %}</span></a>{% endif %}
+      {% if is_self %}<a class="btn btn-outline" href="{% url 'password_change' %}">{% include "core/partials/icon.html" with name="key" %}<span>{% translate "Change password" %}</span></a>{% endif %}
+      {% if can_toggle or can_manage_access or can_delete or can_login_as %}
+      <div class="dropdown" data-dropdown>
+        <button type="button" class="btn btn-outline" data-dropdown-toggle aria-haspopup="menu" aria-expanded="false">{% translate "More" %}{% include "core/partials/icon.html" with name="chevron-down" %}</button>
+        <div class="dropdown-menu align-right" role="menu" hidden>
+          {% if can_toggle %}
+          <form method="post" action="{% url 'employee_toggle_status' employee.pk %}">
+            {% csrf_token %}
+            <button type="submit" class="dropdown-item" role="menuitem">
+              {% if employee.is_active %}{% include "core/partials/icon.html" with name="pause" %}{% translate "Deactivate" %}{% else %}{% include "core/partials/icon.html" with name="check" %}{% translate "Activate" %}{% endif %}
+            </button>
+          </form>
+          {% endif %}
+          {% if can_manage_access %}
+          <button type="button" class="dropdown-item" role="menuitem" data-open-modal="password-dialog">{% include "core/partials/icon.html" with name="key" %}{% translate "Set password" %}</button>
+          {% endif %}
+          {% if can_login_as %}
+          <form method="post" action="{% url 'login_as' employee.pk %}">
+            {% csrf_token %}
+            <button type="submit" class="dropdown-item accent" role="menuitem">{% include "core/partials/icon.html" with name="login" %}{% translate "Log in as" %} {{ employee.first_name }}</button>
+          </form>
+          {% endif %}
+          {% if can_delete %}
+          <button type="button" class="dropdown-item danger" role="menuitem"
+            data-confirm data-url="{% url 'employee_delete' employee.pk %}" data-title="Delete {{ employee.full_name }}?"
+            data-message="{% translate "Their record and sign-in account will be removed for good. To keep the record, deactivate them instead." %}">{% include "core/partials/icon.html" with name="trash" %}{% translate "Delete" %}</button>
+          {% endif %}
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="profile-kpis">
+    <div class="kpi tone-indigo">
+      <span class="kpi-icon">{% include "core/partials/icon.html" with name="clock" %}</span>
+      <div><small>{% translate "Time with us" %}</small><strong>{{ tenure|default:"—" }}</strong><em>{% translate "Since" %} {{ employee.date_joined|date:"d M Y" }}</em></div>
+    </div>
+    <div class="kpi tone-{{ contract.tone }}">
+      <span class="kpi-icon">{% include "core/partials/icon.html" with name="calendar" %}</span>
+      <div><small>{% translate "Contract" %}</small>
+        {% if contract.end %}<strong>{{ contract.label }}</strong><em>{% translate "Due" %} {{ contract.end|date:"d M Y" }}</em>
+        {% else %}<strong>{% if contract.start %}{% translate "Open-ended" %}{% else %}{% translate "Not set" %}{% endif %}</strong><em>{% translate "No due date" %}</em>{% endif %}
+      </div>
+    </div>
+    <div class="kpi tone-teal">
+      <span class="kpi-icon">{% include "core/partials/icon.html" with name="sitemap" %}</span>
+      <div><small>{% translate "Direct reports" %}</small><strong>{{ reports_count }}</strong><em>{% if employee.manager %}{% translate "Reports to" %} {{ employee.manager.first_name }}{% else %}{% translate "Top of chain" %}{% endif %}</em></div>
+    </div>
+    <div class="kpi tone-violet">
+      <span class="kpi-icon">{% include "core/partials/icon.html" with name="power" %}</span>
+      <div><small>{% translate "Last sign-in" %}</small><strong>{% if employee.last_login %}{{ employee.last_login|timesince|cut_first }} {% translate "ago" %}{% else %}{% translate "Never" %}{% endif %}</strong><em>{% if employee.last_login %}{{ employee.last_login|date:"d M Y, H:i" }}{% else %}{% translate "No sign-ins yet" %}{% endif %}</em></div>
+    </div>
+  </div>
+</section>
+
+{% if employee.is_active and contract.state == "expired" %}
+<div class="alert alert-error">{% include "core/partials/icon.html" with name="alert" %}<span>{% translate "This employee's contract expired on" %} <strong>{{ contract.end|date:"d M Y" }}</strong> ({{ contract.label|lower }}{% translate "). Renew it or deactivate the employee." %}</span></div>
+{% elif employee.is_active and contract.state == "expiring" %}
+<div class="alert alert-warning">{% include "core/partials/icon.html" with name="clock" %}<span>{% translate "This employee's contract" %} {{ contract.label|lower }}{% translate ", on" %} <strong>{{ contract.end|date:"d M Y" }}</strong>.</span></div>
+{% endif %}
+{% if not employee.is_active %}
+<div class="alert alert-warning">{% include "core/partials/icon.html" with name="alert" %}<span>{% translate "This employee is inactive and cannot sign in." %}</span></div>
+{% endif %}
+
+<div class="profile-layout">
+  {# ------------------------------------------------------------ Main column #}
+  <div class="profile-col">
+    {% if can_see_signature %}
+    <section class="card" id="signature">
+      <header class="section-head">
+        <span class="section-icon tone-indigo">{% include "core/partials/icon.html" with name="edit" %}</span>
+        <div><h2>{% if is_self %}{% translate "My signature" %}{% else %}{% translate "Signature" %}{% endif %}</h2></div>
+      </header>
+      {% url "signature_image" employee.pk as signature_url %}
+      {% if is_self %}
+        <form method="post" action="{% url 'my_signature' %}" enctype="multipart/form-data" class="form" data-form>
+          {% csrf_token %}
+          {% if employee.signature %}{% include "core/partials/signature_fields.html" with form=signature_form current_url=signature_url %}{% else %}{% include "core/partials/signature_fields.html" with form=signature_form current_url="" %}{% endif %}
+          <p><button type="submit" class="btn btn-primary">{% translate "Save signature" %}</button></p>
+        </form>
+        <script src="{% asset 'core/js/signature.js' %}" defer></script>
+      {% elif employee.signature %}
+        <div class="signature-current"><img src="{{ signature_url }}" alt="{% translate "Signature" %}"></div>
+      {% else %}
+        <p class="soft-empty">{% translate "No signature yet." %}</p>
+      {% endif %}
+    </section>
+    {% endif %}
+
+    <section class="card">
+      <header class="section-head">
+        <span class="section-icon tone-indigo">{% include "core/partials/icon.html" with name="briefcase" %}</span>
+        <div><h2>{% translate "Employment" %}</h2></div>
+      </header>
+      <div class="info-grid">
+        <div class="info"><span>{% translate "Job title" %}</span><strong>{{ employee.job_title|default:"—" }}</strong></div>
+        <div class="info"><span>{% translate "Leadership rank" %}</span><strong>{{ employee.rank_name }}</strong></div>
+        <div class="info"><span>{% translate "Department" %}</span><strong>{% if employee.department %}<span class="dept-pill tone-{{ employee.department.color }}"><i></i>{{ employee.department.name }}</span>{% else %}—{% endif %}</strong></div>
+        <div class="info"><span>{% translate "Employment type" %}</span><strong>{{ employee.get_employment_type_display }}</strong></div>
+        <div class="info"><span>{% translate "Employee no." %}</span><strong class="mono">{{ employee.employee_no }}</strong></div>
+        <div class="info"><span>{% translate "Date joined" %}</span><strong>{{ employee.date_joined|date:"d M Y" }}</strong></div>
+        <div class="info"><span>{% translate "Tenure" %}</span><strong>{{ tenure|default:"—" }}</strong></div>
+      </div>
+    </section>
+
+    {% if show_salary %}{% include "employees/_salary_card.html" %}{% endif %}
+    {% if payslips is not None %}{% include "employees/_payslips_card.html" %}{% endif %}
+    {% if leaves %}
+    <section class="card" id="leaves">
+      <header class="section-head">
+        <span class="section-icon tone-indigo">{% include "core/partials/icon.html" with name="calendar" %}</span>
+        <div><h2>{% translate "Leaves in" %} {{ leaves.year }}</h2><p>{{ leaves.taken|floatformat:"-1" }} {% translate "day" %}{{ leaves.taken|pluralize }} {% translate "taken" %}{% if leaves.pending %} · {{ leaves.pending|floatformat:"-1" }} {% translate "waiting for approval" %}{% endif %}{% if leaves.away %} · <b class="text-success">{% translate "on" %} {{ leaves.away.leave_type.name|lower }} {% translate "until" %} {{ leaves.away.end_date|date:"d M" }}</b>{% endif %}{% if leaves.missing %} · <b class="text-danger">{{ leaves.missing }} {% translate "certificate" %}{{ leaves.missing|pluralize }} {% translate "to upload" %}</b>{% endif %}</p></div>
+        <div class="head-action">
+          {% if leaves.years|length > 1 %}<nav class="year-switch" aria-label="{% translate "Leave year" %}">{% for y in leaves.years %}<a href="?leave_year={{ y }}#leaves" class="{% if y == leaves.year %}is-active{% endif %}">{{ y }}</a>{% endfor %}</nav>{% endif %}
+          {% if is_self %}<a class="btn btn-outline btn-sm" href="{% url 'my_leaves' %}?apply=1">{% include "core/partials/icon.html" with name="plus" %}<span>{% translate "Apply" %}</span></a>{% endif %}
+        </div>
+      </header>
+      {% include "leaves/_balance_cards.html" with balances=leaves.balances %}
+      {% if leaves.requests %}
+        <div class="profile-leave-rows">{% include "leaves/_request_rows.html" with requests=leaves.requests show_employee=False %}</div>
+      {% else %}
+        <p class="soft-empty">{% include "core/partials/icon.html" with name="info" %}{% translate "No leave requests in" %} {{ leaves.year }}.</p>
+      {% endif %}
+    </section>
+    {% endif %}
+
+    {% if assets_held %}
+    <section class="card">
+      <header class="section-head">
+        <span class="section-icon tone-teal">{% include "core/partials/icon.html" with name="box" %}</span>
+        <div><h2>{% translate "Assets held" %}</h2><p>{{ assets_held|length }} {% translate "item" %}{{ assets_held|length|pluralize }} {% translate "of company property in" %} {% if is_self %}{% translate "your" %}{% else %}{% translate "their" %}{% endif %} {% translate "name." %}</p></div>
+      </header>
+      <ul class="held-assets">
+        {% for a in assets_held %}
+        <li><a class="asset-cell" href="{% url 'asset_detail' a.pk %}">{% include "assets/_thumb.html" with a=a %}<span><strong>{{ a.name }}</strong><small><code class="req-no">{{ a.tag }}</code> · {{ a.category.name }}{% if a.serial_number %} · S/N {{ a.serial_number }}{% endif %} {% translate "· since" %} {{ a.assigned_on|date:"d M Y"|default:"—" }}</small></span></a></li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endif %}
+
+    <section class="card">
+      <header class="section-head">
+        <span class="section-icon tone-blue">{% include "core/partials/icon.html" with name="user" %}</span>
+        <div><h2>{% translate "Personal details" %}</h2></div>
+      </header>
+      <div class="info-grid">
+        <div class="info"><span>{% translate "First name" %}</span><strong>{{ employee.first_name }}</strong></div>
+        <div class="info"><span>{% translate "Last name" %}</span><strong>{{ employee.last_name }}</strong></div>
+        <div class="info"><span>{% translate "Gender" %}</span><strong>{{ employee.get_gender_display|default:"—" }}</strong></div>
+        <div class="info"><span>{% translate "Date of birth" %}</span><strong>{{ employee.date_of_birth|date:"d M Y"|default:"—" }}</strong></div>
+        <div class="info wide"><span>{% translate "Address" %}</span><strong>{% if employee.address %}{% include "core/partials/icon.html" with name="map" %}{{ employee.address }}{% else %}—{% endif %}</strong></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <header class="section-head">
+        <span class="section-icon tone-rose">{% include "core/partials/icon.html" with name="heart" %}</span>
+        <div><h2>{% translate "Emergency contact" %}</h2></div>
+      </header>
+      {% if employee.emergency_contact_name or employee.emergency_contact_phone %}
+      <div class="emergency">
+        <span class="avatar avatar-md tone-rose">{{ employee.emergency_contact_name|default:"?"|slice:":1"|upper }}</span>
+        <div class="person-text"><strong>{{ employee.emergency_contact_name|default:"Unnamed contact" }}</strong><small>{{ employee.emergency_contact_phone|default:"No phone number" }}</small></div>
+        {% if employee.emergency_contact_phone %}<a class="btn btn-outline btn-sm" href="tel:{{ employee.emergency_contact_phone }}">{% include "core/partials/icon.html" with name="phone" %}<span>{% translate "Call" %}</span></a>{% endif %}
+      </div>
+      {% else %}
+      <p class="soft-empty">{% include "core/partials/icon.html" with name="info" %}{% translate "No emergency contact recorded." %}</p>
+      {% endif %}
+      {% if employee.notes %}
+      <div class="notes-box">
+        <span class="notes-label">{% include "core/partials/icon.html" with name="note" %}{% translate "Notes" %}</span>
+        <p>{{ employee.notes|linebreaksbr }}</p>
+      </div>
+      {% endif %}
+    </section>
+
+    {% if reports %}
+    <section class="card">
+      <header class="section-head">
+        <span class="section-icon tone-teal">{% include "core/partials/icon.html" with name="sitemap" %}</span>
+        <div><h2>{% translate "Direct reports" %} <em class="count">{{ reports_count }}</em></h2></div>
+      </header>
+      <div class="people-grid">
+        {% for r in reports %}
+          <a class="person tile" href="{% url 'employee_detail' r.pk %}">{% include "core/partials/avatar.html" with person=r %}<span class="person-text"><strong>{{ r.full_name }}</strong><small>{{ r.job_title|default:r.department|default:"—" }}</small></span>{% include "core/partials/icon.html" with name="chevron-right" %}</a>
+        {% endfor %}
+      </div>
+    </section>
+    {% endif %}
+  </div>
+
+  {# ------------------------------------------------------------ Side column #}
+  <aside class="profile-col profile-side">
+    <section class="card">
+      <h2 class="side-title">{% translate "Contact" %}</h2>
+      <ul class="contact-list">
+        <li>
+          <span class="section-icon sm tone-indigo">{% include "core/partials/icon.html" with name="mail" %}</span>
+          <a href="mailto:{{ employee.email }}" title="{{ employee.email }}"><small>{% translate "Email" %}</small><strong>{{ employee.email }}</strong></a>
+          <button type="button" class="icon-btn ghost sm" data-copy="{{ employee.email }}" aria-label="{% translate "Copy email" %}" title="{% translate "Copy" %}">{% include "core/partials/icon.html" with name="copy" %}</button>
+        </li>
+        <li>
+          <span class="section-icon sm tone-green">{% include "core/partials/icon.html" with name="phone" %}</span>
+          {% if employee.phone %}
+          <a href="tel:{{ employee.phone }}"><small>{% translate "Phone" %}</small><strong>{{ employee.phone|phone }}</strong></a>
+          <button type="button" class="icon-btn ghost sm" data-copy="{{ employee.phone }}" aria-label="{% translate "Copy phone number" %}" title="{% translate "Copy" %}">{% include "core/partials/icon.html" with name="copy" %}</button>
+          {% else %}<div><small>{% translate "Phone" %}</small><strong class="muted">{% translate "Not provided" %}</strong></div>{% endif %}
+        </li>
+      </ul>
+    </section>
+
+    {% if show_salary %}
+    {% with pay=employee.pay_to %}
+    <section class="card">
+      <div class="side-title-row">
+        <h2 class="side-title">{% translate "Salary paid to" %}</h2>
+        {% if pay.method %}<span class="tag tone-{% if pay.method == 'bank' %}blue{% else %}teal{% endif %}">{% if pay.method == "bank" %}{% translate "Bank" %}{% else %}{% translate "Mobile money" %}{% endif %}</span>{% endif %}
+      </div>
+      {% if pay.method %}
+      <ul class="contact-list">
+        <li>
+          <span class="section-icon sm tone-{% if pay.method == 'bank' %}blue{% else %}teal{% endif %}">{% include "core/partials/icon.html" with name="banknote" %}</span>
+          <div><small>{{ pay.institution|default:"—" }}{% if pay.branch %} · {{ pay.branch }}{% endif %}</small><strong class="mono">{{ pay.account_number }}</strong><small>{{ pay.account_name }}</small></div>
+        </li>
+        {% if pay.method == "bank" and employee.mobile_money_number %}
+        <li>
+          <span class="section-icon sm tone-teal">{% include "core/partials/icon.html" with name="phone" %}</span>
+          <div><small>{% translate "Also:" %} {{ employee.mobile_money_network }}</small><strong class="mono">{{ employee.mobile_money_number|phone }}</strong></div>
+        </li>
+        {% endif %}
+      </ul>
+      {% else %}
+      <p class="soft-empty">{% include "core/partials/icon.html" with name="info" %}{% translate "No bank or mobile money account recorded. The accountant enters one when the salary is paid." %}</p>
+      {% endif %}
+      {% if can_edit_salary %}<a class="link small" href="{% url 'employee_edit' employee.pk %}#section-5">{% if pay.method %}{% translate "Change account" %}{% else %}{% translate "Add an account" %}{% endif %} {% include "core/partials/icon.html" with name="arrow-right" %}</a>{% endif %}
+    </section>
+    {% endwith %}
+    {% endif %}
+
+    <section class="card contract-panel tone-{{ contract.tone }}">
+      <div class="side-title-row">
+        <h2 class="side-title">{% translate "Contract" %}</h2>
+        {% if contract.end %}<span class="contract-badge tone-{{ contract.tone }}">{{ contract.label }}</span>{% endif %}
+      </div>
+      {% if contract.end %}
+        <div class="contract-ring" style="--p: {{ contract.progress|default:0 }}">
+          <div>
+            {% if contract.state == "expired" %}<strong>{{ contract.days_overdue }}</strong><small>{% translate "day" %}{{ contract.days_overdue|pluralize }} {% translate "overdue" %}</small>
+            {% elif contract.state == "upcoming" %}<strong>{{ contract.duration|default:"—" }}</strong><small>{% translate "not started" %}</small>
+            {% else %}<strong>{{ contract.days_left }}</strong><small>{% translate "day" %}{{ contract.days_left|pluralize }} {% translate "left" %}</small>{% endif %}
+          </div>
+        </div>
+        <ol class="contract-steps">
+          <li><i></i><div><small>{% translate "Start" %}</small><strong>{{ contract.start|date:"d M Y"|default:"—" }}</strong></div></li>
+          <li class="is-end"><i></i><div><small>{% translate "Due" %}</small><strong>{{ contract.end|date:"d M Y" }}</strong></div></li>
+        </ol>
+        <div class="contract-foot">
+          <span>{% translate "Duration" %} <strong>{{ contract.duration|default:"—" }}</strong></span>
+          {% if contract.progress is not None %}<span><strong>{{ contract.progress }}%</strong> {% translate "elapsed" %}</span>{% endif %}
+        </div>
+      {% else %}
+        <div class="soft-empty column">
+          <span class="section-icon tone-slate">{% include "core/partials/icon.html" with name="calendar" %}</span>
+          <p>{% if contract.start %}{% translate "Started" %} {{ contract.start|date:"d M Y" }}{% translate ", no due date." %}{% else %}{% translate "No contract dates recorded." %}{% endif %}</p>
+          {% if can_edit %}<a class="link small" href="{% url 'employee_edit' employee.pk %}#section-3">{% translate "Add contract dates" %} {% include "core/partials/icon.html" with name="arrow-right" %}</a>{% endif %}
+        </div>
+      {% endif %}
+    </section>
+
+    <section class="card">
+      <h2 class="side-title">{% translate "Reports to" %}</h2>
+      {% if employee.manager %}
+        <a class="person tile" href="{% url 'employee_detail' employee.manager.pk %}">{% include "core/partials/avatar.html" with person=employee.manager %}<span class="person-text"><strong>{{ employee.manager.full_name }}</strong><small>{{ employee.manager.job_title|default:"—" }}</small></span>{% include "core/partials/icon.html" with name="chevron-right" %}</a>
+      {% else %}
+        <p class="soft-empty">{% include "core/partials/icon.html" with name="info" %}{% translate "No manager assigned." %}</p>
+      {% endif %}
+    </section>
+
+    <section class="card">
+      <h2 class="side-title">{% translate "Access" %}</h2>
+      <div class="role-chips">
+        {% if employee.is_superuser %}<span class="tag tone-violet">{% include "core/partials/icon.html" with name="shield" %}{% translate "Administrator" %}</span>{% endif %}
+        {% for g in employee.groups.all %}<span class="tag tone-indigo">{{ g.name }}</span>{% empty %}{% if not employee.is_superuser %}<span class="muted small">{% translate "No roles — can only see their own profile." %}</span>{% endif %}{% endfor %}
+      </div>
+      <ul class="check-list">
+        <li class="{% if employee.is_active and employee.has_usable_password %}is-ok{% else %}is-no{% endif %}">
+          {% if employee.is_active and employee.has_usable_password %}{% include "core/partials/icon.html" with name="tick" %}{% else %}{% include "core/partials/icon.html" with name="x" %}{% endif %}
+          <span>{% if employee.is_active and employee.has_usable_password %}{% translate "Can sign in" %}{% elif not employee.is_active %}{% translate "Cannot sign in — inactive" %}{% else %}{% translate "No password set yet" %}{% endif %}</span>
+        </li>
+        <li class="{% if employee.last_login %}is-ok{% else %}is-no{% endif %}">
+          {% include "core/partials/icon.html" with name="clock" %}
+          <span>{% if employee.last_login %}{% translate "Last seen" %} {{ employee.last_login|date:"d M Y, H:i" }}{% else %}{% translate "Has never signed in" %}{% endif %}</span>
+        </li>
+      </ul>
+    </section>
+
+    <p class="muted small meta-line">{% translate "Created" %} {{ employee.created_at|date:"d M Y" }} {% translate "· updated" %} {{ employee.updated_at|timesince|cut_first }} {% translate "ago" %}</p>
+  </aside>
+</div>
+
+{% if password_form %}
+<dialog class="modal modal-sm" id="password-dialog" data-modal aria-labelledby="password-title"{% if open_password %} data-open-on-load{% endif %}>
+  <form method="post" action="{% url 'employee_set_password' employee.pk %}" class="form" novalidate data-form>
+    {% csrf_token %}
+    <div class="modal-head">
+      <span class="modal-icon">{% include "core/partials/icon.html" with name="key" %}</span>
+      <div><h2 id="password-title">{% translate "Set password" %}</h2><p>{% translate "For" %} {{ employee.full_name }}</p></div>
+      <button type="button" class="icon-btn ghost" data-modal-close aria-label="{% translate "Close" %}">{% include "core/partials/icon.html" with name="x" %}</button>
+    </div>
+    <div class="modal-body">
+      {% include "core/partials/field.html" with field=password_form.new_password1 icon="lock" %}
+      {% include "core/partials/field.html" with field=password_form.new_password2 icon="lock" %}
+      <p class="hint">{% translate "Share the new password with" %} {{ employee.first_name }} {% translate "privately; they can change it from their profile." %}</p>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn btn-ghost" data-modal-close>{% translate "Cancel" %}</button>
+      <button type="submit" class="btn btn-primary" data-loading-text="{% translate "Saving…" %}">{% include "core/partials/icon.html" with name="tick" %}<span>{% translate "Set password" %}</span></button>
+    </div>
+  </form>
+</dialog>
+{% endif %}
+{% endblock %}

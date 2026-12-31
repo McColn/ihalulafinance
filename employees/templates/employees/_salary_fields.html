@@ -1,0 +1,59 @@
+{% load ui %}{% load i18n %}
+{# Salary section of the employee form: gross, statutory switches, other deductions and a live estimate. #}
+{{ payroll_rates|json_script:"payroll-rates" }}
+<div class="salary-editor" data-salary data-currency="{{ company.currency }}">
+  <div class="salary-main">
+    {% with field=form.gross_salary %}
+    <div class="field is-wide{% if field.errors %} has-error{% endif %}">
+      <label class="field-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+      <div class="control has-prefix salary-input">
+        <span class="control-prefix">{{ company.currency }}</span>
+        {{ field }}
+      </div>
+      {% for error in field.errors %}<small class="error">{{ error }}</small>{% empty %}<small class="hint">{% translate "Salary before any deductions. Leave empty if not yet agreed." %}</small>{% endfor %}
+    </div>
+    {% endwith %}
+
+    <div class="salary-block">
+      <h3 class="salary-block-title">{% translate "Statutory deductions" %} <small>{% translate "Tick the ones that apply to this employee." %}</small></h3>
+      <div class="ded-toggles">
+        {% for field in s.fields %}{% if field.name != "gross_salary" %}
+        <label class="ded-toggle">
+          {{ field }}
+          <span class="ded-toggle-check" aria-hidden="true">{% include "core/partials/icon.html" with name="tick" %}</span>
+          <span class="ded-toggle-text">
+            <strong>{{ field.label }}</strong>
+            <small>{% if field.name == "deduct_nssf" %}{% translate "Social security ·" %} {{ company.nssf_rate|floatformat:"-2" }}{% translate "% of gross" %}{% elif field.name == "deduct_paye" %}{% translate "Income tax · TRA bands" %}{% elif field.name == "deduct_heslb" %}{% translate "Student loan ·" %} {{ company.heslb_rate|floatformat:"-2" }}{% translate "% of gross" %}{% else %}{% translate "Health insurance ·" %} {{ company.nhif_rate|floatformat:"-2" }}{% translate "% of gross" %}{% endif %}</small>
+          </span>
+        </label>
+        {% endif %}{% endfor %}
+      </div>
+    </div>
+
+    <div class="salary-block">
+      <div class="salary-block-head">
+        <h3 class="salary-block-title">{% translate "Other deductions" %} <small>{% translate "Loans, SACCOS, advances, union fees… as a % of gross or a fixed amount." %}</small></h3>
+        <button type="button" class="btn btn-outline btn-sm" data-ded-add>{% include "core/partials/icon.html" with name="plus" %}<span>{% translate "Add deduction" %}</span></button>
+      </div>
+      {{ formset.management_form }}
+      <div class="ded-rows" data-ded-rows>
+        {% for f in formset %}{% include "employees/_deduction_row.html" with f=f %}{% endfor %}
+      </div>
+      <p class="ded-empty" data-ded-empty>{% include "core/partials/icon.html" with name="info" %}{% translate "No other deductions. Use “Add deduction” to add one." %}</p>
+      <template data-ded-template>{% include "employees/_deduction_row.html" with f=formset.empty_form %}</template>
+    </div>
+  </div>
+
+  <aside class="pay-summary" aria-live="polite">
+    <span class="pay-summary-label">{% translate "Estimated take-home" %}</span>
+    <strong class="pay-summary-net" data-net>—</strong>
+    <small class="muted">{{ company.currency }} {% translate "per month" %}</small>
+    <div class="pay-bar" data-bar></div>
+    <ul class="pay-lines">
+      <li><span>{% translate "Gross salary" %}</span><strong data-gross-out>—</strong></li>
+    </ul>
+    <ul class="pay-lines is-deductions" data-lines></ul>
+    <div class="pay-total"><span>{% translate "Total deductions" %}</span><strong data-total>—</strong></div>
+    <p class="pay-warning" data-negative hidden>{% include "core/partials/icon.html" with name="alert" %}{% translate "Deductions are more than the gross salary." %}</p>
+  </aside>
+</div>

@@ -1,0 +1,37 @@
+{% extends "core/panel.html" %}
+{% load i18n %}
+{% load ui %}
+
+{% block title %}{% translate "Record a leave" %}{% endblock %}
+{% block topbar_title %}{% translate "Leaves" %}{% endblock %}
+{% block breadcrumb %}<nav class="breadcrumb"><a href="{% url 'leave_list' %}">{% translate "All leaves" %}</a><span>/</span><span>{% translate "Record a leave" %}</span></nav>{% endblock %}
+{% block heading %}{% translate "Record a leave" %}{% endblock %}
+{% block subheading %}<p class="page-sub">{% translate "For an employee who cannot apply themselves, e.g. sick leave phoned in. It then follows the normal approval flow, and the employee is told." %}</p>{% endblock %}
+
+{% block content %}
+<section class="card form-card">
+  <form method="post" enctype="multipart/form-data" class="form" data-form data-leave-form novalidate>
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="alert alert-error">{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+    <div class="form-grid">
+      {% include "core/partials/field.html" with field=form.employee wide=True %}
+      {% include "core/partials/field.html" with field=form.leave_type wide=True %}
+      {% include "core/partials/field.html" with field=form.start %}
+      {% include "core/partials/field.html" with field=form.end %}
+    </div>
+    <div class="leave-hint" data-leave-hint hidden></div>
+    <div class="form-grid">
+      {% include "core/partials/field.html" with field=form.reason wide=True %}
+      {% include "core/partials/field.html" with field=form.contact %}
+      {% include "core/partials/field.html" with field=form.handover_to %}
+      {% include "payments/_file_field.html" with field=form.attachment %}
+    </div>
+    <div class="form-actions">
+      <a class="btn btn-ghost" href="{% url 'leave_list' %}">{% translate "Cancel" %}</a>
+      <button type="submit" class="btn btn-primary" data-loading-text="{% translate "Saving…" %}">{% include "core/partials/icon.html" with name="send" %}<span>{% translate "Record and send for approval" %}</span></button>
+    </div>
+  </form>
+</section>
+{{ types_json|json_script:"leave-types" }}
+{{ holidays_json|json_script:"leave-holidays" }}
+{% endblock %}

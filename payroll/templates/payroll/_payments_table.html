@@ -1,0 +1,28 @@
+{% load ui %}{% load i18n %}
+{# payments: PayrollPayment objects of one payroll. link=True links each to its page; act=True shows the next step. #}
+<div class="table-wrap">
+  <table class="data-table payments-table">
+    <thead><tr><th>{% translate "Payment" %}</th><th>{% translate "Paid to" %}</th><th>{% translate "Status" %}</th><th class="num">{% translate "Amount" %}</th>{% if link %}<th class="col-actions"><span class="sr-only">{% translate "Open" %}</span></th>{% endif %}</tr></thead>
+    <tbody>
+      {% for p in payments %}
+      <tr>
+        <td>
+          <span class="pay-name tone-{{ p.category_tone }}"><i></i><span>
+            <strong>{% if link %}<a class="link" href="{% url 'payroll_payment' p.pk %}">{{ p.title }}</a>{% else %}{{ p.title }}{% endif %}</strong>
+            <small><code class="req-no">{{ p.number }}</code>{% for b in p.breakdown %} · {{ b.label }} {{ b.amount|money }}{% endfor %}</small>
+          </span></span>
+        </td>
+        <td>{{ p.payee }}</td>
+        <td><span class="status pill-{{ p.tone }}">{{ p.get_status_display }}</span>
+          {% if p.paid_amount and not p.is_paid %}<div class="muted small">{% translate "Paid so far:" %} {{ p.paid_amount|money }}</div>{% endif %}
+          {% if p.is_pending and p.initiated_by %}<div class="muted small">{% translate "by" %} {{ p.initiated_by.full_name }}</div>{% elif p.is_paid and p.approved_at %}<div class="muted small">{{ p.approved_at|date:"d M Y, H:i" }}</div>{% endif %}</td>
+        <td class="num"><strong>{{ p.amount|money }}</strong></td>
+        {% if link %}<td class="col-actions">
+          {% if act and p.is_waiting %}<a class="btn btn-success btn-sm" href="{% url 'payroll_payment' p.pk %}">{% include "core/partials/icon.html" with name="banknote" %}<span>{% translate "Confirm &amp; pay" %}</span></a>
+          {% else %}<a class="btn btn-ghost btn-sm" href="{% url 'payroll_payment' p.pk %}">{% include "core/partials/icon.html" with name="eye" %}<span>{% translate "View" %}</span></a>{% endif %}
+        </td>{% endif %}
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>

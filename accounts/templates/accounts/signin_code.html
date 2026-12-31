@@ -1,0 +1,19 @@
+{% extends "accounts/auth_base.html" %}
+
+{% block title %}Sign-in code{% endblock %}
+{% block heading %}Check your email{% endblock %}
+{% block subheading %}<span>Type the 6-digit code we sent to</span> <strong>{{ email }}</strong><span>. It works for {{ minutes }} minutes.</span>{% endblock %}
+
+{% block form %}
+{% if error %}<div class="alert alert-error" role="alert">{% include "core/partials/icon.html" with name="alert" %}<span>{{ error }}</span></div>{% endif %}
+<form method="post" class="form">
+  {% csrf_token %}
+  <div class="control"><input type="text" name="code" class="otp-input" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required autofocus aria-label="Sign-in code" placeholder="••••••"></div>
+  <button type="submit" class="btn btn-primary btn-block btn-lg"><span>Verify and sign in</span></button>
+</form>
+<form method="post" action="{% url 'signin_resend' %}" class="form">
+  {% csrf_token %}
+  <button type="submit" class="btn btn-outline btn-block">Send a new code</button>
+</form>
+<p class="auth-note"><a class="link" href="{% url 'signin' %}">Back to sign in</a></p>
+{% endblock %}

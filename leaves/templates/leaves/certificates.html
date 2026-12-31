@@ -1,0 +1,70 @@
+{% extends "core/panel.html" %}
+{% load i18n %}
+{% load ui %}
+
+{% block title %}{% translate "Leave certificates" %}{% endblock %}
+{% block topbar_title %}{% translate "Leaves" %}{% endblock %}
+{% block breadcrumb %}<nav class="breadcrumb"><span>{% translate "Leaves" %}</span><span>/</span><span>{% translate "Certificates" %}</span></nav>{% endblock %}
+{% block heading %}{% translate "Leave certificates" %}{% endblock %}
+{% block subheading %}<p class="page-sub">{% translate "Signed sick leave (and other) certificates: verify the ones uploaded, and follow up the ones still missing." %}</p>{% endblock %}
+
+{% block content %}
+<section class="card table-card">
+  <header class="section-head">
+    <span class="section-icon tone-amber">{% include "core/partials/icon.html" with name="file" %}</span>
+    <div><h2>{% translate "To verify" %}</h2><p>{{ to_check|length }} {% translate "uploaded certificate" %}{{ to_check|length|pluralize }}</p></div>
+  </header>
+  {% if to_check %}
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>{% translate "Employee" %}</th><th>{% translate "Leave" %}</th><th>{% translate "Dates" %}</th><th>{% translate "Uploaded" %}</th><th></th></tr></thead>
+      <tbody>
+        {% for r in to_check %}
+        <tr>
+          <td data-label="Employee"><span class="with-avatar">{% include "core/partials/avatar.html" with person=r.employee size="xs" %}<span>{{ r.employee.full_name }}<small class="block muted">{{ r.employee.department.name|default:"" }}</small></span></span></td>
+          <td data-label="Leave"><a class="link" href="{% url 'leave_detail' r.pk %}"><code class="req-no">{{ r.number }}</code></a><small class="block muted">{{ r.leave_type.name }} · {{ r.get_status_display|lower }}</small></td>
+          <td data-label="Dates" class="nowrap">{{ r.start_date|date:"d M" }} – {{ r.end_date|date:"d M Y" }}<small class="block muted">{{ r.days|floatformat:"-1" }} {% translate "day" %}{{ r.days|pluralize }}</small></td>
+          <td data-label="Uploaded" class="nowrap">{{ r.certificate_uploaded_at|date:"d M Y, H:i" }}</td>
+          <td class="num nowrap">
+            <a class="btn btn-outline btn-sm" href="{% url 'leave_file' r.pk 'certificate' %}?view=1" target="_blank" rel="noopener">{% include "core/partials/icon.html" with name="eye" %}<span>{% translate "Open" %}</span></a>
+            <button type="button" class="btn btn-primary btn-sm" data-open-modal="check-{{ r.pk }}">{% include "core/partials/icon.html" with name="check" %}<span>{% translate "Verify" %}</span></button>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state"><span class="empty-icon">{% include "core/partials/icon.html" with name="check" %}</span><h2>{% translate "Nothing to verify" %}</h2><p>{% translate "Uploaded certificates appear here." %}</p></div>
+  {% endif %}
+</section>
+
+<section class="card table-card">
+  <header class="section-head">
+    <span class="section-icon tone-rose">{% include "core/partials/icon.html" with name="clock" %}</span>
+    <div><h2>{% translate "Not uploaded yet" %}</h2><p>{% translate "The employee sees a red count in the sidebar until it is uploaded." %}</p></div>
+  </header>
+  {% if missing %}
+    {% include "leaves/_request_rows.html" with requests=missing show_employee=True %}
+  {% else %}
+  <p class="soft-empty">{% include "core/partials/icon.html" with name="check" %}{% translate "Every certificate asked for has been uploaded." %}</p>
+  {% endif %}
+</section>
+
+{% if checked %}
+<section class="card table-card">
+  <header class="section-head">
+    <span class="section-icon tone-slate">{% include "core/partials/icon.html" with name="shield" %}</span>
+    <div><h2>{% translate "Recently checked" %}</h2></div>
+  </header>
+  <div class="table-wrap">
+    <table class="data-table compact">
+      <thead><tr><th>{% translate "Request" %}</th><th>{% translate "Employee" %}</th><th>{% translate "Result" %}</th><th>{% translate "Checked" %}</th></tr></thead>
+      <tbody>{% for r in checked %}<tr><td><a class="link" href="{% url 'leave_detail' r.pk %}"><code class="req-no">{{ r.number }}</code></a></td><td>{{ r.employee.full_name }}</td><td><span class="status pill-{{ r.certificate_tone }}">{{ r.get_certificate_status_display }}</span></td><td class="nowrap">{{ r.certificate_checked_at|date:"d M Y" }} · {{ r.certificate_checked_by.full_name|default:"" }}</td></tr>{% endfor %}</tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+
+{% for r in to_check %}{% url 'leave_certificates' as back %}{% include "leaves/_check_dialog.html" with req=r id="check" per_row=True form=check_form next=back %}{% endfor %}
+{% endblock %}

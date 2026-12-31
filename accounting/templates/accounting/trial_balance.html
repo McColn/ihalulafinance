@@ -1,0 +1,49 @@
+{% extends "core/panel.html" %}
+{% load i18n %}
+{% load ui %}
+
+{% block title %}{% translate "Trial balance ·" %} {{ as_of|date:"d M Y" }}{% endblock %}
+{% block topbar_title %}{% translate "Reports &amp; books" %}{% endblock %}
+{% block breadcrumb %}<nav class="breadcrumb"><span>{% translate "Books" %}</span><span>/</span><span>{% translate "Trial balance" %}</span></nav>{% endblock %}
+{% block heading %}{% translate "Trial balance" %}{% endblock %}
+{% block subheading %}<p class="page-sub">{% translate "Every account's balance as at" %} {{ as_of|date:"d F Y" }}{% translate ": debits on one side, credits on the other. Income and expenses are those of" %} {{ as_of.year }}{% translate "; earlier years are in retained earnings." %}</p>{% endblock %}
+{% block actions %}
+  <form method="get" class="inline-date" data-auto-submit><label class="mini-field"><span>{% translate "As at" %}</span><input type="date" name="as_of" value="{{ as_of|date:'Y-m-d' }}"></label></form>
+  <a class="btn btn-outline" href="{% qs export='xlsx' %}">{% include "core/partials/icon.html" with name="download" %}<span class="hide-sm">{% translate "Excel" %}</span></a><a class="btn btn-outline" href="{% qs export='xlsx' pdf=1 %}">{% include "core/partials/icon.html" with name="file" %}<span>PDF</span></a>
+  <button type="button" class="btn btn-ghost hide-sm" data-print>{% include "core/partials/icon.html" with name="file" %}<span>{% translate "Print" %}</span></button>
+{% endblock %}
+
+{% block content %}
+{% include "accounting/_tabs.html" with here="tb" %}
+
+<section class="card statement">
+  <header class="statement-head">
+    <div><h2>{{ company.name }}</h2><p>{% translate "Trial balance as at" %} {{ as_of|date:"d F Y" }} · {{ company.currency }}</p></div>
+    {% include "accounting/_balanced.html" with ok=tb.balanced diff=tb.difference what="Total debits and total credits" %}
+  </header>
+  {% if tb.groups %}
+  <div class="table-wrap">
+    <table class="data-table statement-table">
+      <thead><tr><th class="code">{% translate "Code" %}</th><th>{% translate "Account" %}</th><th class="num">{% translate "Debit" %}</th><th class="num">{% translate "Credit" %}</th></tr></thead>
+      {% for g in tb.groups %}
+      <tbody>
+        <tr class="st-section"><th colspan="4"><span class="dept-pill tone-{{ g.rows.0.account.tone }}"><i></i>{{ g.label }}</span></th></tr>
+        {% for r in g.rows %}
+        <tr>
+          <td class="code"><code>{{ r.account.code }}</code></td>
+          <td><a class="link" href="{% url 'account_ledger' r.account.pk %}?from={{ tb.year_start|date:'Y-m-d' }}&to={{ as_of|date:'Y-m-d' }}">{{ r.account.name }}</a>{% if r.account.key == "retained" and tb.prior_profit %}<small class="block muted">{% translate "includes" %} {{ tb.prior_profit|acct }} {% translate "result of earlier years" %}</small>{% endif %}</td>
+          <td class="num">{{ r.debit|acct }}</td>
+          <td class="num">{{ r.credit|acct }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+      {% endfor %}
+      <tfoot><tr class="st-total"><td></td><td>{% translate "Total" %}</td><td class="num">{{ tb.debit|acct }}</td><td class="num">{{ tb.credit|acct }}</td></tr></tfoot>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state"><span class="empty-icon">{% include "core/partials/icon.html" with name="sliders" %}</span><h2>{% translate "Nothing recorded yet" %}</h2><p>{% translate "Money in, expenses, payroll payments and assets appear here as soon as they are recorded." %}</p></div>
+  {% endif %}
+  <p class="statement-note">{% include "core/partials/icon.html" with name="info" %} {% translate "Built from money in, expenses (payroll payments and paid payment requests included), the asset register (purchases, depreciation, disposals) and journal entries. Each record is posted twice — once as a debit and once as a credit — so the totals always agree." %}</p>
+</section>
+{% endblock %}

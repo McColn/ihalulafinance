@@ -1,0 +1,119 @@
+{% load ui %}{% load i18n %}
+{% if asset.status != "disposed" %}
+<dialog class="modal" id="act-assign" data-modal aria-labelledby="act-assign-title"{% if open == "assign" %} data-open-on-load{% endif %}>
+  <form method="post" action="{% url 'asset_act' asset.pk 'assign' %}" class="form" data-form novalidate>
+    {% csrf_token %}
+    <div class="modal-body">
+      <h2 id="act-assign-title">{% if asset.assigned_to %}{% translate "Hand over" %} {{ asset.tag }}{% else %}{% translate "Assign" %} {{ asset.tag }}{% endif %}</h2>
+      <p class="muted small">{% if asset.assigned_to %}{% translate "It is now with" %} {{ asset.assigned_to.full_name }}{% translate "; they are recorded as returning it." %}{% else %}{% translate "The person is notified and becomes responsible for it." %}{% endif %}</p>
+      <div class="form-grid">
+        {% include "core/partials/field.html" with field=assign_form.person wide=True %}
+        {% include "core/partials/field.html" with field=assign_form.on %}
+        {% include "core/partials/field.html" with field=assign_form.department %}
+        {% include "core/partials/field.html" with field=assign_form.location wide=True %}
+        {% include "core/partials/field.html" with field=assign_form.note %}
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn btn-ghost" data-modal-close>{% translate "Cancel" %}</button>
+      <button type="submit" class="btn btn-primary" data-loading-text="{% translate "Saving…" %}">{% include "core/partials/icon.html" with name="user" %}<span>{% if asset.assigned_to %}{% translate "Hand over" %}{% else %}{% translate "Assign" %}{% endif %}</span></button>
+    </div>
+  </form>
+</dialog>
+
+{% if asset.assigned_to %}
+<dialog class="modal modal-sm" id="act-return" data-modal aria-labelledby="act-return-title"{% if open == "return" %} data-open-on-load{% endif %}>
+  <form method="post" action="{% url 'asset_act' asset.pk 'return' %}" class="form" data-form novalidate>
+    {% csrf_token %}
+    <div class="modal-body">
+      <h2 id="act-return-title">{{ asset.assigned_to.full_name }} {% translate "returns" %} {{ asset.tag }}</h2>
+      <p class="muted small">{% translate "It goes back to the store and is no longer in their name." %}</p>
+      {% include "core/partials/field.html" with field=return_form.condition %}
+      {% include "core/partials/field.html" with field=return_form.location %}
+      {% include "core/partials/field.html" with field=return_form.note %}
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn btn-ghost" data-modal-close>{% translate "Cancel" %}</button>
+      <button type="submit" class="btn btn-primary" data-loading-text="{% translate "Saving…" %}">{% include "core/partials/icon.html" with name="arrow-left" %}<span>{% translate "Record return" %}</span></button>
+    </div>
+  </form>
+</dialog>
+{% endif %}
+
+<dialog class="modal modal-sm" id="act-status" data-modal aria-labelledby="act-status-title"{% if open == "status" %} data-open-on-load{% endif %}>
+  <form method="post" action="{% url 'asset_act' asset.pk 'status' %}" class="form" data-form novalidate>
+    {% csrf_token %}
+    <div class="modal-body">
+      <h2 id="act-status-title">{% translate "Change the status of" %} {{ asset.tag }}</h2>
+      {% include "core/partials/field.html" with field=status_form.status %}
+      {% include "core/partials/field.html" with field=status_form.note %}
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn btn-ghost" data-modal-close>{% translate "Cancel" %}</button>
+      <button type="submit" class="btn btn-primary" data-loading-text="{% translate "Saving…" %}">{% include "core/partials/icon.html" with name="tick" %}<span>{% translate "Save" %}</span></button>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="modal" id="act-maintenance" data-modal aria-labelledby="act-maintenance-title"{% if open == "maintenance" %} data-open-on-load{% endif %}>
+  <form method="post" action="{% url 'asset_act' asset.pk 'maintenance' %}" enctype="multipart/form-data" class="form" data-form novalidate>
+    {% csrf_token %}
+    <div class="modal-body">
+      <h2 id="act-maintenance-title">{% translate "Record maintenance of" %} {{ asset.tag }}</h2>
+      <div class="form-grid">
+        {% include "core/partials/field.html" with field=maintenance_form.date %}
+        {% include "core/partials/field.html" with field=maintenance_form.kind %}
+        {% include "core/partials/field.html" with field=maintenance_form.description wide=True %}
+        {% include "core/partials/field.html" with field=maintenance_form.vendor %}
+        {% include "core/partials/field.html" with field=maintenance_form.cost %}
+        {% include "core/partials/field.html" with field=maintenance_form.next_due %}
+        {% include "core/partials/field.html" with field=maintenance_form.status_after %}
+        {% include "core/partials/field.html" with field=maintenance_form.record_expense wide=True %}
+        {% include "payments/_file_field.html" with field=maintenance_form.attachment %}
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn btn-ghost" data-modal-close>{% translate "Cancel" %}</button>
+      <button type="submit" class="btn btn-primary" data-loading-text="{% translate "Saving…" %}">{% include "core/partials/icon.html" with name="tool" %}<span>{% translate "Record" %}</span></button>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="modal" id="act-dispose" data-modal aria-labelledby="act-dispose-title"{% if open == "dispose" %} data-open-on-load{% endif %}>
+  <form method="post" action="{% url 'asset_act' asset.pk 'dispose' %}" class="form" data-form novalidate>
+    {% csrf_token %}
+    <div class="modal-body">
+      <h2 id="act-dispose-title">{% translate "Dispose of" %} {{ asset.tag }}?</h2>
+      <p class="muted small">{% translate "It leaves the register (its value becomes zero) but its record and history stay." %}{% if asset.assigned_to %} {{ asset.assigned_to.full_name }} {% translate "is recorded as returning it." %}{% endif %}{% if asset.book_value %} {% translate "Book value today:" %} {{ company.currency }} {{ asset.book_value|money }}.{% endif %}</p>
+      <div class="form-grid">
+        {% include "core/partials/field.html" with field=dispose_form.on %}
+        {% include "core/partials/field.html" with field=dispose_form.method %}
+        {% include "core/partials/field.html" with field=dispose_form.amount %}
+        {% include "core/partials/field.html" with field=dispose_form.record_income %}
+        {% include "core/partials/field.html" with field=dispose_form.note %}
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn btn-ghost" data-modal-close>{% translate "Cancel" %}</button>
+      <button type="submit" class="btn btn-danger" data-loading-text="{% translate "Saving…" %}">{% include "core/partials/icon.html" with name="archive" %}<span>{% translate "Dispose" %}</span></button>
+    </div>
+  </form>
+</dialog>
+{% include "assets/_datalists.html" %}
+{% else %}
+<dialog class="modal modal-sm" id="act-restore" data-modal aria-labelledby="act-restore-title">
+  <form method="post" action="{% url 'asset_act' asset.pk 'restore' %}" data-form>
+    {% csrf_token %}
+    <div class="modal-body confirm-body">
+      <span class="confirm-icon tone-violet">{% include "core/partials/icon.html" with name="arrow-left" %}</span>
+      <h2 id="act-restore-title">{% translate "Bring" %} {{ asset.tag }} {% translate "back into the register?" %}</h2>
+      <p>{% translate "For a disposal recorded by mistake. It comes back as “in store”. Money already recorded in the cash flow is not removed." %}</p>
+      <label class="decision-note"><span>{% translate "Why?" %}</span><textarea name="note" rows="2" placeholder="{% translate "e.g. The sale did not go through." %}"></textarea></label>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn btn-ghost" data-modal-close>{% translate "Cancel" %}</button>
+      <button type="submit" class="btn btn-primary">{% include "core/partials/icon.html" with name="check" %}<span>{% translate "Restore" %}</span></button>
+    </div>
+  </form>
+</dialog>
+{% endif %}

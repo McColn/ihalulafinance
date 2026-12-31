@@ -1,0 +1,156 @@
+{% extends "core/panel.html" %}
+{% load i18n %}
+{% load ui %}
+
+{% block title %}{{ payment.title }} · {{ payroll.label }}{% endblock %}
+{% block topbar_title %}{% translate "Payment initiation" %}{% endblock %}
+{% block breadcrumb %}<nav class="breadcrumb">{% if perms.payments.process_payment %}<a href="{% url 'payment_queue' %}?tab=payroll">{% translate "Payment initiation" %}</a>{% else %}<span>{% translate "Payments" %}</span>{% endif %}<span>/</span><a href="{% url 'payroll_detail' payroll.pk %}">{% translate "Payroll ·" %} {{ payroll.label }}</a><span>/</span><span>{{ payment.title }}</span></nav>{% endblock %}
+{% block heading %}<span class="title-with-badge">{{ payment.title }} · {{ payroll.label }} <span class="status pill-{{ payment.tone }}">{{ payment.get_status_display }}</span></span>{% endblock %}
+{% block subheading %}<p class="page-sub"><code class="req-no">{{ payment.number }}</code> {% translate "· paid to" %} {{ payment.payee }} {% translate "· amounts in" %} {{ payroll.currency }}</p>{% endblock %}
+
+{% block content %}
+{% if payment.is_waiting %}
+<div class="decision-banner tone-amber">
+  <span class="section-icon">{% include "core/partials/icon.html" with name="banknote" %}</span>
+  <div>
+    <strong>{% translate "Confirm where the money goes" %}</strong>
+    <p>{% if payment.is_net %}{% translate "Each employee's account comes from their profile (bank first, else mobile money). Change an account or switch to mobile money for this payment only; profiles stay as they are." %}{% else %}{% translate "Enter the account" %} {{ payment.payee }} {% translate "is paid on, and the control number or reference if there is one." %}{% endif %}
+      {% if editable %}{% translate "Then press" %} <strong>{% translate "Pay" %}</strong>{% translate ": a director must approve with an SMS code before the money is released." %}{% else %}{% translate "An accountant with “Payment initiation” confirms the accounts and sends it for approval." %}{% endif %}</p>
+  </div>
+</div>
+{% elif payment.is_pending %}
+<div class="decision-banner tone-blue">
+  <span class="section-icon">{% include "core/partials/icon.html" with name="clock" %}</span>
+  <div><strong>{% translate "Waiting for final approval" %}</strong>
+    <p>{% translate "Sent by" %} {{ payment.initiated_by.full_name|default:"—" }} {% translate "on" %} {{ payment.initiated_at|date:"d M Y, H:i" }}{% translate ". The accounts below can no longer be changed unless an approver returns it." %}</p></div>
+  {% if can_approve %}<div class="decision-actions"><a class="btn btn-success btn-sm" href="{% url 'approvals' %}">{% include "core/partials/icon.html" with name="shield" %}<span>{% translate "Go to approvals" %}</span></a></div>{% endif %}
+</div>
+{% elif payment.is_sending %}
+<div class="decision-banner tone-blue"{% if can_stop %} data-payout-watch="{% url 'payroll_payment_sending' payment.pk %}"{% endif %}>
+  <span class="section-icon">{% include "core/partials/icon.html" with name="send" %}</span>
+  <div><strong>{% translate "Snippe is sending the money." %} {% translate "Paid so far:" %} <span data-payout-progress>{{ arrived }} / {{ rows|length }}</span></strong>
+    <p>{% if queued %}{% translate "Snippe takes a limited number of payments a minute, so they go in small groups. Keep this page open until all are sent." %}{% else %}{% translate "It shows as paid once the money arrives. Do not pay it again another way." %}{% endif %}
+      {% translate "Released by" %} {{ payment.approved_by.full_name|default:"—" }}.</p></div>
+  {% if can_stop %}<form method="post" action="{% url 'payroll_payment_sending' payment.pk %}" class="decision-actions" data-form>{% csrf_token %}
+    {% if queued %}<button type="submit" name="action" value="stop" class="btn btn-ghost btn-sm danger-outline">{% include "core/partials/icon.html" with name="x" %}<span>{% translate "Stop those not sent yet" %}</span></button>{% endif %}
+    <button type="submit" name="action" value="check" class="btn btn-outline btn-sm">{% include "core/partials/icon.html" with name="search" %}<span>{% translate "Ask Snippe now" %}</span></button></form>{% endif %}
+</div>
+{% else %}
+<div class="decision-banner tone-green">
+  <span class="section-icon">{% include "core/partials/icon.html" with name="check" %}</span>
+  <div><strong>{% translate "Disbursed" %}{% if payment.approved_by %} {% translate "· approved by" %} {{ payment.approved_by.full_name }}{% endif %} {% translate "on" %} {{ payment.approved_at|date:"d M Y, H:i" }}</strong>
+    <p>{% translate "Initiated by" %} {{ payment.initiated_by.full_name|default:"—" }}{% translate ". The money was released to the accounts below." %}</p></div>
+</div>
+{% endif %}
+
+{% if payment.paid_amount and payment.is_waiting %}
+<div class="alert alert-warning" role="status">{% include "core/partials/icon.html" with name="alert" %}<span>{% translate "Some receivers are already paid and are locked. Correct the others and send them for approval again: only they will be paid." %} <strong>{{ payroll.currency }} {{ payment.due|money }}</strong></span></div>
+{% endif %}
+<div class="stat-grid stat-grid-4">
+  <div class="stat-card is-static tone-{{ payment.category_tone }}"><span class="stat-icon">{% include "core/partials/icon.html" with name="wallet" %}</span>
+    <span class="stat-body"><small>{% translate "Amount" %}</small><strong class="is-money">{{ payment.amount|money }}</strong><em>{% for b in payment.breakdown %}{{ b.label }} {{ b.amount|money }}{% if not forloop.last %} + {% endif %}{% empty %}{{ payroll.currency }} {% translate "to" %} {{ payment.payee }}{% endfor %}</em></span></div>
+  <div class="stat-card is-static tone-indigo"><span class="stat-icon">{% include "core/partials/icon.html" with name="users" %}</span>
+    <span class="stat-body"><small>{% translate "Receivers" %}</small><strong>{{ rows|length }}</strong><em>{% if mobile %}{{ mobile }} {% translate "by mobile money" %}{% else %}{% translate "all by bank" %}{% endif %}</em></span></div>
+  <div class="stat-card is-static tone-{% if missing %}rose{% else %}green{% endif %}"><span class="stat-icon">{% include "core/partials/icon.html" with name="alert" %}</span>
+    <span class="stat-body"><small>{% translate "Missing accounts" %}</small><strong>{{ missing }}</strong><em>{% if missing %}{% translate "must be filled before paying" %}{% else %}{% translate "every receiver has an account" %}{% endif %}</em></span></div>
+  <div class="stat-card is-static tone-amber"><span class="stat-icon">{% include "core/partials/icon.html" with name="edit" %}</span>
+    <span class="stat-body"><small>{% translate "Changed by accountant" %}</small><strong>{{ edited }}</strong><em>{% translate "differ from the default account" %}</em></span></div>
+</div>
+
+<form method="post" class="form" novalidate data-form>
+  {% csrf_token %}
+  {% if formset %}{{ formset.management_form }}{% endif %}
+  {% if formset.total_error_count %}<div class="alert alert-error" role="alert">{% include "core/partials/icon.html" with name="alert" %}<span>{% translate "Please correct the highlighted accounts." %}</span></div>{% endif %}
+  <section class="card table-card">
+    {% if payment.is_net %}
+    <div class="toolbar">
+      <div class="toolbar-row">
+        <div class="search-box">
+          {% include "core/partials/icon.html" with name="search" %}
+          <input type="search" placeholder="{% translate "Find an employee…" %}" aria-label="{% translate "Find an employee" %}" data-pay-search autocomplete="off">
+        </div>
+        <span class="muted small">{{ rows|length }} {% translate "employee" %}{{ rows|length|pluralize }}</span>
+      </div>
+    </div>
+    {% endif %}
+    <div class="table-wrap">
+      <table class="data-table account-table">
+        <thead><tr>
+          <th>{% translate "Receiver" %}</th><th class="num">{% translate "Amount" %}</th><th>{% translate "Method" %}</th><th>{% translate "Bank or network" %}</th><th>{% translate "Account name" %}</th><th>{% translate "Account / phone number" %}</th>{% if not payment.is_net %}<th>{% translate "Reference" %}</th>{% endif %}
+        </tr></thead>
+        <tbody>
+          {% for form, line in rows %}
+          <tr data-pay-row data-text="{{ line.name|lower }} {{ line.employee_no|lower }} {{ line.account_number }}" class="{% if not line.is_complete %}is-missing{% endif %}">
+            <td>
+              <strong>{{ line.name }}</strong>
+              <div class="muted small">{% if line.employee_no %}{{ line.employee_no }}{% endif %}
+                {% if line.edited %}<span class="tag tone-amber">{% translate "Changed" %}</span>{% elif payment.is_net and line.is_complete %}<span class="tag tone-slate">{% translate "From profile" %}</span>{% endif %}
+                {% if not line.is_complete %}<span class="tag tone-rose">{% translate "No account" %}</span>{% endif %}
+                {% if line.payout %}<span class="tag tone-{{ line.payout.tone }}" title="{{ line.payout.reference }}">Snippe: {{ line.payout.get_status_display }}</span>{% if not line.payout.live %} <span class="tag tone-slate">{% translate "Test" %}</span>{% endif %}
+                {% elif payment.is_pending and line.via_snippe %}<span class="tag tone-blue">{% translate "With Snippe" %}</span>
+                {% elif via_snippe and not payment.is_waiting %}<span class="tag tone-amber">{% translate "By hand" %}</span>{% endif %}
+                {% if line.state == "paid" and not payment.is_paid %}<span class="tag tone-green">{% translate "Paid" %}</span>{% endif %}</div>
+              {% if line.payout.problem and line.payout.status != "queued" and line.state != "paid" %}<small class="error">{{ line.payout.problem }}</small>{% endif %}
+              {% if form %}{{ form.id }}{% endif %}
+            </td>
+            <td class="num"><strong>{{ line.amount|money }}</strong></td>
+            {% if form %}
+            <td class="cell-field{% if form.method.errors %} has-error{% endif %}">{{ form.method }}{% for e in form.method.errors %}<small class="error">{{ e }}</small>{% endfor %}</td>
+            <td class="cell-field{% if form.institution.errors %} has-error{% endif %}">{{ form.institution }}</td>
+            <td class="cell-field">{{ form.account_name }}</td>
+            <td class="cell-field{% if form.account_number.errors %} has-error{% endif %}">{{ form.account_number }}{% for e in form.account_number.errors %}<small class="error">{{ e }}</small>{% endfor %}</td>
+            {% if not payment.is_net %}<td class="cell-field">{{ form.reference }}</td>{% endif %}
+            {% else %}
+            <td>{{ line.get_method_display|default:"—" }}</td>
+            <td>{{ line.institution|default:"—" }}</td>
+            <td>{{ line.account_name|default:"—" }}</td>
+            <td class="mono">{{ line.account_number|default:"—" }}</td>
+            {% if not payment.is_net %}<td>{{ line.reference|default:"—" }}</td>{% endif %}
+            {% endif %}
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      <div class="empty-state" data-pay-empty hidden><h2>{% translate "No employee matches" %}</h2></div>
+    </div>
+  </section>
+
+  {% if editable and snippe_on %}
+  <section class="card section-gap">
+    <label class="check"><input type="checkbox" name="via_snippe"{% if snippe_default %} checked{% endif %}{% if snippe_problem %} disabled{% endif %}> <span><strong>{% translate "Send the money with Snippe" %}</strong>{% if snippe_test %} <span class="tag tone-amber">{% translate "Test" %}</span>{% endif %}</span></label>
+    <p class="muted small">{% if snippe_problem %}{{ snippe_problem }}{% else %}{% translate "The director's SMS code then sends the money to each account. Snippe charges a fee for each receiver, and cents are rounded to whole shillings. Untick it if you pay by hand." %}{% if not payment.is_net %} {% translate "Snippe cannot pay a control number." %}{% endif %}{% endif %}</p>
+    {% if by_hand and not snippe_problem %}<p class="small"><strong>{% translate "Snippe cannot pay these receivers. Correct them, or pay them by hand once the director approves:" %}</strong></p>
+    <ul class="small">{% for name, why in by_hand %}<li><strong>{{ name }}</strong>: {{ why }}</li>{% endfor %}</ul>{% endif %}
+  </section>
+  {% endif %}
+
+  {% if editable %}
+  <div class="form-actions sticky">
+    {% if payment.is_net %}<button type="submit" name="action" value="reset" class="btn btn-ghost" formnovalidate data-loading-text="{% translate "Resetting…" %}">{% include "core/partials/icon.html" with name="layers" %}<span>{% translate "Reset to profile details" %}</span></button>{% endif %}
+    <button type="submit" name="action" value="save" class="btn btn-outline" data-loading-text="{% translate "Saving…" %}">{% include "core/partials/icon.html" with name="tick" %}<span>{% translate "Save" %}</span></button>
+    <button type="button" class="btn btn-success" data-open-modal="pay-dialog">{% include "core/partials/icon.html" with name="banknote" %}<span>{% translate "Pay" %} {{ payroll.currency }} {{ payment.due|money }}</span></button>
+  </div>
+  <dialog class="modal modal-sm" id="pay-dialog" data-modal aria-labelledby="pay-title">
+    <div class="modal-body confirm-body">
+      <span class="confirm-icon tone-green">{% include "core/partials/icon.html" with name="banknote" %}</span>
+      <h2 id="pay-title">{% translate "Send" %} {{ payment.title|lower }} {% translate "for final approval?" %}</h2>
+      <p>{{ payroll.currency }} <strong>{{ payment.due|money }}</strong> {% translate "to" %} {{ to_pay }} {% translate "receiver" %}{{ to_pay|pluralize }}{% translate ", on the accounts shown (your changes are saved first). A director approves it with an SMS code, and only then is the money released." %}</p>
+      <label class="decision-note"><span>{% translate "Note for the approver" %} <em class="muted">{% translate "(optional)" %}</em></span><textarea name="note" rows="2" placeholder="{% translate "e.g. Two employees asked to be paid by M-Pesa this month" %}"></textarea></label>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn btn-ghost" data-modal-close>{% translate "Back" %}</button>
+      <button type="submit" name="action" value="pay" class="btn btn-success" data-loading-text="{% translate "Sending…" %}">{% include "core/partials/icon.html" with name="send" %}<span>{% translate "Pay · send for approval" %}</span></button>
+    </div>
+  </dialog>
+  {% include "employees/_pay_datalists.html" %}
+  {% endif %}
+</form>
+
+<section class="card section-gap">
+  <header class="section-head">
+    <span class="section-icon tone-blue">{% include "core/partials/icon.html" with name="clock" %}</span>
+    <div><h2>{% translate "History" %}</h2></div>
+  </header>
+  {% include "payroll/_payment_history.html" %}
+</section>
+{% endblock %}

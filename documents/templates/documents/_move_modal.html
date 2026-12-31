@@ -1,0 +1,20 @@
+{% load i18n %}{# Move a file: one popup per page; buttons carry data-move-url and data-move-name #}
+{% if move_form %}
+<dialog class="modal" id="move-dialog" data-modal aria-labelledby="move-title">
+  <form method="post" action="{% if doc %}{% url 'document_move' doc.pk %}{% endif %}" class="form" novalidate data-form data-move-form>
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+    <div class="modal-head">
+      <span class="modal-icon">{% include "core/partials/icon.html" with name="folder-move" %}</span>
+      <div><h2 id="move-title">{% translate "Move to another folder" %}</h2><p data-move-label>{{ doc.title }}</p></div>
+      <button type="button" class="icon-btn ghost" data-modal-close aria-label="{% translate "Close" %}">{% include "core/partials/icon.html" with name="x" %}</button>
+    </div>
+    <div class="modal-body"><div class="form-grid">{% include "core/partials/field.html" with field=move_form.folder icon="folder" wide=True %}</div>
+      <p class="modal-note">{% include "core/partials/icon.html" with name="info" %}<span>{% translate "Access given on the old folder no longer covers the file; access given on the file itself stays." %}</span></p></div>
+    <div class="modal-foot">
+      <button type="button" class="btn btn-ghost" data-modal-close>{% translate "Cancel" %}</button>
+      <button type="submit" class="btn btn-primary" data-loading-text="{% translate "Moving…" %}">{% include "core/partials/icon.html" with name="folder-move" %}<span>{% translate "Move" %}</span></button>
+    </div>
+  </form>
+</dialog>
+{% endif %}

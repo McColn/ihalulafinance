@@ -1,0 +1,125 @@
+{% extends "core/panel.html" %}
+{% load i18n %}
+{% load ui %}
+
+{% block title %}{{ doc.title }} · {% translate "Library" %}{% endblock %}
+{% block topbar_title %}{% translate "Documents" %}{% endblock %}
+{% block breadcrumb %}<nav class="breadcrumb"><a href="{% url 'library' %}">{% translate "Library" %}</a>{% for c in crumbs %}<span>/</span><a href="{% url 'library_folder' c.pk %}">{{ c.name }}</a>{% endfor %}<span>/</span><span>{{ doc.number }}</span></nav>{% endblock %}
+{% block heading %}{{ doc.title }}{% endblock %}
+{% block subheading %}<p class="page-sub"><code class="req-no">{{ doc.number }}</code>{% if doc.reference %} · {% translate "Ref." %} {{ doc.reference }}{% endif %} · {% translate "uploaded" %} {{ doc.created_at|date:"d M Y" }}</p>{% endblock %}
+{% block actions %}
+  {% if can_move %}<button type="button" class="btn btn-outline" data-open-modal="move-dialog">{% include "core/partials/icon.html" with name="folder-move" %}<span>{% translate "Move" %}</span></button>{% endif %}
+  {% if share_form %}<button type="button" class="btn btn-outline" data-open-modal="share-dialog">{% include "core/partials/icon.html" with name="user-plus" %}<span>{% translate "Share access" %}</span></button>{% endif %}
+  {% if can_open and doc.previewable %}<a class="btn btn-primary" href="{% url 'document_view' doc.pk %}">{% include "core/partials/icon.html" with name="eye" %}<span>{% translate "Open" %}</span></a>{% endif %}
+  {% if can_download %}<a class="btn {% if can_open and doc.previewable %}btn-outline{% else %}btn-primary{% endif %}" href="{% url 'document_file' doc.pk %}">{% include "core/partials/icon.html" with name="download" %}<span>{% translate "Download" %}</span></a>{% endif %}
+  {% if access_form %}<button type="button" class="btn btn-primary" data-open-modal="access-dialog">{% include "core/partials/icon.html" with name="key" %}<span>{% translate "Request access" %}</span></button>{% endif %}
+{% endblock %}
+
+{% block content %}
+{% include "documents/_tabs.html" %}
+
+{% if pending %}
+<div class="decision-banner tone-amber">
+  <span class="section-icon tone-amber">{% include "core/partials/icon.html" with name="clock" %}</span>
+  <div><strong>{% translate "Access requested." %}</strong><p>{% translate "You asked to" %} {{ pending.get_wants_display|lower }} {{ pending.created_at|timesince }} {% translate "ago. You will be notified of the answer." %}</p></div>
+  <a class="btn btn-outline decision-actions" href="{% url 'access_detail' pending.pk %}">{% include "core/partials/icon.html" with name="arrow-right" %}<span>{% translate "See request" %}</span></a>
+</div>
+{% elif not can_open %}
+<div class="decision-banner tone-rose">
+  <span class="section-icon tone-rose">{% include "core/partials/icon.html" with name="lock" %}</span>
+  <div><strong>{% translate "No access." %}</strong><p>{% translate "You can see this file is here, but you cannot open or download it. If you need it for your work, request access: an approver decides and you are notified." %}</p></div>
+  {% if access_form %}<button type="button" class="btn btn-primary decision-actions" data-open-modal="access-dialog">{% include "core/partials/icon.html" with name="key" %}<span>{% translate "Request access" %}</span></button>{% endif %}
+</div>
+{% elif missing == "download" %}
+<div class="decision-banner tone-blue">
+  <span class="section-icon tone-blue">{% include "core/partials/icon.html" with name="download" %}</span>
+  <div><strong>{% translate "Open only." %}</strong><p>{% translate "You can open this file in the app, but not download it. Request download access if you need a copy." %}</p></div>
+  {% if access_form %}<button type="button" class="btn btn-outline decision-actions" data-open-modal="access-dialog">{% include "core/partials/icon.html" with name="key" %}<span>{% translate "Request download" %}</span></button>{% endif %}
+</div>
+{% elif doc.is_confidential %}
+<div class="decision-banner tone-rose">
+  <span class="section-icon tone-rose">{% include "core/partials/icon.html" with name="lock" %}</span>
+  <div><strong>{% translate "Confidential." %}</strong><p>{% translate "It opens inside the app only. Every page is watermarked with your name and the time, and every opening is recorded." %}</p></div>
+</div>
+{% endif %}
+
+<section class="card req-hero doc-hero tone-{{ doc.category_tone }}">
+  <div class="req-hero-main">
+    {% include "documents/_file_tile.html" with f=doc size="lg" %}
+    <div class="doc-hero-file">
+      <strong title="{{ doc.original_name }}">{{ doc.original_name }}</strong>
+      <small>{{ doc.kind_label }} · {{ doc.size|filesizeformat }}</small>
+      <div class="doc-hero-actions">{% include "documents/_level_tag.html" with f=doc %}<span class="tag tone-{{ doc.category_tone }}">{{ doc.get_category_display }}</span></div>
+    </div>
+  </div>
+  <dl class="req-facts">
+    <div><dt>{% translate "Folder" %}</dt><dd><a class="link folder-link" href="{% url 'library_folder' doc.folder_id %}">{% include "core/partials/icon.html" with name="folder" %}{{ doc.folder.name }}</a><small>{{ doc.folder.path_label }}</small></dd></div>
+    <div><dt>{% translate "Uploaded by" %}</dt><dd class="with-avatar">{% include "core/partials/avatar.html" with person=doc.uploaded_by size="sm" %}<span>{{ doc.uploaded_by.full_name|default:"—" }}<small>{{ doc.department.name|default:"" }}</small></span></dd></div>
+    <div><dt>{% translate "Uploaded" %}</dt><dd>{{ doc.created_at|date:"d M Y" }}<small>{{ doc.created_at|date:"H:i" }}</small></dd></div>
+  </dl>
+</section>
+
+<div class="req-layout">
+  <div class="doc-main">
+    <section class="card">
+      <header class="section-head">
+        <span class="section-icon tone-blue">{% include "core/partials/icon.html" with name="note" %}</span>
+        <div><h2>{% translate "About this file" %}</h2><p>{{ doc.get_category_display }}{% if doc.reference %} · {% translate "reference" %} {{ doc.reference }}{% endif %}</p></div>
+      </header>
+      {% if can_open %}{% if doc.description %}<div class="prose">{{ doc.description|linebreaks }}</div>{% else %}<p class="muted">{% translate "No summary was given." %}</p>{% endif %}
+      {% else %}<p class="muted">{% translate "The summary is shown once you have access." %}</p>{% endif %}
+      {% if payment_visible %}<a class="attach-chip" href="{% url 'request_detail' doc.payment_request_id %}">{% include "core/partials/icon.html" with name="send" %}<span>{% translate "Payment request" %} · {{ doc.payment_request.number }}</span><small>{% translate "Open" %}</small></a>{% endif %}
+    </section>
+
+    {% if events %}
+    <section class="card">
+      <header class="section-head">
+        <span class="section-icon tone-violet">{% include "core/partials/icon.html" with name="clock" %}</span>
+        <div><h2>{% translate "Activity" %}</h2></div>
+      </header>
+      <ol class="event-list">
+        {% for e in events %}
+        <li class="tone-{{ e.tone }}"><span class="event-icon">{% include "core/partials/icon.html" with name=e.icon %}</span>
+          <div><strong>{{ e.get_action_display }}</strong>{% if e.user %} <span class="muted">{% translate "by" %} {% if e.user.pk == user.pk %}{% translate "you" %}{% else %}{{ e.user.full_name }}{% endif %}</span>{% endif %}{% if e.note %}<small>{{ e.note }}</small>{% endif %}</div>
+          <time title="{{ e.created_at|date:'d M Y, H:i' }}">{{ e.created_at|date:"d M, H:i" }}</time></li>
+        {% endfor %}
+      </ol>
+    </section>
+    {% endif %}
+  </div>
+
+  <aside class="req-side">
+    <section class="card access-card">
+      <h2 class="card-title">{% include "core/partials/icon.html" with name="key" %}{% translate "Your access" %}</h2>
+      <ul class="access-sum now-access">
+        <li><span>{% include "core/partials/icon.html" with name="eye" %}{% translate "Open" %}</span><b class="{% if can_open %}is-on{% endif %}">{% if can_open %}{% translate "Yes" %}{% else %}{% translate "No" %}{% endif %}</b></li>
+        <li><span>{% include "core/partials/icon.html" with name="download" %}{% translate "Download" %}</span><b class="{% if can_download %}is-on{% endif %}">{% if can_download %}{% translate "Yes" %}{% elif doc.is_confidential %}{% translate "Never (confidential)" %}{% else %}{% translate "No" %}{% endif %}</b></li>
+      </ul>
+      {% if is_owner %}<p class="access-you tone-green">{% include "core/partials/icon.html" with name="user" %}<span>{% translate "This file is yours." %}</span></p>
+      {% elif sees_all %}<p class="access-you tone-green">{% include "core/partials/icon.html" with name="eye" %}<span>{% translate "You see all files." %}</span></p>{% endif %}
+      {% if access_form %}<button type="button" class="btn btn-outline btn-sm btn-block" data-open-modal="access-dialog">{% include "core/partials/icon.html" with name="key" %}<span>{% translate "Request access" %}</span></button>{% endif %}
+      <ul class="access-list small-list">
+        <li class="muted">{% include "core/partials/icon.html" with name="info" %}<span>{% translate "Always allowed: the person who uploaded it and the people who see all files." %}</span></li>
+      </ul>
+    </section>
+
+    {% if share_form %}
+    <section class="card">
+      {% include "documents/_grants.html" with target_folder=None %}
+    </section>
+    {% endif %}
+
+    {% if can_delete %}
+    <section class="card">
+      <h2 class="card-title">{% include "core/partials/icon.html" with name="trash" %}{% translate "Delete" %}</h2>
+      <p class="muted small">{% translate "Uploaded the wrong file? Delete it. This cannot be undone." %}</p>
+      <button type="button" class="btn btn-ghost danger-outline btn-sm btn-block" data-confirm data-url="{% url 'document_delete' doc.pk %}" data-title="{% translate "Delete this file?" %}" data-message="{{ doc.title }}" data-action="{% translate "Delete" %}">{% include "core/partials/icon.html" with name="trash" %}<span>{% translate "Delete file" %}</span></button>
+    </section>
+    {% endif %}
+  </aside>
+</div>
+
+{% if share_form %}{% url 'document_share' doc.pk as share_url %}{% include "documents/_share_modal.html" with form=share_form action=share_url name=doc.title is_folder=False %}{% endif %}
+{% if access_form %}{% url 'access_new' doc.pk as access_url %}{% include "documents/_access_modal.html" with form=access_form action=access_url name=doc.title %}{% endif %}
+{% include "documents/_move_modal.html" %}
+{% endblock %}

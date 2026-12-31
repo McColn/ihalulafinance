@@ -1,0 +1,6 @@
+{% load i18n %}{# A folder in a grid: include with c=<decorated folder> #}
+<a class="folder-card tone-{{ c.folder.color }}{% if c.access == 'none' %} is-locked{% endif %}" href="{% url 'library_folder' c.folder.pk %}">
+  <span class="folder-icon">{% include "core/partials/icon.html" with name="folder" %}</span>
+  <span class="folder-text"><strong title="{{ c.folder.name }}">{{ c.folder.name }}</strong><small>{{ c.count }} {% translate "file" %}{{ c.count|pluralize }}{% if c.children %} · {{ c.children }} {% translate "folder" %}{{ c.children|pluralize }}{% endif %}</small>
+    <span class="access-chip tone-{{ c.access_tone }}">{% include "core/partials/icon.html" with name=c.access_icon %}{{ c.access_label }}</span></span>
+</a>

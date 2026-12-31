@@ -1,0 +1,77 @@
+{% extends "core/panel.html" %}
+{% load i18n ui %}
+
+{% block title %}{% translate "Chats" %}{% endblock %}
+{% block body_class %}panel chat-page{% endblock %}
+{% block topbar_title %}{% translate "Chats" %}{% endblock %}
+{% block header %}{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="{% asset 'chat/chat.css' %}">
+<div class="chat" data-chat data-root="{% url 'chat' %}">
+  {% csrf_token %}
+  <section class="chat-side" aria-label="{% translate "Chats" %}">
+    <header class="chat-side-head">
+      <h1>{% translate "Chats" %}</h1>
+      <button type="button" class="chat-round is-gold" data-new title="{% translate "New chat" %}" aria-label="{% translate "New chat" %}">{% include "core/partials/icon.html" with name="edit" %}</button>
+    </header>
+    <label class="chat-search">{% include "core/partials/icon.html" with name="search" %}<input type="search" data-search placeholder="{% translate "Search chats" %}" aria-label="{% translate "Search chats" %}" autocomplete="off"></label>
+    <div class="chat-filters" role="group" aria-label="{% translate "Show" %}">
+      <button type="button" data-filter="all" aria-pressed="true">{% translate "All" %}</button>
+      <button type="button" data-filter="unread" aria-pressed="false">{% translate "Unread" %}</button>
+      <button type="button" data-filter="groups" aria-pressed="false">{% translate "Groups" %}</button>
+    </div>
+    <div class="chat-list" data-list></div>
+    <div class="chat-drawer" data-people-drawer hidden></div>
+  </section>
+
+  <section class="chat-main">
+    <div class="chat-welcome" data-welcome>
+      <span class="chat-welcome-art">{% include "core/partials/icon.html" with name="chat" %}</span>
+      <h2>{% translate "Talk to your colleagues" %}</h2>
+      <p>{% translate "Choose a chat on the left, or start a new one. Write, send voice notes, photos and files, one to one or in a group." %}</p>
+      <button type="button" class="btn btn-primary" data-new>{% include "core/partials/icon.html" with name="edit" %}<span>{% translate "New chat" %}</span></button>
+      <small>{% include "core/partials/icon.html" with name="lock" %}{% translate "Only the people in a chat can read it, and administrators who log in as one of them." %}</small>
+    </div>
+
+    <div class="chat-room" data-room hidden>
+      <header class="chat-head">
+        <button type="button" class="chat-round chat-back" data-back aria-label="{% translate "Back to chats" %}">{% include "core/partials/icon.html" with name="arrow-left" %}</button>
+        <button type="button" class="chat-head-who" data-info><span data-head-avatar></span><span class="chat-head-text"><strong data-head-name></strong><small data-head-status aria-live="polite"></small></span></button>
+        <button type="button" class="chat-round" data-info aria-label="{% translate "Details" %}" title="{% translate "Details" %}">{% include "core/partials/icon.html" with name="info" %}</button>
+      </header>
+      <p class="chat-offline" data-offline hidden></p>
+      <div class="chat-thread" data-thread tabindex="0" role="log" aria-label="{% translate "Messages" %}"></div>
+      <button type="button" class="chat-jump" data-jump hidden aria-label="{% translate "Go to the latest message" %}">{% include "core/partials/icon.html" with name="chevron-down" %}<em data-jump-count hidden></em></button>
+      <footer class="chat-foot">
+        <div class="chat-emoji" data-emoji-panel hidden></div>
+        <div class="chat-context" data-context hidden></div>
+        <form class="chat-compose" data-compose>
+          <button type="button" class="chat-round" data-emoji title="{% translate "Emoji" %}" aria-label="{% translate "Emoji" %}"><svg class="icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.2a4.3 4.3 0 0 0 7 0M9 9.6h.01M15 9.6h.01"/></svg></button>
+          <label class="chat-round" title="{% translate "Photo or file" %}"{% if not perms.chat.send_file %} hidden{% endif %}>{% include "core/partials/icon.html" with name="paperclip" %}<input type="file" class="sr-only" data-file accept=".pdf,.png,.jpg,.jpeg,.doc,.docx,.xls,.xlsx,.ppt,.pptx" aria-label="{% translate "Photo or file" %}"></label>
+          <textarea data-text rows="1" maxlength="4000" placeholder="{% translate "Write a message" %}" aria-label="{% translate "Write a message" %}"></textarea>
+          <button type="button" class="chat-round is-main" data-mic title="{% translate "Record a voice note" %}" aria-label="{% translate "Record a voice note" %}"><svg class="icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg></button>
+          <button type="submit" class="chat-round is-main" data-send hidden title="{% translate "Send" %}" aria-label="{% translate "Send" %}">{% include "core/partials/icon.html" with name="send" %}</button>
+        </form>
+        <div class="chat-record" data-record hidden>
+          <button type="button" class="chat-round is-danger" data-record-cancel title="{% translate "Throw away" %}" aria-label="{% translate "Throw away" %}">{% include "core/partials/icon.html" with name="trash" %}</button>
+          <span class="chat-record-dot"></span><b data-record-time>0:00</b>
+          <span class="chat-record-wave" data-record-wave></span>
+          <button type="button" class="chat-round is-main" data-record-send title="{% translate "Send" %}" aria-label="{% translate "Send" %}">{% include "core/partials/icon.html" with name="send" %}</button>
+        </div>
+        <p class="chat-closed" data-closed hidden></p>
+      </footer>
+    </div>
+    <aside class="chat-info" data-info-panel hidden></aside>
+  </section>
+
+  <dialog class="modal modal-sm" data-ask>
+    <div class="modal-body confirm-body"><h2 data-ask-title></h2><p data-ask-text></p></div>
+    <div class="modal-foot"><button type="button" class="btn btn-ghost" data-ask-no>{% translate "Cancel" %}</button><button type="button" class="btn btn-danger" data-ask-yes></button></div>
+  </dialog>
+  <dialog class="chat-photo" data-photo><button type="button" class="chat-round" aria-label="{% translate "Close" %}">{% include "core/partials/icon.html" with name="x" %}</button><img alt=""></dialog>
+  <p class="chat-toast" data-toast role="alert" hidden></p>
+</div>
+{{ chat_data|json_script:"chat-data" }}
+<script src="{% asset 'chat/chat.js' %}" defer></script>
+{% endblock %}

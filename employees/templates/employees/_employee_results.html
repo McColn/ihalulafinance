@@ -1,0 +1,138 @@
+{% load ui %}{% load i18n %}
+<div class="results-head">
+  <p class="muted"><strong>{{ page.paginator.count }}</strong> {% translate "employee" %}{{ page.paginator.count|pluralize }}{% if has_query %} {% translate "match" %}{% if page.paginator.count == 1 %}es{% endif %}{% endif %}</p>
+  {% if chips %}
+    <div class="chips">
+      {% for c in chips %}<a class="chip" href="{{ c.url }}" data-chip>{{ c.label }}{% include "core/partials/icon.html" with name="x" %}</a>{% endfor %}
+    </div>
+  {% endif %}
+</div>
+
+{% if page.object_list %}
+  {% if can_edit %}
+  <div class="bulk-bar" data-bulk-bar hidden>
+    <span><strong data-bulk-count>0</strong> {% translate "selected" %}</span>
+    <button type="submit" form="bulk-form" name="action" value="activate" class="btn btn-sm btn-success">{% include "core/partials/icon.html" with name="check" %}<span>{% translate "Activate" %}</span></button>
+    <button type="submit" form="bulk-form" name="action" value="deactivate" class="btn btn-sm btn-outline">{% include "core/partials/icon.html" with name="pause" %}<span>{% translate "Deactivate" %}</span></button>
+    <button type="button" class="btn btn-sm btn-ghost" data-bulk-clear>{% translate "Clear" %}</button>
+  </div>
+  {% endif %}
+
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          {% if can_edit %}<th class="col-check"><label class="check"><input type="checkbox" data-bulk-all aria-label="{% translate "Select all on this page" %}"></label></th>{% endif %}
+          <th>{% translate "Employee" %}</th>
+          <th class="col-contact">{% translate "Contact" %}</th>
+          <th>{% translate "Department" %}</th>
+          <th>{% translate "Joined" %}</th>
+          <th>{% translate "Contract" %}</th>
+          <th>{% translate "Status" %}</th>
+          <th class="col-actions"><span class="sr-only">{% translate "Actions" %}</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for e in page.object_list %}
+        <tr class="{% if not e.is_active %}is-inactive{% endif %}">
+          {% if can_edit %}<td class="col-check"><label class="check">{% if e.pk != user.pk %}<input type="checkbox" name="ids" value="{{ e.pk }}" form="bulk-form" data-bulk-item aria-label="Select {{ e.full_name }}">{% endif %}</label></td>{% endif %}
+          <td data-label="Employee">
+            <a class="person" href="{% url 'employee_detail' e.pk %}">
+              {% include "core/partials/avatar.html" with person=e %}
+              <span class="person-text">
+                <strong>{{ e.full_name }}{% if e.pk == user.pk %} <em class="you">{% translate "You" %}</em>{% endif %}</strong>
+                <small>{{ e.job_title|default:"—" }} · <span class="mono">{{ e.employee_no }}</span></small>
+              </span>
+            </a>
+          </td>
+          <td data-label="Contact" class="col-contact">
+            <span class="contact">
+              <a href="mailto:{{ e.email }}">{{ e.email }}</a>
+              {% if e.phone %}<a class="muted" href="tel:{{ e.phone }}">{{ e.phone|phone }}</a>{% endif %}
+            </span>
+          </td>
+          <td data-label="Department">
+            {% if e.department %}<span class="tag tone-{{ e.department.color }}">{{ e.department.name }}</span>{% else %}<span class="muted">—</span>{% endif %}
+            <small class="muted block">{{ e.get_employment_type_display }}</small>
+          </td>
+          <td data-label="Joined">
+            <span class="nowrap">{{ e.date_joined|date:"d M Y" }}</span>
+            <small class="muted block">{{ e.date_joined|ago }}</small>
+          </td>
+          <td data-label="Contract">
+            {% if e.contract.end %}
+              <span class="contract-badge tone-{{ e.contract.tone }}" title="{{ e.contract.start|date:'d M Y' }} → {{ e.contract.end|date:'d M Y' }}">{{ e.contract.label }}</span>
+              <small class="muted block nowrap">{% translate "Due" %} {{ e.contract.end|date:"d M Y" }}</small>
+            {% else %}
+              <span class="muted small">{% translate "No due date" %}</span>
+            {% endif %}
+          </td>
+          <td data-label="Status">
+            <span class="status {% if e.is_active %}is-on{% else %}is-off{% endif %}">{{ e.status_label }}</span>
+          </td>
+          <td class="col-actions">
+            {% with manageable=user|can_manage:e %}
+            <div class="dropdown row-menu" data-dropdown data-dropdown-float>
+              <button type="button" class="icon-btn" data-dropdown-toggle aria-haspopup="menu" aria-expanded="false" title="{% translate "Actions" %}" aria-label="Actions for {{ e.full_name }}">{% include "core/partials/icon.html" with name="more" %}</button>
+              <div class="dropdown-menu" role="menu" hidden>
+                <a class="dropdown-item" role="menuitem" href="{% url 'employee_detail' e.pk %}">{% include "core/partials/icon.html" with name="eye" %}{% translate "View profile" %}</a>
+                {% if can_edit and manageable %}
+                <a class="dropdown-item" role="menuitem" href="{% url 'employee_edit' e.pk %}">{% include "core/partials/icon.html" with name="edit" %}{% translate "Edit" %}</a>
+                {% if e.pk != user.pk %}
+                <form method="post" action="{% url 'employee_toggle_status' e.pk %}">
+                  {% csrf_token %}<input type="hidden" name="next" value="{% url 'employee_list' %}">
+                  <button type="submit" class="dropdown-item" role="menuitem">{% if e.is_active %}{% include "core/partials/icon.html" with name="pause" %}{% translate "Deactivate" %}{% else %}{% include "core/partials/icon.html" with name="check" %}{% translate "Activate" %}{% endif %}</button>
+                </form>
+                {% endif %}
+                {% endif %}
+                {% if can_login_as and e.pk != user.pk and e.is_active and manageable %}
+                <div class="dropdown-sep"></div>
+                <form method="post" action="{% url 'login_as' e.pk %}">
+                  {% csrf_token %}
+                  <button type="submit" class="dropdown-item accent" role="menuitem">{% include "core/partials/icon.html" with name="login" %}{% translate "Log in as" %} {{ e.first_name }}</button>
+                </form>
+                {% endif %}
+                {% if can_delete and manageable and e.pk != user.pk %}
+                <div class="dropdown-sep"></div>
+                <button type="button" class="dropdown-item danger" role="menuitem"
+                  data-confirm data-url="{% url 'employee_delete' e.pk %}" data-title="Delete {{ e.full_name }}?"
+                  data-message="{% translate "Their record and sign-in account will be removed for good. To keep the record, deactivate them instead." %}">{% include "core/partials/icon.html" with name="trash" %}{% translate "Delete" %}</button>
+                {% endif %}
+              </div>
+            </div>
+            {% endwith %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if page.has_other_pages %}
+  <nav class="pager" aria-label="{% translate "Pages" %}">
+    <span class="muted small">{% translate "Showing" %} {{ page.start_index }}–{{ page.end_index }} {% translate "of" %} {{ page.paginator.count }}</span>
+    <div class="pager-links">
+      {% if page.has_previous %}<a class="pager-btn" href="{% qs page=page.previous_page_number %}" aria-label="{% translate "Previous page" %}">{% include "core/partials/icon.html" with name="chevron-left" %}</a>{% endif %}
+      {% for n in page.paginator.get_elided_page_range %}
+        {% if n == page.paginator.ELLIPSIS %}<span class="pager-gap">…</span>
+        {% elif n == page.number %}<span class="pager-btn is-current" aria-current="page">{{ n }}</span>
+        {% else %}<a class="pager-btn" href="{% qs page=n %}">{{ n }}</a>{% endif %}
+      {% endfor %}
+      {% if page.has_next %}<a class="pager-btn" href="{% qs page=page.next_page_number %}" aria-label="{% translate "Next page" %}">{% include "core/partials/icon.html" with name="chevron-right" %}</a>{% endif %}
+    </div>
+  </nav>
+  {% endif %}
+{% else %}
+  <div class="empty-state">
+    <span class="empty-icon">{% include "core/partials/icon.html" with name="search" %}</span>
+    {% if has_query %}
+      <h2>{% translate "No employees match" %}</h2>
+      <p>{% translate "Try a different search, or remove some filters." %}</p>
+      <a class="btn btn-outline btn-sm" href="{% url 'employee_list' %}" data-filter-reset>{% translate "Reset filters" %}</a>
+    {% else %}
+      <h2>{% translate "No employees yet" %}</h2>
+      <p>{% translate "Add your first employee to get started." %}</p>
+      {% if can_add %}<a class="btn btn-primary btn-sm" href="{% url 'employee_add' %}">{% include "core/partials/icon.html" with name="user-plus" %}<span>{% translate "Add employee" %}</span></a>{% endif %}
+    {% endif %}
+  </div>
+{% endif %}

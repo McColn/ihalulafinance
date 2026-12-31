@@ -1,0 +1,31 @@
+{% load ui %}{% load i18n %}{# Pending payrolls to approve or cancel. pending: payrolls with .decidable; next: where to return. #}
+  <div class="approval-list">
+    {% for p in pending %}
+    <article class="card approval-card">
+      <header class="approval-head">
+        <span class="period-badge big"><small>{{ p.period|date:"M" }}</small><strong>{{ p.period|date:"y" }}</strong></span>
+        <div class="approval-title">
+          <h2>{{ p.label }} <span class="status pill-amber">{% translate "Pending approval" %}</span></h2>
+          <p class="muted">{% translate "Submitted" %} {{ p.created_at|date:"d M Y, H:i" }} {% translate "by" %} {{ p.created_by.full_name|default:"—" }} ({{ p.created_at|timesince|cut_first }} {% translate "ago) · pay date" %} {{ p.pay_date|date:"d M Y" }}</p>
+        </div>
+        <div class="approval-actions">
+          <a class="btn btn-outline" href="{% url 'payroll_detail' p.pk %}">{% include "core/partials/icon.html" with name="eye" %}<span>{% translate "Review" %}</span></a>
+          {% if p.decidable %}
+          <button type="button" class="btn btn-outline danger-outline" data-open-modal="cancel-{{ p.pk }}">{% include "core/partials/icon.html" with name="x" %}<span>{% translate "Cancel" %}</span></button>
+          <button type="button" class="btn btn-success" data-open-modal="approve-{{ p.pk }}">{% include "core/partials/icon.html" with name="check" %}<span>{% translate "Approve" %}</span></button>
+          {% endif %}
+        </div>
+      </header>
+      <dl class="approval-figures">
+        <div><dt>{% translate "Employees" %}</dt><dd>{{ p.employee_count }}</dd></div>
+        <div><dt>{% translate "Gross" %}</dt><dd>{{ p.total_gross|money }}</dd></div>
+        <div><dt>{% translate "Deductions" %}</dt><dd class="minus">−{{ p.total_deductions|money }}</dd></div>
+        <div class="is-net"><dt>{% translate "Net pay" %}</dt><dd>{{ p.total_net|money }}</dd></div>
+        <div><dt>{% translate "Employer cost" %}</dt><dd>+{{ p.total_employer|money }}</dd></div>
+        <div class="is-total"><dt>{% translate "Total cost" %}</dt><dd>{{ p.total_cost|money }}</dd></div>
+      </dl>
+      {% if not p.decidable %}<p class="approval-note muted small">{% include "core/partials/icon.html" with name="info" %}{% translate "You submitted this payroll, so another approver must approve or cancel it." %}</p>{% endif %}
+    </article>
+    {% if p.decidable %}{% include "payroll/_decision_dialogs.html" with next=next %}{% endif %}
+    {% endfor %}
+  </div>

@@ -1,0 +1,30 @@
+{% load i18n %}{# Balance cards: include with balances=<list from services.balances> #}
+<div class="leave-balances">
+  {% for b in balances %}
+  <article class="leave-balance tone-{{ b.type.color }}{% if b.limited and b.available <= 0 %} is-empty{% endif %}">
+    <header>
+      <span class="leave-code">{{ b.type.code }}</span>
+      <strong>{{ b.type.name }}</strong>
+      {% if not b.type.paid %}<span class="tag tone-slate">{% translate "Unpaid" %}</span>{% endif %}
+    </header>
+    {% if b.limited %}
+      <p class="leave-left"><b>{{ b.available|floatformat:"-1" }}</b><span>{% translate "of" %} {{ b.entitled|floatformat:"-1" }} {% translate "day" %}{{ b.entitled|pluralize }} {% translate "left" %}</span></p>
+      <div class="leave-meter" role="img" aria-label="{{ b.percent }}% used">
+        <span class="is-taken" style="width: {% widthratio b.taken b.entitled 100 %}%"></span><span class="is-pending" style="width: {% widthratio b.pending b.entitled 100 %}%"></span>
+      </div>
+      <ul class="leave-figures">
+        <li><i class="dot is-taken"></i>{% translate "Taken" %} <b>{{ b.taken|floatformat:"-1" }}</b></li>
+        {% if b.pending %}<li><i class="dot is-pending"></i>{% translate "Waiting" %} <b>{{ b.pending|floatformat:"-1" }}</b></li>{% endif %}
+        {% if b.carried %}<li>{% translate "Carried over" %} <b>{{ b.carried|floatformat:"-1" }}</b></li>{% endif %}
+        {% if b.adjusted %}<li>{% translate "Adjusted" %} <b>{% if b.adjusted > 0 %}+{% endif %}{{ b.adjusted|floatformat:"-1" }}</b></li>{% endif %}
+      </ul>
+    {% else %}
+      <p class="leave-left"><b>{{ b.taken|floatformat:"-1" }}</b><span>{% translate "day" %}{{ b.taken|pluralize }} {% translate "taken · no yearly limit" %}</span></p>
+      {% if b.pending %}<ul class="leave-figures"><li><i class="dot is-pending"></i>{% translate "Waiting" %} <b>{{ b.pending|floatformat:"-1" }}</b></li></ul>{% endif %}
+    {% endif %}
+    <footer>{{ b.type.days_per_year|default_if_none:"Unlimited" }}{% if b.type.limited %} {{ b.type.get_count_display|lower }} {% translate "a year" %}{% endif %}{% if b.type.needs_certificate %} · {{ b.type.certificate_label|lower }} {% translate "needed" %}{% endif %}</footer>
+  </article>
+  {% empty %}
+  <p class="soft-empty">{% include "core/partials/icon.html" with name="info" %}{% translate "No leave types are set up yet." %}</p>
+  {% endfor %}
+</div>

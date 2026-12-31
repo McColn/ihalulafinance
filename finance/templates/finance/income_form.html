@@ -1,0 +1,73 @@
+{% extends "core/panel.html" %}
+{% load i18n %}
+{% load ui %}
+
+{% block title %}{% if income %}{% translate "Edit money in" %}{% else %}{% translate "Record money in" %}{% endif %}{% endblock %}
+{% block topbar_title %}{% translate "Cash flow" %}{% endblock %}
+{% block breadcrumb %}
+<nav class="breadcrumb">
+  <a href="{% url 'cash_flow' %}">{% translate "Cash flow" %}</a><span>/</span>
+  {% if perms.finance.view_income %}<a href="{% url 'income_list' %}">{% translate "Money in" %}</a><span>/</span>{% endif %}
+  <span>{% if income %}{% translate "Edit" %}{% else %}{% translate "Record" %}{% endif %}</span>
+</nav>
+{% endblock %}
+{% block actions %}{% if not income %}{% include "finance/_in_tabs.html" with tab="record" %}{% endif %}{% endblock %}
+{% block heading %}{% if income %}{% translate "Edit money in" %}{% else %}{% translate "Record money in" %}{% endif %}{% endblock %}
+{% block subheading %}<p class="page-sub">{% if income %}{% translate "Recorded" %} {{ income.created_at|date:"d M Y, H:i" }}{% if income.created_by %} {% translate "by" %} {{ income.created_by.full_name }}{% endif %}.{% else %}{% translate "Money the company received: a sale, a client's payment, a grant, a loan… It shows on the cash flow next to the expenses." %}{% endif %}</p>{% endblock %}
+
+{% block content %}
+<form method="post" enctype="multipart/form-data" class="form" novalidate data-form>
+  {% csrf_token %}
+  {% if form.errors %}
+    <div class="alert alert-error" role="alert">{% include "core/partials/icon.html" with name="alert" %}<span>{% translate "Please correct the highlighted fields." %}{% for e in form.non_field_errors %} {{ e }}{% endfor %}</span></div>
+  {% endif %}
+
+  <section class="card form-card">
+    <h2 class="card-title">{% include "core/partials/icon.html" with name="download" %}{% translate "What came in" %}</h2>
+    <div class="form-grid">
+      {% include "core/partials/field.html" with field=form.title wide=True %}
+      {% include "core/partials/field.html" with field=form.amount icon="wallet" %}
+      {% include "core/partials/field.html" with field=form.date icon="calendar" %}
+      {% include "core/partials/field.html" with field=form.category icon="layers" %}
+      {% include "core/partials/field.html" with field=form.received_from icon="user" %}
+    </div>
+  </section>
+
+  <section class="card form-card">
+    <h2 class="card-title">{% include "core/partials/icon.html" with name="banknote" %}{% translate "How it was received" %}</h2>
+    <div class="form-grid">
+      {% include "core/partials/field.html" with field=form.method icon="banknote" %}
+      {% include "core/partials/field.html" with field=form.account icon="building" %}
+      {% include "core/partials/field.html" with field=form.reference icon="note" %}
+      {% include "payments/_file_field.html" with field=form.attachment %}
+      {% if income.attachment %}<label class="check small is-wide"><input type="checkbox" name="remove_attachment" value="1"><span>{% translate "Remove the attached" %} <a class="link" href="{{ income.attachment.url }}" target="_blank" rel="noopener">{{ income.attachment_name }}</a></span></label>{% endif %}
+      {% include "core/partials/field.html" with field=form.notes %}
+    </div>
+  </section>
+
+  {% include "employees/_pay_datalists.html" %}
+  <div class="form-actions sticky">
+    {% if can_delete %}<button type="button" class="btn btn-ghost text-danger" data-open-modal="delete-income">{% include "core/partials/icon.html" with name="trash" %}<span>{% translate "Delete" %}</span></button>{% endif %}
+    <a class="btn btn-ghost" href="{% if perms.finance.view_income %}{% url 'income_list' %}{% else %}{% url 'cash_flow' %}{% endif %}">{% translate "Cancel" %}</a>
+    {% if not income %}<button type="submit" name="another" value="1" class="btn btn-outline" data-loading-text="{% translate "Saving…" %}">{% include "core/partials/icon.html" with name="plus" %}<span>{% translate "Save &amp; record another" %}</span></button>{% endif %}
+    <button type="submit" class="btn btn-primary" data-loading-text="{% translate "Saving…" %}">{% include "core/partials/icon.html" with name="tick" %}<span>{% if income %}{% translate "Save changes" %}{% else %}{% translate "Record money in" %}{% endif %}</span></button>
+  </div>
+</form>
+
+{% if can_delete %}
+<dialog class="modal modal-sm" id="delete-income" data-modal aria-labelledby="delete-income-title">
+  <form method="post" action="{% url 'income_delete' income.pk %}">
+    {% csrf_token %}
+    <div class="modal-body confirm-body">
+      <span class="confirm-icon tone-rose">{% include "core/partials/icon.html" with name="trash" %}</span>
+      <h2 id="delete-income-title">{% translate "Delete this money in record?" %}</h2>
+      <p>“{{ income.title }}” — {{ company.currency }} {{ income.amount|money }} {% translate "from" %} {{ income.received_from }}{% translate ". It disappears from the cash flow. This cannot be undone." %}</p>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn btn-ghost" data-modal-close>{% translate "Keep it" %}</button>
+      <button type="submit" class="btn btn-danger">{% include "core/partials/icon.html" with name="trash" %}<span>{% translate "Delete" %}</span></button>
+    </div>
+  </form>
+</dialog>
+{% endif %}
+{% endblock %}

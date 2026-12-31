@@ -1,0 +1,73 @@
+{% extends "core/panel.html" %}
+
+{% load i18n %}
+{% block title %}{% if asset %}{% translate "Edit" %} {{ asset.tag }}{% else %}{% translate "Add asset" %}{% endif %}{% endblock %}
+{% block topbar_title %}{% translate "Assets" %}{% endblock %}
+{% block breadcrumb %}
+<nav class="breadcrumb">
+  {% if perms.assets.view_asset %}<a href="{% url 'asset_list' %}">{% translate "Asset register" %}</a><span>/</span>{% endif %}
+  {% if asset %}<a href="{% url 'asset_detail' asset.pk %}">{{ asset.tag }}</a><span>/</span><span>{% translate "Edit" %}</span>{% else %}<span>{% translate "Add asset" %}</span>{% endif %}
+</nav>
+{% endblock %}
+{% block heading %}{% if asset %}{% translate "Edit" %} {{ asset.tag }} · {{ asset.name }}{% else %}{% translate "Add asset" %}{% endif %}{% endblock %}
+{% block subheading %}<p class="page-sub">{% if asset %}{% translate "The holder and the status change with Assign, Return and Change status on the asset's page, so its history stays right." %}{% elif copy %}{% translate "A copy of the previous asset: change the serial number and anything that differs." %}{% else %}{% translate "Only the name and category are required; the more you fill in, the more useful the register." %}{% endif %}</p>{% endblock %}
+
+{% block content %}
+<form method="post" enctype="multipart/form-data" class="form" novalidate data-form>
+  {% csrf_token %}
+  {% if form.errors %}
+    <div class="alert alert-error" role="alert">{% include "core/partials/icon.html" with name="alert" %}<span>{% translate "Please correct the highlighted fields." %}{% for e in form.non_field_errors %} {{ e }}{% endfor %}</span></div>
+  {% endif %}
+
+  <div class="form-layout">
+    <nav class="form-nav" aria-label="{% translate "Form sections" %}">
+      {% for s in form.sections %}<a href="#section-{{ forloop.counter }}">{% include "core/partials/icon.html" with name=s.icon %}<span>{{ s.title }}</span></a>{% endfor %}
+    </nav>
+
+    <div class="form-sections">
+      {% for s in form.sections %}
+      <section class="card form-card" id="section-{{ forloop.counter }}">
+        <h2 class="card-title">{% include "core/partials/icon.html" with name=s.icon %}{{ s.title }}</h2>
+        <div class="form-grid">
+          {% for field in s.fields %}
+            {% if field.name == "photo" %}
+              <div class="field is-wide photo-field{% if field.errors %} has-error{% endif %}">
+                <span class="photo-preview" data-photo-preview>{% if asset.photo %}<img src="{{ asset.photo.url }}" alt="">{% else %}{% include "core/partials/icon.html" with name="camera" %}{% endif %}</span>
+                <div>
+                  <label class="btn btn-outline btn-sm" for="{{ field.id_for_label }}">{% include "core/partials/icon.html" with name="camera" %}<span>{% if asset.photo %}{% translate "Change photo" %}{% else %}{% translate "Add a photo" %}{% endif %}</span></label>
+                  {{ field }}
+                  {% if asset.photo %}<label class="check small"><input type="checkbox" name="remove_photo" value="1"><span>{% translate "Remove photo" %}</span></label>{% endif %}
+                  {% for error in field.errors %}<small class="error">{{ error }}</small>{% empty %}<small class="hint">{% translate "JPG, PNG or WebP, up to 5 MB." %}</small>{% endfor %}
+                </div>
+              </div>
+            {% elif field.name == "attachment" %}
+              {% include "payments/_file_field.html" with field=field %}
+              {% if asset.attachment %}<p class="small muted is-wide">{% translate "Current file:" %} <a class="link" href="{{ asset.attachment.url }}" target="_blank" rel="noopener">{{ asset.attachment_name }}</a> {% translate "(choose a new one to replace it)" %}</p>{% endif %}
+            {% elif field.name == "useful_life_years" %}
+              <div class="dep-field" data-dep-show="straight">{% include "core/partials/field.html" with field=field %}</div>
+            {% elif field.name == "depreciation_rate" %}
+              <div class="dep-field" data-dep-show="reducing">{% include "core/partials/field.html" with field=field %}</div>
+            {% elif field.name == "salvage_value" %}
+              <div class="dep-field" data-dep-show="straight reducing">{% include "core/partials/field.html" with field=field %}</div>
+            {% elif field.name == "record_purchase" or field.name == "description" or field.name == "notes" %}
+              {% include "core/partials/field.html" with field=field wide=True %}
+            {% else %}
+              {% include "core/partials/field.html" with field=field %}
+            {% endif %}
+          {% endfor %}
+        </div>
+        {% if s.icon == "wallet" and asset.purchase_expense %}<p class="small muted">{% translate "The purchase is recorded in expenses (" %}{{ asset.purchase_expense.date|date:"d M Y" }}).</p>{% endif %}
+      </section>
+      {% endfor %}
+    </div>
+  </div>
+
+  {% include "assets/_datalists.html" %}
+  {{ life_by_category|json_script:"asset-lives" }}
+  <div class="form-actions sticky">
+    <a class="btn btn-ghost" href="{% if asset %}{% url 'asset_detail' asset.pk %}{% else %}{% url 'asset_list' %}{% endif %}">{% translate "Cancel" %}</a>
+    {% if not asset %}<button type="submit" name="another" value="1" class="btn btn-outline" data-loading-text="{% translate "Saving…" %}">{% include "core/partials/icon.html" with name="copy" %}<span>{% translate "Save &amp; add a similar one" %}</span></button>{% endif %}
+    <button type="submit" class="btn btn-primary" data-loading-text="{% translate "Saving…" %}">{% include "core/partials/icon.html" with name="tick" %}<span>{% if asset %}{% translate "Save changes" %}{% else %}{% translate "Add to the register" %}{% endif %}</span></button>
+  </div>
+</form>
+{% endblock %}

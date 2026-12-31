@@ -1,0 +1,4 @@
+{% load i18n %}<nav class="view-toggle" aria-label="{% translate "Money in" %}">
+  <a href="{% url 'income_collect' %}" class="{% if tab == 'collect' %}is-active{% endif %}">{% include "core/partials/icon.html" with name="download" %}<span>{% translate "Collect with Snippe" %}</span></a>
+  <a href="{% url 'income_add' %}" class="{% if tab == 'record' %}is-active{% endif %}">{% include "core/partials/icon.html" with name="note" %}<span>{% translate "Already received" %}</span></a>
+</nav>

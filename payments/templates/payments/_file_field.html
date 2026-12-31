@@ -1,0 +1,11 @@
+{% load i18n %}{# A friendly file picker: include with field=<bound FileField> #}
+<div class="field is-wide{% if field.errors %} has-error{% endif %}">
+  <span class="field-label">{{ field.label }}</span>
+  <label class="file-drop" data-file-drop>
+    {{ field }}
+    <span class="file-drop-icon">{% include "core/partials/icon.html" with name="paperclip" %}</span>
+    <span class="file-drop-text"><strong data-file-name>{% translate "Attach a file" %}</strong><small>{% translate "PDF, image, Word or Excel · up to 10 MB" %}</small></span>
+    <span class="btn btn-outline btn-sm" aria-hidden="true">{% translate "Browse" %}</span>
+  </label>
+  {% for error in field.errors %}<small class="error">{{ error }}</small>{% empty %}{% if field.help_text %}<small class="hint">{{ field.help_text }}</small>{% endif %}{% endfor %}
+</div>

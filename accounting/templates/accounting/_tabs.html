@@ -1,0 +1,8 @@
+{% load i18n %}{# Switch between the statements: include with here="bs|pl|tb|accounts|journal" #}
+<nav class="year-switch kind-filter books-tabs" aria-label="{% translate "Books" %}">
+  <a href="{% url 'balance_sheet' %}" class="{% if here == 'bs' %}is-active{% endif %}">{% include "core/partials/icon.html" with name="layers" %}<span>{% translate "Balance sheet" %}</span></a>
+  <a href="{% url 'income_statement' %}" class="{% if here == 'pl' %}is-active{% endif %}">{% include "core/partials/icon.html" with name="trend" %}<span>{% translate "Income statement" %}</span></a>
+  <a href="{% url 'trial_balance' %}" class="{% if here == 'tb' %}is-active{% endif %}">{% include "core/partials/icon.html" with name="sliders" %}<span>{% translate "Trial balance" %}</span></a>
+  <a href="{% url 'account_list' %}" class="{% if here == 'accounts' %}is-active{% endif %}">{% include "core/partials/icon.html" with name="library" %}<span>{% translate "Accounts &amp; ledger" %}</span></a>
+  <a href="{% url 'journal_list' %}" class="{% if here == 'journal' %}is-active{% endif %}">{% include "core/partials/icon.html" with name="note" %}<span>{% translate "Journal" %}</span></a>
+</nav>

@@ -1,0 +1,6 @@
+{% load i18n %}{# include with here="overview|adjustments|periods" #}
+<nav class="year-switch kind-filter books-tabs" aria-label="{% translate "Budget" %}">
+  <a href="{% url 'budget_overview' %}{% if period %}?period={{ period.pk }}{% endif %}" class="{% if here == 'overview' %}is-active{% endif %}">{% include "core/partials/icon.html" with name="pie" %}<span>{% translate "Budget tracking" %}</span></a>
+  <a href="{% url 'budget_adjustments' %}{% if period %}?period={{ period.pk }}{% endif %}" class="{% if here == 'adjustments' %}is-active{% endif %}">{% include "core/partials/icon.html" with name="plus" %}<span>{% translate "Fund additions" %}</span></a>
+  {% if perms.budgets.manage_budget %}<a href="{% url 'budget_periods' %}" class="{% if here == 'periods' %}is-active{% endif %}">{% include "core/partials/icon.html" with name="calendar" %}<span>{% translate "Budget periods" %}</span></a>{% endif %}
+</nav>

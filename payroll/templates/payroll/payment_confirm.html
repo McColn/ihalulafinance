@@ -1,0 +1,67 @@
+{% extends "core/panel.html" %}
+{% load i18n %}
+{% load ui %}
+
+{% block title %}{% translate "Approve payments" %}{% endblock %}
+{% block topbar_title %}{% translate "Approvals" %}{% endblock %}
+{% block breadcrumb %}<nav class="breadcrumb"><a href="{% url 'approvals' %}">{% translate "Approvals" %}</a><span>/</span><span>{% translate "Release" %}</span></nav>{% endblock %}
+{% block heading %}{% translate "Release payroll payments" %}{% endblock %}
+{% block subheading %}<p class="page-sub">{{ payments|length }} {% translate "payment" %}{{ payments|length|pluralize }} · {{ currency }} {{ total|money }} {% translate "to the accounts below" %}</p>{% endblock %}
+
+{% block content %}
+<div class="review-grid">
+  <section class="card">
+    <header class="section-head">
+      <span class="section-icon tone-violet">{% include "core/partials/icon.html" with name="lock" %}</span>
+      <div><h2>{% translate "Enter your approval code" %}</h2>
+        <p>{% if console %}{% translate "SMS is not connected yet: the code is printed in the console (terminal) running the server." %}{% else %}{% translate "Sent by SMS to" %} {{ sent_to }}.{% endif %} {% if live %}{% translate "It works once, for" %} {{ token.expires_at|timeuntil }} {% translate "more." %}{% endif %}</p></div>
+    </header>
+    {% if code_error %}<div class="alert alert-error" role="alert">{% include "core/partials/icon.html" with name="alert" %}<span>{{ code_error }}</span></div>{% endif %}
+    {% if live %}
+    <form method="post" class="form" novalidate data-form>
+      {% csrf_token %}
+      {% for i in ids %}<input type="hidden" name="ids" value="{{ i }}">{% endfor %}
+      <div class="field">
+        <label class="field-label" for="code">{% translate "6-digit code" %} <span class="req">*</span></label>
+        <div class="control"><input id="code" name="code" class="otp-input" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required autofocus placeholder="••••••"></div>
+        {% if token.attempts %}<small class="error">{{ token.attempts }} {% translate "wrong tr" %}{{ token.attempts|pluralize:"y,ies" }} {% translate "so far." %}</small>{% endif %}
+      </div>
+      <label class="decision-note"><span>{% translate "Note" %} <em class="muted">{% translate "(optional)" %}</em></span><textarea name="note" rows="2" placeholder="{% translate "e.g. Released for 28th payday" %}"></textarea></label>
+      <div class="form-actions">
+        <a class="btn btn-ghost" href="{% url 'approvals' %}">{% translate "Back" %}</a>
+        <button type="submit" class="btn btn-success" data-loading-text="{% translate "Releasing…" %}">{% include "core/partials/icon.html" with name="check" %}<span>{% translate "Approve &amp; release" %} {{ currency }} {{ total|money }}</span></button>
+      </div>
+    </form>
+    {% else %}
+    <p class="soft-empty">{% include "core/partials/icon.html" with name="info" %}{% translate "This code can no longer be used (expired, used, replaced or too many wrong tries). Press “Send a new code” below." %}</p>
+    {% endif %}
+    <form method="post" action="{% url 'payment_token' %}" class="resend-form" data-form>
+      {% csrf_token %}
+      {% for i in ids %}<input type="hidden" name="ids" value="{{ i }}">{% endfor %}
+      <button type="submit" class="btn btn-ghost btn-sm" data-loading-text="{% translate "Sending…" %}">{% include "core/partials/icon.html" with name="send" %}<span>{% translate "Send a new code" %}</span></button>
+    </form>
+  </section>
+
+  <section class="card">
+    <header class="section-head">
+      <span class="section-icon tone-green">{% include "core/partials/icon.html" with name="banknote" %}</span>
+      <div><h2>{% translate "What you are approving" %}</h2></div>
+    </header>
+    {% for g in groups %}
+      <p class="card-subtitle">{% translate "Payroll ·" %} {{ g.payroll.label }}</p>
+      <ul class="expense-lines">
+        {% for p in g.payments %}
+        <li>
+          <span class="pay-name tone-{{ p.category_tone }}"><i></i><span><strong>{{ p.title }}</strong>
+            <small>{% if p.is_net %}{{ p.line_list|length }} {% translate "employees' accounts" %}{% else %}{% for l in p.line_list %}{{ l.institution }} <span class="mono">{{ l.account_number }}</span>{% if l.reference %} {% translate "· ref" %} {{ l.reference }}{% endif %}{% endfor %}{% endif %} {% translate "· sent by" %} {{ p.initiated_by.full_name|default:"—" }}</small>
+            {% if p.by_snippe and p.by_hand %}<small><strong>{% translate "Paid by hand, not by Snippe:" %}</strong> {% for l in p.by_hand %}{{ l.name }} ({{ l.amount|money }}){% if not forloop.last %}, {% endif %}{% endfor %}</small>{% endif %}</span></span>
+          <strong>{{ p.due|money }}</strong>
+        </li>
+        {% endfor %}
+      </ul>
+    {% endfor %}
+    <div class="expense-total"><span>{% translate "Total released" %}</span><strong>{{ currency }} {{ total|money }}</strong></div>
+    {% if transfers %}<p class="small">{% if snippe_test %}<span class="tag tone-amber">{% translate "Test" %}</span> {% endif %}{% translate "Your code makes Snippe send the money at once. Number of transfers:" %} <strong>{{ transfers }}</strong>. {% translate "Snippe's fee for each comes on top, so the Snippe account needs a little more than this total." %}</p>{% endif %}
+  </section>
+</div>
+{% endblock %}

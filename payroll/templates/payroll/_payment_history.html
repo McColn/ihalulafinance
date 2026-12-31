@@ -1,0 +1,15 @@
+{% load ui %}{% load i18n %}{# Payment history timeline: "actions" (PaymentAction), "show_payment" to name the payment on each step. #}
+<ol class="timeline">
+  {% for a in actions %}
+  <li class="tone-{{ a.tone }}">
+    <span class="timeline-dot">{% include "core/partials/icon.html" with name=a.icon %}</span>
+    <div class="timeline-body">
+      <p><strong>{{ a.get_kind_display }}</strong>{% if show_payment %} · <a class="link" href="{% url 'payroll_payment' a.payment.pk %}">{{ a.payment.title }} · {{ a.payment.payroll.label }}</a>{% endif %}{% if a.by %} {% translate "by" %} {{ a.by.full_name }}{% endif %}</p>
+      <small class="muted">{{ a.at|date:"d M Y, H:i" }}{% if show_payment %} · {{ a.payment.payroll.currency }} {{ a.payment.amount|money }} {% translate "to" %} {{ a.payment.payee }}{% endif %}</small>
+      {% if a.note %}<blockquote>{{ a.note }}</blockquote>{% endif %}
+    </div>
+  </li>
+  {% empty %}
+  <li class="timeline-empty muted">{% translate "No steps recorded." %}</li>
+  {% endfor %}
+</ol>

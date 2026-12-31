@@ -1,0 +1,80 @@
+{% extends "core/panel.html" %}
+{% load i18n %}
+{% load ui %}
+
+{% block title %}{% translate "Filing queue · Documents" %}{% endblock %}
+{% block topbar_title %}{% translate "Documents" %}{% endblock %}
+{% block breadcrumb %}<nav class="breadcrumb"><a href="{% url 'library' %}">{% translate "Documents" %}</a><span>/</span><span>{% translate "Filing queue" %}</span></nav>{% endblock %}
+{% block heading %}{% translate "Filing queue" %}{% endblock %}
+{% block actions %}<a class="btn btn-outline" href="{% url 'library' %}">{% include "core/partials/icon.html" with name="library" %}<span>{% translate "Open the library" %}</span></a>{% endblock %}
+
+{% block content %}
+<div class="stat-grid pay-cards">
+  {% for s in stats %}
+  <div class="stat-card is-static tone-{{ s.tone }}"><span class="stat-icon">{% include "core/partials/icon.html" with name=s.icon %}</span>
+    <span class="stat-body"><small>{{ s.label }}</small><strong>{{ s.value }}</strong><em>{{ s.note }}</em></span></div>
+  {% endfor %}
+</div>
+
+{% if not has_folders %}
+<div class="alert alert-error" role="alert">{% include "core/partials/icon.html" with name="alert" %}<span>{% translate "The library has no folders yet." %} <a class="link" href="{% url 'library' %}">{% translate "Create them in the library" %}</a> {% translate "before filing." %}</span></div>
+{% endif %}
+
+<nav class="view-toggle req-tabs" aria-label="{% translate "Show" %}">
+  <a href="?" class="{% if tab == 'waiting' %}is-active{% endif %}">{% include "core/partials/icon.html" with name="inbox" %}<span>{% translate "Waiting" %}</span>{% if waiting %}<em class="count">{{ waiting|length }}</em>{% endif %}</a>
+  <a href="?tab=filed" class="{% if tab == 'filed' %}is-active{% endif %}">{% include "core/partials/icon.html" with name="archive" %}<span>{% translate "Recently filed" %}</span></a>
+</nav>
+
+<section class="card table-card">
+  {% if tab == "waiting" %}
+    {% if waiting %}
+    <div class="req-list">
+      {% for d in waiting %}
+      <div class="req-row doc-row queue-row">
+        {% include "documents/_file_tile.html" with f=d %}
+        <span class="req-main">
+          <span class="req-top"><code class="req-no">{{ d.number }}</code><span class="tag tone-{{ d.category_tone }}">{{ d.get_category_display }}</span>{% include "documents/_level_tag.html" with f=d %}{% if d.is_receipt %}<span class="tag tone-green">{% include "core/partials/icon.html" with name="receipt" %}{% translate "Payment receipt" %}</span>{% endif %}</span>
+          <a class="req-title" href="{% url 'document_detail' d.pk %}">{{ d.title }}</a>
+          <small class="req-meta">{% translate "From" %} <b>{{ d.uploaded_by.full_name|default:"—" }}</b>{% if d.department %}, {{ d.department.name }}{% endif %} · {{ d.original_name }} · {{ d.size|filesizeformat }}</small>
+        </span>
+        <span class="req-holder">
+          {% include "core/partials/avatar.html" with person=d.approved_by size="sm" %}
+          <span><small>{% if d.is_receipt %}{% translate "Paid by · received" %} {{ d.approved_at|timesince }} {% translate "ago" %}{% else %}{% translate "Approved" %} {{ d.approved_at|timesince }} {% translate "ago" %}{% endif %}</small><b>{{ d.approved_by.full_name|default:"—" }}</b></span>
+        </span>
+        <span class="req-state">
+          <a class="btn btn-primary btn-sm" href="{% url 'document_organize' d.pk %}">{% include "core/partials/icon.html" with name="folder" %}<span>{% translate "File it" %}</span></a>
+          {% if d.previewable %}<a class="link small" href="{% url 'document_view' d.pk %}">{% translate "Preview" %}</a>{% endif %}
+        </span>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <span class="empty-icon tone-green">{% include "core/partials/icon.html" with name="check" %}</span>
+      <h2>{% translate "All filed" %}</h2><p>{% translate "Nothing is waiting. When a Director approves a document it appears here and you are notified." %}</p>
+    </div>
+    {% endif %}
+  {% else %}
+    {% if filed %}
+    <div class="table-wrap">
+      <table class="data-table doc-table">
+        <thead><tr><th>{% translate "Document" %}</th><th>{% translate "Classification" %}</th><th>{% translate "Folder" %}</th><th>{% translate "Filed" %}</th><th class="cell-actions"><span class="sr-only">{% translate "Actions" %}</span></th></tr></thead>
+        <tbody>
+          {% for d in filed %}
+          <tr>
+            <td><a class="doc-cell" href="{% url 'document_detail' d.pk %}">{% include "documents/_file_tile.html" with f=d %}<span><strong>{{ d.title }}</strong><small><code class="req-no">{{ d.number }}</code>{% if d.reference %} · {{ d.reference }}{% endif %}</small></span></a></td>
+            <td>{% include "documents/_level_tag.html" with f=d %}</td>
+            <td>{% if d.folder %}<a class="link folder-link" href="{% url 'library_folder' d.folder.pk %}">{% include "core/partials/icon.html" with name="folder" %}{{ d.folder.path_label }}</a>{% endif %}</td>
+            <td class="nowrap">{{ d.filed_at|date:"d M Y" }}<small class="muted block">{{ d.filed_by.full_name|default:"" }}</small></td>
+            <td class="cell-actions"><a class="icon-btn sm" href="{% url 'document_organize' d.pk %}" title="{% translate "Organise" %}" aria-label="Organise {{ d.title }}">{% include "core/partials/icon.html" with name="key" %}</a></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state"><span class="empty-icon">{% include "core/partials/icon.html" with name="archive" %}</span><h2>{% translate "Nothing filed yet" %}</h2></div>
+    {% endif %}
+  {% endif %}
+</section>
+{% endblock %}

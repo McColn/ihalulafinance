@@ -1,0 +1,15 @@
+{% load i18n %}{# form = a form with SignatureFields, current_url = picture now on file (or empty) #}
+<div class="signature-box" data-signature>
+  {% if current_url %}
+    <p class="field-label">{% translate "Current signature" %}</p>
+    <div class="signature-current"><img src="{{ current_url }}" alt="{% translate "Signature" %}"></div>
+    <label class="check small">{{ form.remove_signature }}<span>{% translate "Remove signature" %}</span></label>
+  {% endif %}
+  <p class="field-label">{% translate "Draw the signature here (finger or mouse)" %}</p>
+  <canvas class="signature-pad" width="600" height="200" data-signature-pad aria-label="{% translate "Signature drawing area" %}"></canvas>
+  <p><button type="button" class="btn btn-ghost btn-sm" data-signature-clear>{% translate "Clear drawing" %}</button></p>
+  {{ form.signature_data }}
+  <label class="field-label" for="{{ form.signature_file.id_for_label }}">{% translate "Or attach a picture of the signature" %}</label>
+  {{ form.signature_file }}
+  {% for error in form.signature_file.errors %}<small class="error">{{ error }}</small>{% empty %}<small class="hint">{% translate "PNG or JPG, up to 3 MB. White paper is removed automatically." %}</small>{% endfor %}
+</div>

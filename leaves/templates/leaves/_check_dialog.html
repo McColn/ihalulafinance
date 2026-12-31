@@ -1,0 +1,24 @@
+{% load i18n %}{# Verify a certificate: include with req, id (per_row=True adds -pk), form, open_it (optional), next (optional URL) #}
+<dialog class="modal" id="{{ id }}{% if per_row %}-{{ req.pk }}{% endif %}" data-modal aria-labelledby="{{ id }}{% if per_row %}-{{ req.pk }}{% endif %}-title"{% if open_it == "check" %} data-open-on-load{% endif %}>
+  <form method="post" action="{% url 'leave_act' req.pk 'check' %}" class="form" data-form novalidate>
+    {% csrf_token %}
+    {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+    <div class="modal-body">
+      <h2 id="{{ id }}{% if per_row %}-{{ req.pk }}{% endif %}-title">{% translate "Verify" %} {{ req.leave_type.certificate_label|lower }} · {{ req.number }}</h2>
+      <p class="muted small">{{ req.employee.full_name }}, {{ req.start_date|date:"d M" }} – {{ req.end_date|date:"d M Y" }} ({{ req.days|floatformat:"-1" }} {% translate "day" %}{{ req.days|pluralize }}).
+        {% if req.certificate %}<a class="link" href="{% url 'leave_file' req.pk 'certificate' %}?view=1" target="_blank" rel="noopener">{% translate "Open the certificate" %}</a>{% endif %}</p>
+      <div class="field{% if form.verdict.errors %} has-error{% endif %}">
+        <span class="field-label">{% translate "Your check" %}</span>
+        <div class="choice-cards">
+          {% for c in form.verdict %}<label class="choice-card">{{ c.tag }}<span class="choice-body">{% if c.data.value == "ok" %}<strong>{% include "core/partials/icon.html" with name="check" %}{% translate "Verified" %}</strong><small>{% translate "Signed and stamped, the dates match." %}</small>{% else %}<strong>{% include "core/partials/icon.html" with name="x" %}{% translate "Not accepted" %}</strong><small>{{ req.employee.first_name }} {% translate "is asked to upload it again." %}</small>{% endif %}</span></label>{% endfor %}
+        </div>
+        {% for e in form.verdict.errors %}<small class="error">{{ e }}</small>{% endfor %}
+      </div>
+      {% include "core/partials/field.html" with field=form.note %}
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn btn-ghost" data-modal-close>{% translate "Cancel" %}</button>
+      <button type="submit" class="btn btn-primary" data-loading-text="{% translate "Saving…" %}">{% include "core/partials/icon.html" with name="check" %}<span>{% translate "Save" %}</span></button>
+    </div>
+  </form>
+</dialog>

@@ -1,0 +1,16 @@
+{% load ui l10n %}{% localize off %}{# A single-series column chart. bars: label, full, value, height (0-100), url, optional current/pending; ticks: label, at (0-100). money=True formats values as money. #}
+<div class="vchart" role="img" aria-label="{{ label }}">
+  <div class="vchart-plot">
+    {% for t in ticks %}<span class="vchart-line" style="bottom: {{ t.at }}%"><i>{{ t.label }}</i></span>{% endfor %}
+    <div class="vchart-cols">
+      {% for b in bars %}
+        <a class="vchart-col{% if b.current %} is-current{% endif %}{% if b.pending %} is-pending{% endif %}" href="{{ b.url }}"
+           data-tip-title="{{ b.full }}" data-tip="{% if money %}TZS {{ b.value|money }}{% if b.status %} · {{ b.status }}{% endif %}{% else %}{{ b.value }} {{ unit }}{% endif %}">
+          {% if b.value %}<span class="vchart-bar" style="height: {{ b.height }}%"></span>{% endif %}
+        </a>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="vchart-x">{% for b in bars %}<span{% if b.current %} class="is-current"{% endif %}>{{ b.label }}</span>{% endfor %}</div>
+</div>
+{% endlocalize %}

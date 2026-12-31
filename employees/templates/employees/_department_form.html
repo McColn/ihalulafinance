@@ -1,0 +1,26 @@
+{% load i18n %}<form method="post" action="{% if editing.pk %}{% url 'department_edit' editing.pk %}{% else %}{% url 'department_add' %}{% endif %}" class="form" novalidate data-form>
+  {% csrf_token %}
+  <div class="modal-head">
+    <span class="modal-icon">{% include "core/partials/icon.html" with name="layers" %}</span>
+    <div><h2>{% if editing.pk %}{% translate "Edit department" %}{% else %}{% translate "New department" %}{% endif %}</h2></div>
+    <button type="button" class="icon-btn ghost" data-modal-close aria-label="{% translate "Close" %}">{% include "core/partials/icon.html" with name="x" %}</button>
+  </div>
+  <div class="modal-body">
+    <div class="form-grid">
+      {% include "core/partials/field.html" with field=form.name %}
+      {% include "core/partials/field.html" with field=form.code %}
+      {% include "core/partials/field.html" with field=form.head %}
+      <fieldset class="field">
+        <legend class="field-label">{% translate "Colour" %}</legend>
+        <div class="swatches">
+          {% for choice in form.color %}<label class="swatch tone-{{ choice.data.value }}" title="{{ choice.choice_label }}">{{ choice.tag }}<span></span></label>{% endfor %}
+        </div>
+      </fieldset>
+      {% include "core/partials/field.html" with field=form.description %}
+    </div>
+  </div>
+  <div class="modal-foot">
+    <button type="button" class="btn btn-ghost" data-modal-close>{% translate "Cancel" %}</button>
+    <button type="submit" class="btn btn-primary" data-loading-text="{% translate "Saving…" %}">{% include "core/partials/icon.html" with name="tick" %}<span>{% translate "Save" %}</span></button>
+  </div>
+</form>

@@ -1,0 +1,131 @@
+{% extends "core/panel.html" %}
+{% load i18n %}
+{% load ui %}
+
+{% block title %}{{ ar.number }} · {% translate "Access request" %}{% endblock %}
+{% block topbar_title %}{% translate "Documents" %}{% endblock %}
+{% block breadcrumb %}<nav class="breadcrumb"><a href="{% url 'library' %}">{% translate "Documents" %}</a><span>/</span><a href="{% url 'access_list' %}">{% translate "Access requests" %}</a><span>/</span><span>{{ ar.number }}</span></nav>{% endblock %}
+{% block heading %}{% translate "Access to" %} “{{ ar.target_name }}”{% endblock %}
+{% block subheading %}<p class="page-sub"><code class="req-no">{{ ar.number }}</code> · {% translate "asked" %} {{ ar.created_at|date:"d M Y, H:i" }} {% translate "by" %} {{ ar.requester.full_name }}</p>{% endblock %}
+{% block actions %}<span class="status pill-{{ ar.tone }} status-lg">{{ ar.get_status_display }}</span>{% endblock %}
+
+{% block content %}
+{% include "documents/_tabs.html" %}
+
+{% if can_decide %}
+  <div class="decision-banner tone-amber">
+    <span class="section-icon tone-amber">{% include "core/partials/icon.html" with name="inbox" %}</span>
+    <div><strong>{% translate "Waiting for your decision." %}</strong><p>{{ ar.requester.full_name }} {% translate "wants to" %} <b>{{ ar.get_wants_display|lower }}</b> {% if ar.is_folder %}{% translate "the files of this folder" %}{% else %}{% translate "this file" %}{% endif %}. {% translate "Approve, choosing exactly what to allow, or decline with a reason." %}</p></div>
+    <a class="btn btn-primary decision-actions" href="#act">{% include "core/partials/icon.html" with name="arrow-right" %}<span>{% translate "Decide" %}</span></a>
+  </div>
+{% elif ar.is_pending %}
+  <div class="decision-banner tone-indigo">
+    <span class="section-icon tone-indigo">{% include "core/partials/icon.html" with name="clock" %}</span>
+    <div><strong>{% translate "Waiting for an approver." %}</strong><p>{% translate "Sent" %} {{ ar.created_at|timesince }} {% translate "ago." %} {% if ar.requester_id == user.pk %}{% translate "You will be notified of the answer." %}{% endif %}</p></div>
+  </div>
+{% elif ar.status == "approved" %}
+  <div class="decision-banner tone-green">
+    <span class="section-icon tone-green">{% include "core/partials/icon.html" with name="check" %}</span>
+    <div><strong>{% translate "Approved:" %} {{ ar.get_granted_display|lower }}{% if ar.expires_on %} {% translate "until" %} {{ ar.expires_on|date:"d M Y" }}{% endif %}.</strong><p>{% translate "Decided by" %} {{ ar.decided_by.full_name|default:"—" }} {% translate "on" %} {{ ar.decided_at|date:"d M Y" }}.</p></div>
+    {% if ar.requester_id == user.pk %}<a class="btn btn-primary decision-actions" href="{{ ar.target_url }}">{% include "core/partials/icon.html" with name="arrow-right" %}<span>{% if ar.is_folder %}{% translate "Go to the folder" %}{% else %}{% translate "Go to the file" %}{% endif %}</span></a>{% endif %}
+  </div>
+{% elif ar.status == "declined" %}
+  <div class="decision-banner tone-rose">
+    <span class="section-icon tone-rose">{% include "core/partials/icon.html" with name="x" %}</span>
+    <div><strong>{% translate "Declined." %}</strong><p>{% translate "Decided by" %} {{ ar.decided_by.full_name|default:"—" }} {% translate "on" %} {{ ar.decided_at|date:"d M Y" }}.</p></div>
+  </div>
+{% endif %}
+
+<section class="card file-summary">
+  {% if ar.is_folder %}<span class="file-tile is-folder is-lg tone-{{ ar.folder.color }}">{% include "core/partials/icon.html" with name="folder" %}</span>{% else %}{% include "documents/_file_tile.html" with f=ar.document size="lg" %}{% endif %}
+  <div class="file-summary-text">
+    <strong>{{ ar.target_name }}</strong>
+    {% if ar.is_folder %}<small>{% translate "Whole folder, with its subfolders" %} · {{ ar.folder.path_label }}</small>
+    {% else %}<small><code class="req-no">{{ ar.document.number }}</code>{% if ar.document.reference %} · {{ ar.document.reference }}{% endif %} · {{ ar.document.get_category_display }} · {{ ar.document.folder.path_label }}</small>
+    <small>{% include "documents/_level_tag.html" with f=ar.document %}</small>{% endif %}
+  </div>
+  <a class="btn btn-outline btn-sm" href="{{ ar.target_url }}">{% include "core/partials/icon.html" with name="arrow-right" %}<span>{% if ar.is_folder %}{% translate "Folder" %}{% else %}{% translate "File details" %}{% endif %}</span></a>
+</section>
+
+<div class="req-layout">
+  <section class="card thread-card">
+    <header class="section-head">
+      <span class="section-icon tone-blue">{% include "core/partials/icon.html" with name="note" %}</span>
+      <div><h2>{% translate "Request" %}</h2></div>
+    </header>
+    <ol class="thread">
+      <li class="thread-item tone-indigo{% if ar.requester_id == user.pk %} is-me{% endif %}">
+        <span class="thread-avatar">{% include "core/partials/avatar.html" with person=ar.requester size="md" %}<i class="thread-badge">{% include "core/partials/icon.html" with name="key" %}</i></span>
+        <div class="thread-bubble">
+          <header><strong>{% if ar.requester_id == user.pk %}{% translate "You" %}{% else %}{{ ar.requester.full_name }}{% endif %}</strong><span class="thread-action">{% translate "Asked for access" %}</span><time datetime="{{ ar.created_at|date:'c' }}">{{ ar.created_at|date:"d M, H:i" }}</time></header>
+          <div class="thread-text dokezo"><p class="dokezo-subject"><b>{% translate "Wants to:" %}</b> {{ ar.get_wants_display|lower }}</p>{{ ar.reason|linebreaks }}</div>
+        </div>
+      </li>
+      {% if ar.decided_at %}
+      <li class="thread-item tone-{{ ar.tone }}{% if ar.decided_by_id == user.pk %} is-me{% endif %}">
+        <span class="thread-avatar">{% include "core/partials/avatar.html" with person=ar.decided_by size="md" %}<i class="thread-badge">{% if ar.status == "approved" %}{% include "core/partials/icon.html" with name="check" %}{% else %}{% include "core/partials/icon.html" with name="x" %}{% endif %}</i></span>
+        <div class="thread-bubble">
+          <header><strong>{% if ar.decided_by_id == user.pk %}{% translate "You" %}{% else %}{{ ar.decided_by.full_name|default:"—" }}{% endif %}</strong><span class="thread-action">{{ ar.get_status_display }}</span><time datetime="{{ ar.decided_at|date:'c' }}">{{ ar.decided_at|date:"d M, H:i" }}</time></header>
+          <div class="thread-text">{% if ar.status == "approved" %}<p><b>{% translate "Allowed:" %}</b> {{ ar.get_granted_display|lower }}{% if ar.expires_on %}, {% translate "until" %} {{ ar.expires_on|date:"d M Y" }}{% endif %}.</p>{% endif %}{% if ar.decision_note %}{{ ar.decision_note|linebreaks }}{% endif %}</div>
+        </div>
+      </li>
+      {% endif %}
+    </ol>
+  </section>
+
+  <aside class="req-side">
+    {% if can_decide or can_cancel %}
+    <section class="card act-card" id="act" data-act-tabs>
+      <h2 class="card-title">{% include "core/partials/icon.html" with name="edit" %}{% if can_decide %}{% translate "Your decision" %}{% else %}{% translate "Your request" %}{% endif %}</h2>
+      <div class="act-tabs" role="tablist">
+        {% if can_decide %}<button type="button" role="tab" class="tone-green" data-act-tab="approve"{% if open_panel == "approve" or not open_panel %} aria-selected="true"{% endif %}>{% include "core/partials/icon.html" with name="check" %}<span>{% translate "Approve" %}</span></button>
+        <button type="button" role="tab" class="tone-rose" data-act-tab="decline"{% if open_panel == "decline" %} aria-selected="true"{% endif %}>{% include "core/partials/icon.html" with name="x" %}<span>{% translate "Decline" %}</span></button>{% endif %}
+        {% if can_cancel %}<button type="button" role="tab" class="tone-rose" data-act-tab="cancel"{% if not can_decide %} aria-selected="true"{% endif %}>{% include "core/partials/icon.html" with name="x" %}<span>{% translate "Cancel" %}</span></button>{% endif %}
+      </div>
+      {% if can_decide %}
+      <form method="post" action="{% url 'access_act' ar.pk 'approve' %}" class="act-panel" data-act-panel="approve" data-form novalidate>
+        {% csrf_token %}
+        <p class="act-intro">{% translate "Choose exactly what" %} {{ ar.requester.first_name }} {% translate "may do. They asked to" %} <b>{{ ar.get_wants_display|lower }}</b>.</p>
+        <fieldset class="field is-wide{% if approve_form.grant.errors %} has-error{% endif %}">
+          <legend class="field-label">{% translate "Allow" %}</legend>
+          <div class="grant-options">
+            {% for choice in approve_form.grant %}
+            <label class="choice-card">{{ choice.tag }}<span class="choice-body"><strong>{% if choice.data.value == "open" %}{% include "core/partials/icon.html" with name="eye" %}{% elif choice.data.value == "download" %}{% include "core/partials/icon.html" with name="download" %}{% else %}{% include "core/partials/icon.html" with name="layers" %}{% endif %}{{ choice.choice_label }}</strong></span></label>
+            {% endfor %}
+          </div>
+          {% for e in approve_form.grant.errors %}<small class="error">{{ e }}</small>{% endfor %}
+        </fieldset>
+        {% include "core/partials/field.html" with field=approve_form.expires_on icon="calendar" wide=True %}
+        {% include "core/partials/field.html" with field=approve_form.note %}
+        <button type="submit" class="btn btn-success btn-block">{% include "core/partials/icon.html" with name="check" %}<span>{% translate "Grant access" %}</span></button>
+      </form>
+      <form method="post" action="{% url 'access_act' ar.pk 'decline' %}" class="act-panel" data-act-panel="decline" data-form novalidate>
+        {% csrf_token %}
+        <p class="act-intro">{% translate "Refuse the request." %} {{ ar.requester.first_name }} {% translate "is told your reason." %}</p>
+        {% include "core/partials/field.html" with field=decline_form.reason %}
+        <button type="submit" class="btn btn-danger btn-block">{% include "core/partials/icon.html" with name="x" %}<span>{% translate "Decline" %}</span></button>
+      </form>
+      {% endif %}
+      {% if can_cancel %}
+      <form method="post" action="{% url 'access_act' ar.pk 'cancel' %}" class="act-panel" data-act-panel="cancel" data-form>
+        {% csrf_token %}
+        <p class="act-intro">{% translate "You no longer need it? Cancel the request." %}</p>
+        <button type="submit" class="btn btn-danger btn-block">{% include "core/partials/icon.html" with name="x" %}<span>{% translate "Cancel request" %}</span></button>
+      </form>
+      {% endif %}
+    </section>
+    {% endif %}
+
+    <section class="card people-card">
+      <h2 class="card-title">{% include "core/partials/icon.html" with name="user" %}{% translate "Requested by" %}</h2>
+      <ul class="people-list">
+        <li>{% include "core/partials/avatar.html" with person=ar.requester size="sm" %}<span><strong>{{ ar.requester.full_name }}</strong><small>{{ ar.requester.job_title|default:"" }}{% if ar.requester.department %} · {{ ar.requester.department.name }}{% endif %}</small></span></li>
+      </ul>
+      <ul class="access-sum now-access">
+        <li><span>{% include "core/partials/icon.html" with name="eye" %}{% translate "Can open now" %}</span><b class="{% if current.open %}is-on{% endif %}">{% if current.open %}{% translate "Yes" %}{% else %}{% translate "No" %}{% endif %}</b></li>
+        <li><span>{% include "core/partials/icon.html" with name="download" %}{% translate "Can download now" %}</span><b class="{% if current.download %}is-on{% endif %}">{% if current.download %}{% translate "Yes" %}{% else %}{% translate "No" %}{% endif %}</b></li>
+      </ul>
+    </section>
+  </aside>
+</div>
+{% endblock %}

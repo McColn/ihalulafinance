@@ -1,0 +1,26 @@
+{% load ui %}{% load i18n %}{% with line=budget.line %}
+<section class="card budget-card tone-{{ line.state_tone }}">
+  <h2 class="card-title">{% include "core/partials/icon.html" with name="pie" %}{% translate "Budget" %}</h2>
+  <p class="budget-card-item">
+    {% if perms.budgets.view_budget or line.department.head_id == user.pk %}<a class="link" href="{{ line.get_absolute_url }}">{{ line.name }}</a>{% else %}<strong>{{ line.name }}</strong>{% endif %}
+    <small>{{ line.department.name }} · {{ line.period.name }}</small>
+  </p>
+  <div class="budget-bar" title="Used {{ line.used_pct }}%, reserved {{ line.reserved_pct }}%">
+    <span class="is-used" style="width: {{ line.used_pct }}%"></span><span class="is-reserved" style="width: {{ line.reserved_pct }}%"></span>
+  </div>
+  <dl class="budget-figures">
+    <div><dt>{% translate "Planned" %}</dt><dd>{{ line.planned|money }}</dd></div>
+    <div><dt>{% translate "Added" %}</dt><dd>{% if line.added_amount %}{{ line.added_amount|money }}{% else %}—{% endif %}</dd></div>
+    <div class="is-sum"><dt>{% translate "Budget" %}</dt><dd>{{ line.total|money }}</dd></div>
+    <div><dt>{% translate "Used (paid)" %}</dt><dd>{{ line.used_amount|money }}</dd></div>
+    <div><dt>{% translate "Reserved by other open requests" %}</dt><dd>{% if budget.other_reserved %}{{ budget.other_reserved|money }}{% else %}—{% endif %}</dd></div>
+    {% if budget.is_open %}
+    <div><dt>{% translate "Left before this request" %}</dt><dd>{{ budget.left_before|money }}</dd></div>
+    <div class="is-this"><dt>{% translate "This request" %}</dt><dd>− {{ budget.this|money }}</dd></div>
+    {% endif %}
+    <div class="is-sum{% if budget.left_after < 0 %} is-neg{% endif %}"><dt>{% if budget.is_open %}{% translate "Left after this request" %}{% else %}{% translate "Left now" %}{% endif %}</dt><dd>{{ budget.left_after|money }}</dd></div>
+  </dl>
+  {% if budget.over %}<p class="budget-warn">{% include "core/partials/icon.html" with name="alert" %}<span>{% translate "This item is over its budget." %}</span></p>
+  {% elif line.state == "finished" %}<p class="budget-warn">{% include "core/partials/icon.html" with name="alert" %}<span>{% translate "Nothing is left on this item for new requests." %}</span></p>{% endif %}
+</section>
+{% endwith %}

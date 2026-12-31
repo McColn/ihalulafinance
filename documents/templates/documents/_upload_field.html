@@ -1,0 +1,11 @@
+{% load i18n %}{# The document picker: include with field=<bound FileField> #}
+<div class="field is-wide{% if field.errors %} has-error{% endif %}">
+  <span class="field-label">{{ field.label }} <span class="req" aria-hidden="true">*</span></span>
+  <label class="file-drop is-big" data-file-drop>
+    <input type="file" name="{{ field.html_name }}" id="{{ field.id_for_label }}" accept=".pdf,.png,.jpg,.jpeg,.doc,.docx,.xls,.xlsx,.ppt,.pptx" required>
+    <span class="file-drop-icon">{% include "core/partials/icon.html" with name="upload" %}</span>
+    <span class="file-drop-text"><strong data-file-name>{% translate "Choose the file to upload" %}</strong><small>{% translate "PDF, image, Word, Excel or PowerPoint · up to 25 MB." %}</small></span>
+    <span class="btn btn-outline btn-sm" aria-hidden="true">{% translate "Browse" %}</span>
+  </label>
+  {% for error in field.errors %}<small class="error">{{ error }}</small>{% endfor %}
+</div>

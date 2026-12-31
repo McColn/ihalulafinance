@@ -1,0 +1,33 @@
+{% load i18n %}{# Request access popup: include with form=<AccessRequestForm> action=<url> name=<file> #}
+<dialog class="modal" id="access-dialog" data-modal aria-labelledby="access-title"{% if open_access %} data-open-on-load{% endif %}>
+  <form method="post" action="{{ action }}" class="form" novalidate data-form>
+    {% csrf_token %}
+    <div class="modal-head">
+      <span class="modal-icon">{% include "core/partials/icon.html" with name="key" %}</span>
+      <div><h2 id="access-title">{% translate "Request access to this file" %}</h2><p>{{ name }}</p></div>
+      <button type="button" class="icon-btn ghost" data-modal-close aria-label="{% translate "Close" %}">{% include "core/partials/icon.html" with name="x" %}</button>
+    </div>
+    <div class="modal-body">
+      <fieldset class="field is-wide{% if form.wants.errors %} has-error{% endif %}">
+        <legend class="field-label">{{ form.wants.label }}</legend>
+        <div class="choice-cards cols-{{ form.wants|length }}">
+          {% for choice in form.wants %}
+          <label class="choice-card">{{ choice.tag }}
+            <span class="choice-body">
+              <strong>{% if choice.data.value == "open" %}{% include "core/partials/icon.html" with name="eye" %}{% translate "Open" %}{% elif choice.data.value == "download" %}{% include "core/partials/icon.html" with name="download" %}{% translate "Download" %}{% else %}{% include "core/partials/icon.html" with name="layers" %}{% translate "Both" %}{% endif %}</strong>
+              <small>{% if choice.data.value == "open" %}{% translate "Read it inside the app." %}{% elif choice.data.value == "download" %}{% translate "Keep a copy of the file." %}{% else %}{% translate "Read it in the app and download it." %}{% endif %}</small>
+            </span>
+          </label>
+          {% endfor %}
+        </div>
+        {% for e in form.wants.errors %}<small class="error">{{ e }}</small>{% endfor %}
+      </fieldset>
+      <div class="form-grid">{% include "core/partials/field.html" with field=form.reason %}</div>
+      <p class="modal-note">{% include "core/partials/icon.html" with name="bell" %}<span>{% if is_folder %}{% translate "If it is approved you can use every file in the folder and its subfolders, including files added later." %} {% endif %}{% translate "The people who decide file access are notified and emailed. They may allow opening, downloading or both, possibly until a date. You are notified of the answer." %}</span></p>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn btn-ghost" data-modal-close>{% translate "Cancel" %}</button>
+      <button type="submit" class="btn btn-primary" data-loading-text="{% translate "Sending…" %}">{% include "core/partials/icon.html" with name="send" %}<span>{% translate "Send request" %}</span></button>
+    </div>
+  </form>
+</dialog>

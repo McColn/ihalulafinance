@@ -1,0 +1,32 @@
+{% load ui %}{% load i18n %}
+{# Approve / cancel popups for one pending payroll. "next": where to go afterwards. #}
+<dialog class="modal modal-sm" id="approve-{{ p.pk }}" data-modal aria-labelledby="approve-{{ p.pk }}-title">
+  <form method="post" action="{% url 'payroll_approve' p.pk %}" data-form>
+    {% csrf_token %}<input type="hidden" name="next" value="{{ next }}">
+    <div class="modal-body confirm-body">
+      <span class="confirm-icon tone-green">{% include "core/partials/icon.html" with name="check" %}</span>
+      <h2 id="approve-{{ p.pk }}-title">{% translate "Approve the" %} {{ p.label }} {% translate "payroll?" %}</h2>
+      <p>{{ p.employee_count }} {% translate "employee" %}{{ p.employee_count|pluralize }} {% translate "will be paid a net total of" %} {{ p.currency }} <strong>{{ p.total_net|money }}</strong>{% translate ". The total cost of" %} {{ p.currency }} {{ p.total_cost|money }} {% translate "is recorded as expenses, and the payslips become available to employees. This cannot be undone." %}</p>
+      <label class="decision-note"><span>{% translate "Note" %} <em class="muted">{% translate "(optional)" %}</em></span><textarea name="note" rows="2" placeholder="{% translate "e.g. Approved for payment on 28th" %}"></textarea></label>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn btn-ghost" data-modal-close>{% translate "Back" %}</button>
+      <button type="submit" class="btn btn-success" data-loading-text="{% translate "Approving…" %}">{% include "core/partials/icon.html" with name="check" %}<span>{% translate "Approve payroll" %}</span></button>
+    </div>
+  </form>
+</dialog>
+<dialog class="modal modal-sm" id="cancel-{{ p.pk }}" data-modal aria-labelledby="cancel-{{ p.pk }}-title">
+  <form method="post" action="{% url 'payroll_cancel' p.pk %}" data-form>
+    {% csrf_token %}<input type="hidden" name="next" value="{{ next }}">
+    <div class="modal-body confirm-body">
+      <span class="confirm-icon">{% include "core/partials/icon.html" with name="x" %}</span>
+      <h2 id="cancel-{{ p.pk }}-title">{% translate "Cancel the" %} {{ p.label }} {% translate "payroll?" %}</h2>
+      <p>{% translate "Nothing is paid or recorded. The payroll stays in the history as cancelled, and" %} {{ p.label }} {% translate "can be run again." %}</p>
+      <label class="decision-note"><span>{% translate "Reason" %} <span class="req">*</span></span><textarea name="note" rows="3" required placeholder="{% translate "e.g. Overtime for the Sales team is missing" %}"></textarea></label>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn btn-ghost" data-modal-close>{% translate "Back" %}</button>
+      <button type="submit" class="btn btn-danger" data-loading-text="{% translate "Cancelling…" %}">{% include "core/partials/icon.html" with name="x" %}<span>{% translate "Cancel payroll" %}</span></button>
+    </div>
+  </form>
+</dialog>

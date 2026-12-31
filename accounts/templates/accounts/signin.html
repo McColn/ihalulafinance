@@ -1,0 +1,23 @@
+{% extends "accounts/auth_base.html" %}
+
+{% load i18n %}
+{% block title %}{% translate "Sign in" %}{% endblock %}
+{% block heading %}{% translate "Welcome back" %}{% endblock %}
+{% block subheading %}{% translate "Sign in with your work email or phone number." %}{% endblock %}
+
+{% block form %}
+<form method="post" class="form" novalidate data-form>
+  {% csrf_token %}
+  <input type="hidden" name="next" value="{{ next }}">
+  {% include "core/partials/field.html" with field=form.username icon="user" %}
+  {% include "core/partials/field.html" with field=form.password icon="lock" %}
+  <div class="form-row between">
+    <label class="check">{{ form.remember }}<span>{% translate "Keep me signed in" %}</span></label>
+    <a class="link" href="{% url 'password_reset' %}">{% translate "Forgot password?" %}</a>
+  </div>
+  <button type="submit" class="btn btn-primary btn-block btn-lg" data-loading-text="{% translate "Signing in…" %}">
+    <span>{% translate "Sign in" %}</span>{% include "core/partials/icon.html" with name="arrow-right" %}
+  </button>
+</form>
+<p class="auth-note">{% include "core/partials/icon.html" with name="info" %}<span>{% translate "Accounts are created by your administrator. If you can't sign in, ask them to check that your account is active." %}</span></p>
+{% endblock %}

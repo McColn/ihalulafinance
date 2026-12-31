@@ -1,0 +1,1 @@
+{% load ui %}{# include with person=<Employee> size="sm|md|lg|xl" #}<span class="avatar avatar-{{ size|default:'md' }} tone-{{ person.pk|tone }}">{% if person.photo %}<img src="{{ person.photo.url }}" alt="" loading="lazy">{% else %}{{ person.initials }}{% endif %}</span>

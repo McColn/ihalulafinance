@@ -1,0 +1,21 @@
+{% load ui %}{% load i18n %}{# Decided items (core.approvals rows): kind, title, sub, url, amount, currency, by, at, note. #}
+{% if rows %}
+<div class="table-wrap">
+  <table class="data-table">
+    <thead><tr><th>{% translate "Kind" %}</th><th>{% translate "Item" %}</th><th>{% translate "Decided by" %}</th><th>{% translate "Note / reason" %}</th><th class="num">{% translate "Amount" %}</th></tr></thead>
+    <tbody>
+      {% for r in rows %}
+      <tr>
+        <td><span class="tag kind-tag tone-{% if r.kind == 'request' %}indigo{% elif r.kind == 'payment' %}green{% else %}violet{% endif %}">{% include "core/partials/icon.html" with name=r.icon %}{{ r.kind_label }}</span></td>
+        <td><a class="link" href="{{ r.url }}"><strong>{{ r.title }}</strong></a><div class="muted small">{{ r.sub }}</div></td>
+        <td>{{ r.by.full_name|default:"—" }}<div class="muted small">{{ r.at|date:"d M Y, H:i" }}</div></td>
+        <td class="small">{{ r.note|default:"—"|truncatechars:160 }}</td>
+        <td class="num"><strong>{{ r.amount|money }}</strong> <small class="muted">{{ r.currency }}</small></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="empty-state"><h2>{% translate "Nothing here yet" %}</h2><p>{% translate "Decisions are listed here as they are taken." %}</p></div>
+{% endif %}

@@ -1,0 +1,12 @@
+{% load i18n %}{# Who has access, for those who give it: needs grants; target_folder=<the folder of this page, or None on a file> #}
+<h2 class="card-title">{% include "core/partials/icon.html" with name="user-plus" %}{% translate "Who has access" %} <em class="count">{{ grants|length }}</em></h2>
+{% if grants %}
+<ul class="people-list grant-list">
+  {% for g in grants %}
+  <li class="{% if not g.is_active %}is-expired{% endif %}">{% if g.department_id %}<div class="grant-dept tone-{{ g.department.color }}">{% include "core/partials/icon.html" with name="users" %}</div>{% else %}{% include "core/partials/avatar.html" with person=g.user size="sm" %}{% endif %}
+    <span><strong>{{ g.who }}</strong><small>{% if g.department_id %}{% translate "whole department" %} · {% endif %}{{ g.label }}{% if g.folder_id and g.folder_id != target_folder.pk %} · {% translate "through the folder" %} {{ g.folder.name }}{% endif %}{% if g.expires_on %} · {% if g.is_active %}{% translate "until" %}{% else %}{% translate "expired" %}{% endif %} {{ g.expires_on|date:"d M Y" }}{% endif %}</small></span>
+    <button type="button" class="icon-btn sm danger" title="{% translate "Withdraw access" %}" aria-label="{% translate "Withdraw access" %}" data-confirm data-url="{% url 'grant_revoke' g.pk %}?next={{ request.path|urlencode }}" data-title="{% translate "Withdraw this access?" %}" data-message="{{ g.who }} · {{ g.target_name }}" data-action="{% translate "Withdraw" %}">{% include "core/partials/icon.html" with name="x" %}</button></li>
+  {% endfor %}
+</ul>
+{% else %}<p class="muted small">{% translate "Nobody has been given access yet, apart from the people who see all files and each file's uploader." %}</p>{% endif %}
+<button type="button" class="btn btn-outline btn-sm grant-add" data-open-modal="share-dialog">{% include "core/partials/icon.html" with name="user-plus" %}<span>{% translate "Give access to people or departments" %}</span></button>

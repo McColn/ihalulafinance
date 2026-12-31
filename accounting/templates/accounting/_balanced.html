@@ -1,0 +1,13 @@
+{% load i18n %}{# The check that makes a statement trustworthy: include with ok=<bool> diff=<amount> what="Debits equal credits" #}
+{% load ui %}
+{% if ok %}
+<div class="balance-check is-ok" role="status">
+  <span class="balance-check-icon">{% include "core/partials/icon.html" with name="check" %}</span>
+  <div><strong>{% translate "Balanced" %}</strong><small>{{ what }}.</small></div>
+</div>
+{% else %}
+<div class="balance-check is-bad" role="alert">
+  <span class="balance-check-icon">{% include "core/partials/icon.html" with name="alert" %}</span>
+  <div><strong>{% translate "Out of balance by" %} {{ diff|acct }}</strong><small>{{ what }} {% translate "should be equal. Check the journal entries." %}</small></div>
+</div>
+{% endif %}

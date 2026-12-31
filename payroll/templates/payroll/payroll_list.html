@@ -1,0 +1,98 @@
+{% extends "core/panel.html" %}
+{% load i18n %}
+{% load ui %}
+
+{% block title %}{% translate "Payroll history" %}{% endblock %}
+{% block topbar_title %}{% translate "Payroll" %}{% endblock %}
+{% block breadcrumb %}<nav class="breadcrumb"><span>{% translate "Payroll" %}</span><span>/</span><span>{% translate "Payroll history" %}</span></nav>{% endblock %}
+{% block heading %}{% translate "Payroll history" %}{% endblock %}
+{% block actions %}
+  {% include "core/partials/export_buttons.html" %}
+  {% if can_approve %}<a class="btn btn-outline" href="{% url 'approvals' %}">{% include "core/partials/icon.html" with name="shield" %}<span>{% translate "Approvals" %}</span></a>{% endif %}
+  {% if can_add %}<a class="btn btn-primary" href="{% url 'payroll_new' %}">{% include "core/partials/icon.html" with name="play" %}<span>{% translate "Run payroll" %}</span></a>{% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="stat-grid">
+  {% for s in stats %}
+    <div class="stat-card is-static tone-{{ s.tone }}">
+      <span class="stat-icon">{% include "core/partials/icon.html" with name=s.icon %}</span>
+      <span class="stat-body">
+        <small>{{ s.label }}</small>
+        <strong class="{% if not s.plain %}is-money{% endif %}">{% if s.plain %}{{ s.value }}{% else %}{{ s.value|money|default:"0" }}{% endif %}</strong>
+        <em>{{ s.note }}</em>
+      </span>
+    </div>
+  {% endfor %}
+</div>
+
+<section class="card table-card">
+  <div class="toolbar">
+    <nav class="year-switch status-tabs" aria-label="{% translate "Status" %}">
+      {% for t in tabs %}<a href="{% if t.value %}?status={{ t.value }}{% else %}{% url 'payroll_list' %}{% endif %}" class="{% if t.value == status %}is-active{% endif %}">{% if t.value %}<i class="dot pill-dot-{{ t.value }}"></i>{% endif %}{{ t.label }} <em class="count">{{ t.count }}</em></a>{% endfor %}
+    </nav>
+  </div>
+{% if payrolls %}
+  <div class="table-wrap">
+    <table class="data-table pay-grid">
+      <thead>
+        <tr>
+          <th>{% translate "Month" %}</th>
+          <th>{% translate "Status" %}</th>
+          <th class="num">{% translate "Employees" %}</th>
+          <th class="num">{% translate "Gross" %}</th>
+          <th class="num">{% translate "Deductions" %}</th>
+          <th class="num">{% translate "Net pay" %}</th>
+          <th class="num">{% translate "Employer cost" %}</th>
+          <th class="num">{% translate "Total cost" %}</th>
+          <th>{% translate "Submitted" %}</th>
+          <th class="col-actions"><span class="sr-only">{% translate "Actions" %}</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in payrolls %}
+        <tr>
+          <td data-label="Employee">
+            <a class="person" href="{% url 'payroll_detail' p.pk %}">
+              <span class="period-badge"><small>{{ p.period|date:"M" }}</small><strong>{{ p.period|date:"y" }}</strong></span>
+              <span class="person-text"><strong>{{ p.label }}</strong><small>{% if p.is_approved %}{% translate "Paid" %}{% else %}{% translate "Pay date" %}{% endif %} {{ p.pay_date|date:"d M Y" }}</small></span>
+            </a>
+          </td>
+          <td data-label="Status"><span class="status pill-{{ p.tone }}">{{ p.get_status_display }}</span></td>
+          <td class="num" data-label="Employees">{{ p.employee_count }}</td>
+          <td class="num" data-label="Gross">{{ p.total_gross|money }}</td>
+          <td class="num minus" data-label="Deductions">−{{ p.total_deductions|money }}</td>
+          <td class="num net" data-label="Net pay"><strong>{{ p.total_net|money }}</strong></td>
+          <td class="num muted" data-label="Employer cost">{{ p.total_employer|money }}</td>
+          <td class="num" data-label="Total cost"><strong{% if p.is_cancelled %} class="struck"{% endif %}>{{ p.total_cost|money }}</strong></td>
+          <td data-label="Submitted" class="nowrap"><span class="block">{{ p.created_at|date:"d M Y" }}</span><small class="muted">{{ p.created_by.full_name|default:"—" }}</small></td>
+          <td class="col-actions">
+            <div class="row-actions">
+              {% if p.is_approved %}<a class="icon-btn" href="{% url 'payroll_payslips_pdf' p.pk %}" title="{% translate "Download all payslips" %}" aria-label="Download all payslips for {{ p.label }}">{% include "core/partials/icon.html" with name="download" %}</a>{% endif %}
+              <a class="icon-btn" href="{% url 'payroll_detail' p.pk %}" title="{% translate "Open" %}" aria-label="Open {{ p.label }}">{% include "core/partials/icon.html" with name="chevron-right" %}</a>
+              {% if can_delete %}<button type="button" class="icon-btn danger" title="{% translate "Delete" %}" aria-label="Delete {{ p.label }}"
+                data-confirm data-url="{% url 'payroll_delete' p.pk %}" data-title="Delete the {{ p.label }} payroll?" data-action="Delete payroll"
+                data-message="Its {{ p.employee_count }} payslip{{ p.employee_count|pluralize }}, expense records and approval history will be removed, and the month can be paid again. This cannot be undone.">{% include "core/partials/icon.html" with name="trash" %}</button>{% endif %}
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% elif status %}
+  <div class="empty-state">
+    <span class="empty-icon">{% include "core/partials/icon.html" with name="file" %}</span>
+    <h2>{% translate "No" %} {{ status }} {% translate "payrolls" %}</h2>
+    <p><a class="link" href="{% url 'payroll_list' %}">{% translate "Show all payrolls" %}</a></p>
+  </div>
+{% else %}
+  <div class="empty-state big">
+  <span class="empty-icon">{% include "core/partials/icon.html" with name="file" %}</span>
+  <h2>{% translate "No payroll yet" %}</h2>
+  <p>{% translate "Run the first payroll: choose a month, review everyone's pay and deductions, then submit." %}</p>
+  {% if can_add %}<a class="btn btn-primary" href="{% url 'payroll_new' %}">{% include "core/partials/icon.html" with name="play" %}<span>{% translate "Run payroll" %}</span></a>{% endif %}
+  </div>
+{% endif %}
+</section>
+{% endblock %}

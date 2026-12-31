@@ -1,0 +1,15 @@
+{% load i18n %}{# Horizontal bars: include with rows=[{label, value, width, share, n?}] unit="money|days|count" noun="record" #}
+{% load ui %}
+{% if rows %}
+<ul class="hbars report-hbars">
+  {% for r in rows %}
+  <li class="hbar-row" tabindex="0" data-tip-title="{{ r.label }}" data-tip="{% if unit == 'money' %}{{ company.currency }} {{ r.value|money }}{% elif unit == 'days' %}{{ r.value|floatformat:'-1' }} days{% else %}{{ r.value }}{% endif %}{% if r.n %} · {{ r.n }} {{ noun }}{{ r.n|pluralize }}{% endif %} · {{ r.share }}%">
+    <span class="hbar-label">{{ r.label }}</span>
+    <span class="hbar-track"><i class="hbar-fill" style="width: {{ r.width }}%"></i></span>
+    <span class="hbar-value">{% if unit == 'money' %}{{ r.value|money }}{% elif unit == 'days' %}{{ r.value|floatformat:'-1' }}{% else %}{{ r.value }}{% endif %}</span>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<p class="soft-empty">{% include "core/partials/icon.html" with name="info" %}{% translate "Nothing in this period." %}</p>
+{% endif %}

@@ -1,0 +1,74 @@
+{% extends "core/panel.html" %}
+{% load i18n %}
+{% load ui %}
+
+{% block title %}{% translate "Approvals" %}{% endblock %}
+{% block topbar_title %}{% translate "Approvals" %}{% endblock %}
+{% block breadcrumb %}<nav class="breadcrumb"><span>{% translate "Approvals" %}</span>{% for t in tabs %}{% if t.key == tab %}<span>/</span><span>{{ t.label }}</span>{% endif %}{% endfor %}</nav>{% endblock %}
+{% block heading %}{% translate "Approvals" %}{% endblock %}
+{% block subheading %}<p class="page-sub">{% translate "Every final decision in one place: payment requests, payroll payments and payrolls. Payroll money is released with a one-time SMS code." %}</p>{% endblock %}
+{% block actions %}
+  <nav class="view-toggle" aria-label="{% translate "Show" %}">
+    {% for t in tabs %}<a href="?tab={{ t.key }}{% if kind %}&amp;kind={{ kind }}{% endif %}" class="{% if tab == t.key %}is-active{% endif %}">{% include "core/partials/icon.html" with name=t.icon %}<span>{{ t.label }}</span>{% if t.count %}<em class="count">{{ t.count }}</em>{% endif %}</a>{% endfor %}
+  </nav>
+{% endblock %}
+
+{% block content %}
+<div class="stat-grid stat-grid-4">
+  <a class="stat-card tone-blue" href="?tab=new"><span class="stat-icon">{% include "core/partials/icon.html" with name="inbox" %}</span>
+    <span class="stat-body"><small>{% translate "New · to decide" %}</small><strong>{{ new_count }}</strong><em>{% if may.request %}{{ request_count }} {% translate "request" %}{{ request_count|pluralize }}{% endif %}{% if may.payment %} · {{ pending_payments|length }} {% translate "payroll payment" %}{{ pending_payments|length|pluralize }}{% endif %}{% if may.payroll %} · {{ pending|length }} {% translate "payroll" %}{{ pending|length|pluralize }}{% endif %}</em></span></a>
+  <a class="stat-card tone-green" href="?tab=approved"><span class="stat-icon">{% include "core/partials/icon.html" with name="check" %}</span>
+    <span class="stat-body"><small>{% translate "Approved this month" %}</small><strong class="is-money">{{ approved_month_total|money }}</strong><em>{{ approved_month_count }} {% translate "decision" %}{{ approved_month_count|pluralize }} · {{ company.currency }}</em></span></a>
+  <a class="stat-card tone-rose" href="?tab=cancelled"><span class="stat-icon">{% include "core/partials/icon.html" with name="x" %}</span>
+    <span class="stat-body"><small>{% translate "Cancelled" %}</small><strong>{{ cancelled|length }}</strong><em>{% translate "with the reason given" %}</em></span></a>
+  {% if may.payment %}
+  <div class="stat-card is-static tone-amber"><span class="stat-icon">{% include "core/partials/icon.html" with name="clock" %}</span>
+    <span class="stat-body"><small>{% translate "Still with the accountant" %}</small><strong>{{ with_accountant }}</strong><em>{% translate "payroll payment" %}{{ with_accountant|pluralize }} · {{ company.currency }} {{ with_accountant_total|money }}</em></span></div>
+  {% else %}
+  <div class="stat-card is-static tone-violet"><span class="stat-icon">{% include "core/partials/icon.html" with name="lock" %}</span>
+    <span class="stat-body"><small>{% translate "Protected by" %}</small><strong>{% translate "SMS code" %}</strong><em>{% if sms_live %}{% translate "sent to your phone" %}{% else %}{% translate "printed in the server console for now" %}{% endif %}</em></span></div>
+  {% endif %}
+</div>
+
+{% if kinds|length > 1 %}
+<div class="year-switch kind-filter" role="group" aria-label="{% translate "Kind" %}">
+  <a href="?tab={{ tab }}" class="{% if not kind %}is-active{% endif %}">{% translate "All" %}</a>
+  {% for k in kinds %}<a href="?tab={{ tab }}&amp;kind={{ k.key }}" class="{% if kind == k.key %}is-active{% endif %}">{{ k.label }}{% if k.count %} <em class="count">{{ k.count }}</em>{% endif %}</a>{% endfor %}
+</div>
+{% endif %}
+
+{% if tab == "new" %}
+  {% if show.request and requests %}
+  <h2 class="group-title" id="requests">{% include "core/partials/icon.html" with name="send" %}{% translate "Payment requests to approve" %} <em class="count">{{ requests|length }}</em><span class="muted small">· {{ company.currency }} {{ requests_total|money }}</span></h2>
+  {% include "payments/_request_approvals.html" %}
+  {% endif %}
+
+  {% if show.payment and payment_groups %}
+  <h2 class="group-title">{% include "core/partials/icon.html" with name="banknote" %}{% translate "Payroll payments to release" %} <em class="count">{{ pending_payments|length }}</em><span class="muted small">· {{ company.currency }} {{ payments_total|money }}</span></h2>
+  {% include "payroll/_payment_release.html" %}
+  {% endif %}
+
+  {% if show.payroll and pending %}
+  <h2 class="group-title">{% include "core/partials/icon.html" with name="file" %}{% translate "Payrolls to approve" %} <em class="count">{{ pending|length }}</em><span class="muted small">{% translate "· cost" %} {{ company.currency }} {{ payrolls_total|money }}</span></h2>
+  {% include "payroll/_payroll_cards.html" with next=next_new %}
+  {% endif %}
+
+  {% if not requests and not payment_groups and not pending %}
+  <section class="card empty-state big">
+    <span class="empty-icon tone-green">{% include "core/partials/icon.html" with name="check" %}</span>
+    <h2>{% translate "Nothing new to decide" %}</h2>
+    <p>{% if with_accountant %}{{ with_accountant }} {% translate "payroll payment" %}{{ with_accountant|pluralize }} ({{ company.currency }} {{ with_accountant_total|money }}) {{ with_accountant|pluralize:"is,are" }} {% translate "still with the accountant, who confirms the accounts and presses Pay." %} {% endif %}{% translate "Payment requests that reach your desk, payroll payments sent by the accountants and submitted payrolls appear here, and you are notified." %}</p>
+  </section>
+  {% endif %}
+
+{% else %}
+  <section class="card table-card">
+    <header class="section-head">
+      <span class="section-icon tone-{% if tab == 'approved' %}green{% else %}rose{% endif %}">{% if tab == "approved" %}{% include "core/partials/icon.html" with name="check" %}{% else %}{% include "core/partials/icon.html" with name="x" %}{% endif %}</span>
+      <div><h2>{% if tab == "approved" %}{% translate "Approved" %}{% else %}{% translate "Cancelled" %}{% endif %}</h2>
+        <p>{% if tab == "approved" %}{% translate "Payment requests sent for payment, payroll payments released and payrolls approved." %}{% else %}{% translate "Payment requests stopped, payroll payments returned to the accountant and payrolls cancelled, with the reason." %}{% endif %}</p></div>
+    </header>
+    {% if tab == "approved" %}{% include "core/partials/decision_rows.html" with rows=approved %}{% else %}{% include "core/partials/decision_rows.html" with rows=cancelled %}{% endif %}
+  </section>
+{% endif %}
+{% endblock %}

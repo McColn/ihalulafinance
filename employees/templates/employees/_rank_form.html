@@ -1,0 +1,43 @@
+{% load i18n %}<form method="post" action="{% if editing.pk %}{% url 'rank_edit' editing.pk %}{% else %}{% url 'rank_add' %}{% endif %}" class="form" novalidate data-form>
+  {% csrf_token %}
+  <div class="modal-head">
+    <span class="modal-icon">{% include "core/partials/icon.html" with name="sitemap" %}</span>
+    <div><h2>{% if editing.pk %}{% translate "Edit rank" %}{% else %}{% translate "New leadership rank" %}{% endif %}</h2></div>
+    <button type="button" class="icon-btn ghost" data-modal-close aria-label="{% translate "Close" %}">{% include "core/partials/icon.html" with name="x" %}</button>
+  </div>
+  <div class="modal-body">
+    {% if form.non_field_errors %}<div class="alert alert-error" role="alert">{% include "core/partials/icon.html" with name="alert" %}<span>{% for e in form.non_field_errors %}{{ e }} {% endfor %}</span></div>{% endif %}
+    <div class="form-grid">
+      {% include "core/partials/field.html" with field=form.name icon="sitemap" %}
+      {% include "core/partials/field.html" with field=form.level icon="layers" %}
+      <fieldset class="field is-wide{% if form.scope.errors %} has-error{% endif %}">
+        <legend class="field-label">{{ form.scope.label }}</legend>
+        <div class="choice-cards">
+          {% for choice in form.scope %}
+          <label class="choice-card">
+            {{ choice.tag }}
+            <span class="choice-body">
+              <strong>{% if choice.data.value == "company" %}{% include "core/partials/icon.html" with name="building" %}{% else %}{% include "core/partials/icon.html" with name="layers" %}{% endif %}{{ choice.choice_label }}</strong>
+              <small>{% if choice.data.value == "company" %}{% translate "Holders in any department can be tagged, e.g. Directors." %}{% else %}{% translate "Only holders in the sender's own department, e.g. a Supervisor or Head." %}{% endif %}</small>
+            </span>
+          </label>
+          {% endfor %}
+        </div>
+        {% for error in form.scope.errors %}<small class="error">{{ error }}</small>{% endfor %}
+      </fieldset>
+      {% include "core/partials/field.html" with field=form.can_approve wide=True %}
+      {% include "core/partials/field.html" with field=form.for_department_heads wide=True %}
+      <fieldset class="field">
+        <legend class="field-label">{% translate "Colour" %}</legend>
+        <div class="swatches">
+          {% for choice in form.color %}<label class="swatch tone-{{ choice.data.value }}" title="{{ choice.choice_label }}">{{ choice.tag }}<span></span></label>{% endfor %}
+        </div>
+      </fieldset>
+      {% include "core/partials/field.html" with field=form.description %}
+    </div>
+  </div>
+  <div class="modal-foot">
+    <button type="button" class="btn btn-ghost" data-modal-close>{% translate "Cancel" %}</button>
+    <button type="submit" class="btn btn-primary" data-loading-text="{% translate "Saving…" %}">{% include "core/partials/icon.html" with name="tick" %}<span>{% translate "Save" %}</span></button>
+  </div>
+</form>

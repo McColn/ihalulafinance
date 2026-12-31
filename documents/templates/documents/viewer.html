@@ -1,0 +1,51 @@
+{% extends "core/panel.html" %}
+
+{% load i18n %}
+{% block title %}{{ obj.title }} · {{ number }}{% endblock %}
+{% block topbar_title %}{% translate "Documents" %}{% endblock %}
+{% block header %}{% endblock %}
+
+{% block content %}
+<div class="viewer{% if obj.is_confidential %} is-confidential{% endif %}"{% if obj.is_confidential %} data-protected{% endif %}>
+  <header class="viewer-bar">
+    <a class="icon-btn" href="{{ back_url }}" title="{% translate "Back" %}" aria-label="{% translate "Back" %}">{% include "core/partials/icon.html" with name="arrow-left" %}</a>
+    {% include "documents/_file_tile.html" with f=obj size="sm" %}
+    <div class="viewer-title">
+      <strong>{{ obj.title }}</strong>
+      <small><code class="req-no">{{ number }}</code>{% if folder %} · {{ folder.path_label }}{% endif %}{% if page_count > 1 %} · {{ page_count }} {% translate "pages" %}{% endif %}</small>
+    </div>
+    {% include "documents/_level_tag.html" with f=obj %}
+    {% if can_download %}<a class="btn btn-outline btn-sm" href="{{ file_url }}">{% include "core/partials/icon.html" with name="download" %}<span>{% translate "Download" %}</span></a>{% endif %}
+  </header>
+
+  {% if obj.is_confidential %}
+  <div class="viewer-warning" role="note">{% include "core/partials/icon.html" with name="lock" %}<span><b>{% translate "Confidential." %}</b> {% translate "Shown to you only, inside the app. Every page carries your name and the time; do not copy, photograph or share it." %}</span></div>
+  {% endif %}
+
+  <div class="viewer-stage">
+    {% if as_images or obj.is_confidential %}
+      {% if page_count %}
+        {% for n in pages %}
+        <figure class="viewer-page">
+          <img src="{{ page_url }}{{ n }}/" alt="Page {{ n }} of {{ page_count }}" loading="{% if forloop.counter < 3 %}eager{% else %}lazy{% endif %}" draggable="false">
+          <figcaption>{% translate "Page" %} {{ n }} {% translate "of" %} {{ page_count }}</figcaption>
+        </figure>
+        {% endfor %}
+      {% else %}
+        <div class="viewer-empty">{% include "core/partials/icon.html" with name="alert" %}<p>{% translate "This file could not be shown. Ask the person who uploaded it to check it." %}</p></div>
+      {% endif %}
+    {% elif obj.kind == "pdf" %}
+      <iframe class="viewer-frame" src="{{ file_url }}?inline=1" title="{{ obj.title }}"></iframe>
+    {% elif obj.kind == "image" %}
+      <figure class="viewer-page"><img src="{{ file_url }}?inline=1" alt="{{ obj.title }}"></figure>
+    {% else %}
+      <div class="viewer-empty">
+        {% include "documents/_file_tile.html" with f=obj size="lg" %}
+        <h2>{% translate "No preview for" %} {{ obj.kind_label }} {% translate "files" %}</h2>
+        <p>{% translate "Download it to open it in" %} {{ obj.kind_label }}.</p>
+        {% if can_download %}<a class="btn btn-primary" href="{{ file_url }}">{% include "core/partials/icon.html" with name="download" %}<span>{% translate "Download" %} {{ obj.original_name }}</span></a>{% endif %}
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

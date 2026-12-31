@@ -1,0 +1,20 @@
+{% load i18n %}{# One "other deduction" row in the employee form. include with f=<form> #}
+<div class="ded-row{% if f.errors %} has-error{% endif %}" data-ded-row{% if f.DELETE.value %} hidden{% endif %}>
+  {{ f.id }}<span hidden>{{ f.DELETE }}</span>
+  <div class="field ded-name{% if f.name.errors %} has-error{% endif %}">
+    <label class="field-label" for="{{ f.name.id_for_label }}">{% translate "Deduction name" %}</label>
+    <div class="control">{{ f.name }}</div>
+    {% for e in f.name.errors %}<small class="error">{{ e }}</small>{% endfor %}
+  </div>
+  <div class="field ded-kind{% if f.kind.errors %} has-error{% endif %}">
+    <label class="field-label" for="{{ f.kind.id_for_label }}">{% translate "Type" %}</label>
+    <div class="control">{{ f.kind }}</div>
+  </div>
+  <div class="field ded-value{% if f.value.errors %} has-error{% endif %}">
+    <label class="field-label" for="{{ f.value.id_for_label }}">{% translate "Value" %}</label>
+    <div class="control has-suffix">{{ f.value }}<span class="control-suffix" data-ded-suffix>{% if f.kind.value == "percent" %}%{% else %}{{ company.currency }}{% endif %}</span></div>
+    {% for e in f.value.errors %}<small class="error">{{ e }}</small>{% endfor %}
+  </div>
+  <div class="ded-amount"><small>{% translate "Deducted" %}</small><strong data-ded-amount>—</strong></div>
+  <button type="button" class="icon-btn danger ded-remove" data-ded-remove aria-label="{% translate "Remove deduction" %}" title="{% translate "Remove" %}">{% include "core/partials/icon.html" with name="trash" %}</button>
+</div>

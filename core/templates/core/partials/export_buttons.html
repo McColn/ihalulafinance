@@ -1,0 +1,1 @@
+{% load ui i18n %}<a class="btn btn-outline" href="{% qs export='xlsx' pdf=None page=None %}">{% include "core/partials/icon.html" with name="download" %}<span class="hide-sm">{% translate "Excel" %}</span></a><a class="btn btn-outline" href="{% qs export='xlsx' pdf=1 page=None %}">{% include "core/partials/icon.html" with name="file" %}<span>PDF</span></a>

@@ -1,0 +1,19 @@
+{% extends "core/panel.html" %}
+
+{% block title %}Edit profile{% endblock %}
+{% block topbar_title %}Edit profile{% endblock %}
+{% block heading %}Edit profile{% endblock %}
+{% block subheading %}<p class="page-sub">Salary, payment account, department and rank are changed by HR.</p>{% endblock %}
+
+{% block content %}
+<form method="post" enctype="multipart/form-data" class="card form profile-form" novalidate>
+  {% csrf_token %}
+  <div class="profile-fields">
+    {% for field in form %}{% include "core/partials/field.html" with field=field %}{% endfor %}
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-ghost" href="{% url 'profile' %}">Cancel</a>
+    <button type="submit" class="btn btn-primary">Save profile</button>
+  </div>
+</form>
+{% endblock %}

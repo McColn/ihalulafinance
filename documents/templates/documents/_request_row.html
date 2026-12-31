@@ -1,0 +1,22 @@
+{% load i18n %}{# One upload in a list: include with r=<DocumentRequest> me=<user> #}
+<a class="req-row doc-row{% if r.holder_id == me.pk and r.status == 'in_review' %} is-mine{% endif %}" href="{% url 'doc_request_detail' r.pk %}">
+  {% include "documents/_file_tile.html" with f=r %}
+  <span class="req-main">
+    <span class="req-top"><code class="req-no">{{ r.number }}</code><span class="tag tone-{{ r.category_tone }}">{{ r.get_category_display }}</span>{% if r.is_confidential %}<span class="tag level-tag is-confidential">{% include "core/partials/icon.html" with name="lock" %}{% translate "Confidential" %}</span>{% endif %}</span>
+    <strong class="req-title">{{ r.title }}</strong>
+    <small class="req-meta">{% translate "by" %} <b>{{ r.uploaded_by.full_name }}</b>{% if r.department %}, {{ r.department.name }}{% endif %} · {{ r.original_name }}</small>
+  </span>
+  <span class="req-holder">
+    {% if r.status == "in_review" and r.holder %}
+      {% include "core/partials/avatar.html" with person=r.holder size="sm" %}
+      <span><small>{% translate "With" %}</small><b>{% if r.holder_id == me.pk %}{% translate "You" %}{% else %}{{ r.holder.full_name }}{% endif %}</b></span>
+    {% elif r.status == "approved" %}
+      <span class="req-closed tone-blue">{% include "core/partials/icon.html" with name="archive" %}</span><span><small>{% translate "Approved" %}</small><b>{% translate "With the librarian" %}</b></span>
+    {% elif r.status == "filed" %}
+      <span class="req-closed tone-green">{% include "core/partials/icon.html" with name="folder" %}</span><span><small>{% translate "Closed" %}</small><b>{% translate "In the library" %}</b></span>
+    {% else %}
+      <span class="req-closed tone-{{ r.tone }}">{% include "core/partials/icon.html" with name="x" %}</span><span><small>{% translate "Closed" %}</small><b>{{ r.get_status_display }}</b></span>
+    {% endif %}
+  </span>
+  <span class="req-state"><span class="status pill-{{ r.tone }}">{{ r.get_status_display }}</span><small class="muted">{{ r.updated_at|timesince }} {% translate "ago" %}</small></span>
+</a>

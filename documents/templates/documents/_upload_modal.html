@@ -1,0 +1,29 @@
+{% load i18n %}{# The upload popup: needs upload_form; inside a folder the file goes there, else the person picks one #}
+{% if upload_form %}
+<dialog class="modal modal-lg" id="upload-dialog" data-modal aria-labelledby="upload-title"{% if request.GET.upload == "1" %} data-open-on-load{% endif %}>
+  <form method="post" action="{% url 'doc_upload' %}" enctype="multipart/form-data" class="form" novalidate data-form>
+    {% csrf_token %}
+    <div class="modal-head">
+      <span class="modal-icon">{% include "core/partials/icon.html" with name="upload" %}</span>
+      <div><h2 id="upload-title">{% translate "Upload a file" %}</h2><p>{% translate "It is saved straight away and gets its file reference automatically." %}</p></div>
+      <button type="button" class="icon-btn ghost" data-modal-close aria-label="{% translate "Close" %}">{% include "core/partials/icon.html" with name="x" %}</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        {% include "documents/_upload_field.html" with field=upload_form.upload %}
+        {% if upload_form.destination %}{{ upload_form.folder.as_hidden }}
+        <div class="field is-wide"><span class="field-label">{% translate "Uploading to" %}</span><span class="upload-dest">{% include "core/partials/icon.html" with name="folder" %}<b>{{ upload_form.destination.name }}</b>{% if upload_form.destination.parent_id %}<small>{{ upload_form.destination.path_label }}</small>{% endif %}</span></div>
+        {% else %}{% include "core/partials/field.html" with field=upload_form.folder icon="folder" wide=True %}{% endif %}
+        {% include "core/partials/field.html" with field=upload_form.title icon="file" %}
+        {% include "core/partials/field.html" with field=upload_form.category icon="layers" %}
+        {% include "core/partials/field.html" with field=upload_form.description %}
+      </div>
+      <p class="modal-note">{% include "core/partials/icon.html" with name="shield" %}<span>{% translate "No approval is needed to upload. Everyone sees the file's name. It opens for you, for the people who see all files, and for those given access to the folder or the file; others must request access." %}</span></p>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn btn-ghost" data-modal-close>{% translate "Cancel" %}</button>
+      <button type="submit" class="btn btn-primary" data-loading-text="{% translate "Uploading…" %}">{% include "core/partials/icon.html" with name="upload" %}<span>{% translate "Upload" %}</span></button>
+    </div>
+  </form>
+</dialog>
+{% endif %}

@@ -1,0 +1,19 @@
+{% load ui %}{% load i18n %}{# One request in a list: include with r=<PaymentRequest> me=<user> #}
+<a class="req-row{% if r.holder_id == me.pk and r.status == 'in_review' %} is-mine{% endif %}" href="{% url 'request_detail' r.pk %}" data-pay-row data-text="{{ r.number|lower }} {{ r.title|lower }} {{ r.payee|lower }} {{ r.requested_by.full_name|lower }}">
+  <span class="req-cat tone-{{ r.category_tone }}" title="{{ r.get_category_display }}">{% include "core/partials/icon.html" with name="note" %}</span>
+  <span class="req-main">
+    <span class="req-top"><code class="req-no">{{ r.number }}</code><span class="tag tone-{{ r.category_tone }}">{{ r.get_category_display }}</span>{% if r.needed_by %}<span class="req-due{% if r.is_open and r.needed_by < today %} is-late{% endif %}">{% include "core/partials/icon.html" with name="calendar" %}{% translate "Needed" %} {{ r.needed_by|date:"d M" }}</span>{% endif %}</span>
+    <strong class="req-title">{{ r.title }}</strong>
+    <small class="req-meta">{% if r.payee %}{% translate "Pay to" %} <b>{{ r.payee }}</b> · {% endif %}{% translate "by" %} <b>{{ r.requested_by.full_name }}</b>{% if r.requested_by.department %}, {{ r.requested_by.department.name }}{% endif %}</small>
+  </span>
+  <span class="req-holder">
+    {% if r.status == "in_review" or r.status == "approved" %}{% if r.holder %}
+      {% include "core/partials/avatar.html" with person=r.holder size="sm" %}
+      <span><small>{% if r.status == "approved" %}{% translate "To be paid by" %}{% else %}{% translate "With" %}{% endif %}</small><b>{% if r.holder_id == me.pk %}{% translate "You" %}{% else %}{{ r.holder.full_name }}{% endif %}</b></span>
+    {% endif %}{% else %}
+      <span class="req-closed tone-{{ r.tone }}">{% if r.status == "paid" %}{% include "core/partials/icon.html" with name="banknote" %}{% else %}{% include "core/partials/icon.html" with name="x" %}{% endif %}</span><span><small>{% translate "Closed" %}</small><b>{% if r.status == "paid" %}{% translate "Paid" %} {{ r.paid_on|date:"d M" }}{% else %}{% translate "Cancelled" %}{% endif %}</b></span>
+    {% endif %}
+  </span>
+  <span class="req-amount"><strong>{{ r.amount|money }}</strong><small>{{ r.currency }}</small></span>
+  <span class="req-state"><span class="status pill-{{ r.tone }}">{{ r.get_status_display }}</span>{% if r.receipt_missing %}<span class="receipt-flag">{% include "core/partials/icon.html" with name="receipt" %}{% translate "Receipt missing" %}</span>{% endif %}<small class="muted">{{ r.updated_at|timesince|cut_first }} {% translate "ago" %}</small></span>
+</a>

@@ -1,0 +1,92 @@
+{% extends "core/panel.html" %}
+{% load i18n %}
+{% load ui %}
+
+{% block title %}{% translate "My leaves" %}{% endblock %}
+{% block topbar_title %}{% translate "Leaves" %}{% endblock %}
+{% block breadcrumb %}<nav class="breadcrumb"><span>{% translate "Leaves" %}</span><span>/</span><span>{% translate "My leaves" %}</span></nav>{% endblock %}
+{% block heading %}{% translate "My leaves" %}{% endblock %}
+{% block subheading %}<p class="page-sub">{% translate "How many days you have of each leave type in" %} {{ year }}{% translate ", what you have taken, and your applications." %}</p>{% endblock %}
+{% block actions %}
+  {% if years|length > 1 %}
+  <nav class="year-switch" aria-label="{% translate "Year" %}">{% for y in years %}<a href="?year={{ y }}" class="{% if y == year %}is-active{% endif %}">{{ y }}</a>{% endfor %}</nav>
+  {% endif %}
+  <button type="button" class="btn btn-primary" data-open-modal="apply">{% include "core/partials/icon.html" with name="plus" %}<span>{% translate "Apply for leave" %}</span></button>
+{% endblock %}
+
+{% block content %}
+{% if missing %}
+<div class="decision-banner tone-rose">
+  <span class="section-icon tone-rose">{% include "core/partials/icon.html" with name="file" %}</span>
+  <div><strong>{{ missing }} {% translate "certificate" %}{{ missing|pluralize }} {% translate "to upload." %}</strong><p>{% translate "Download the form from the request, have it signed (e.g. by the doctor) and upload a photo or scan of it." %}</p></div>
+  {% for r in requests %}{% if r.certificate_missing %}<a class="btn btn-primary decision-actions" href="{% url 'leave_detail' r.pk %}#certificate">{% include "core/partials/icon.html" with name="upload" %}<span>{{ r.number }}</span></a>{% endif %}{% endfor %}
+</div>
+{% endif %}
+{% if away_today %}
+<div class="decision-banner tone-teal">
+  <span class="section-icon tone-teal">{% include "core/partials/icon.html" with name="calendar" %}</span>
+  <div><strong>{% translate "You are on" %} {{ away_today.leave_type.name|lower }} {% translate "until" %} {{ away_today.end_date|date:"l d M" }}.</strong><p>{% translate "Back at work on" %} {{ away_today.return_date|date:"l d M Y" }}.</p></div>
+</div>
+{% endif %}
+
+{% include "leaves/_balance_cards.html" %}
+
+<div class="req-layout">
+  <section class="card table-card">
+    <header class="section-head">
+      <span class="section-icon tone-indigo">{% include "core/partials/icon.html" with name="calendar" %}</span>
+      <div><h2>{% translate "My applications in" %} {{ year }}</h2><p>{{ requests|length }} {% translate "request" %}{{ requests|length|pluralize }}{% if ahead %}{% translate ", including" %} {{ ahead }} {% translate "already booked for next year" %}{% endif %}</p></div>
+    </header>
+    {% if requests %}
+      {% include "leaves/_request_rows.html" with show_employee=False %}
+    {% else %}
+    <div class="empty-state">
+      <span class="empty-icon">{% include "core/partials/icon.html" with name="calendar" %}</span>
+      <h2>{% translate "No leave in" %} {{ year }}</h2><p>{% translate "When you apply, the days are counted for you and taken off your balance once approved." %}</p>
+      <button type="button" class="btn btn-primary" data-open-modal="apply">{% include "core/partials/icon.html" with name="plus" %}<span>{% translate "Apply for leave" %}</span></button>
+    </div>
+    {% endif %}
+  </section>
+
+  <aside>
+    <section class="card">
+      <h2 class="card-title">{% include "core/partials/icon.html" with name="sitemap" %}{% translate "Who approves my leave" %}</h2>
+      <ol class="leave-flow">
+        {% for s in flow_steps %}
+        <li><span class="leave-flow-n">{{ forloop.counter }}</span><div><strong>{{ s.title }}</strong><small>{% for p in s.people %}{{ p.full_name }}{% if not forloop.last %}, {% endif %}{% empty %}{% translate "nobody yet — this step is skipped" %}{% endfor %}</small></div></li>
+        {% endfor %}
+      </ol>
+      <p class="small muted">{% translate "If a leave type has too few days left, an approver may count the leave against another type." %}</p>
+    </section>
+  </aside>
+</div>
+
+<dialog class="modal" id="apply" data-modal aria-labelledby="apply-title"{% if open_apply %} data-open-on-load{% endif %}>
+  <form method="post" action="{% url 'leave_apply' %}" enctype="multipart/form-data" class="form" data-form data-leave-form novalidate>
+    {% csrf_token %}
+    <div class="modal-body">
+      <h2 id="apply-title">{% translate "Apply for leave" %}</h2>
+      <p class="muted small">{% translate "Weekends and public holidays are left out for types counted in working days." %}</p>
+      {% if form.non_field_errors %}<div class="alert alert-error">{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+      <div class="form-grid">
+        {% include "core/partials/field.html" with field=form.leave_type wide=True %}
+        {% include "core/partials/field.html" with field=form.start %}
+        {% include "core/partials/field.html" with field=form.end %}
+      </div>
+      <div class="leave-hint" data-leave-hint hidden></div>
+      <div class="form-grid">
+        {% include "core/partials/field.html" with field=form.reason wide=True %}
+        {% include "core/partials/field.html" with field=form.contact %}
+        {% include "core/partials/field.html" with field=form.handover_to %}
+        {% include "payments/_file_field.html" with field=form.attachment %}
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn btn-ghost" data-modal-close>{% translate "Cancel" %}</button>
+      <button type="submit" class="btn btn-primary" data-loading-text="{% translate "Sending…" %}">{% include "core/partials/icon.html" with name="send" %}<span>{% translate "Send for approval" %}</span></button>
+    </div>
+  </form>
+</dialog>
+{{ types_json|json_script:"leave-types" }}
+{{ holidays_json|json_script:"leave-holidays" }}
+{% endblock %}

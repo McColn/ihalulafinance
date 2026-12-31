@@ -1,0 +1,60 @@
+{% extends "core/panel.html" %}
+
+{% load i18n %}
+{% block title %}{% translate "Asset categories" %}{% endblock %}
+{% block topbar_title %}{% translate "Assets" %}{% endblock %}
+{% block breadcrumb %}<nav class="breadcrumb">{% if perms.assets.view_asset %}<a href="{% url 'asset_list' %}">{% translate "Assets" %}</a><span>/</span>{% endif %}<span>{% translate "Categories" %}</span></nav>{% endblock %}
+{% block heading %}{% translate "Asset categories" %}{% endblock %}
+{% block subheading %}<p class="page-sub">{% translate "Group the register and set each tag's prefix (IT → IT-0001) and the useful life suggested for depreciation." %}</p>{% endblock %}
+
+{% block content %}
+<div class="req-layout">
+  <section class="card table-card">
+    {% if categories %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>{% translate "Category" %}</th><th>{% translate "Tag prefix" %}</th><th>{% translate "Useful life" %}</th><th class="num">{% translate "Assets" %}</th><th></th></tr></thead>
+        <tbody>
+          {% for c in categories %}
+          <tr{% if editing.pk == c.pk %} class="is-selected"{% endif %}>
+            <td><span class="dept-pill tone-{{ c.color }}"><i></i>{{ c.name }}</span>{% if c.description %}<small class="block muted">{{ c.description }}</small>{% endif %}</td>
+            <td><code class="req-no">{{ c.code }}-0001</code></td>
+            <td>{% if c.useful_life_years %}{{ c.useful_life_years }} {% translate "year" %}{{ c.useful_life_years|pluralize }}{% else %}<span class="muted">{% translate "No depreciation" %}</span>{% endif %}</td>
+            <td class="num">{% if perms.assets.view_asset %}<a class="link" href="{% url 'asset_list' %}?category={{ c.pk }}">{{ c.n }}</a>{% else %}{{ c.n }}{% endif %}</td>
+            <td class="num nowrap">
+              <a class="icon-btn" href="?edit={{ c.pk }}" title="{% translate "Edit" %}" aria-label="Edit {{ c.name }}">{% include "core/partials/icon.html" with name="edit" %}</a>
+              {% if not c.n %}<button type="button" class="icon-btn danger" title="{% translate "Delete" %}" aria-label="Delete {{ c.name }}" data-confirm data-url="{% url 'asset_category_delete' c.pk %}" data-title="Delete “{{ c.name }}”?" data-message="{% translate "The category has no assets, so nothing else changes." %}">{% include "core/partials/icon.html" with name="trash" %}</button>{% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <span class="empty-icon">{% include "core/partials/icon.html" with name="tag" %}</span>
+      <h2>{% translate "No categories yet" %}</h2><p>{% translate "Typical ones: IT equipment (IT, 3 years), Furniture (FUR, 8 years), Vehicles (VEH, 5 years), Office equipment (OFF, 5 years), Phones (PHN, 2 years)." %}</p>
+    </div>
+    {% endif %}
+  </section>
+
+  <section class="card form-card">
+    <h2 class="card-title">{% include "core/partials/icon.html" with name="tag" %}{% if editing %}{% translate "Edit “" %}{{ editing.name }}”{% else %}{% translate "New category" %}{% endif %}</h2>
+    <form method="post" class="form" novalidate data-form>
+      {% csrf_token %}
+      <div class="form-grid single">
+        {% include "core/partials/field.html" with field=form.name wide=True %}
+        {% include "core/partials/field.html" with field=form.code %}
+        {% include "core/partials/field.html" with field=form.color %}
+        {% include "core/partials/field.html" with field=form.useful_life_years wide=True %}
+        {% include "core/partials/field.html" with field=form.description wide=True %}
+      </div>
+      <div class="form-actions">
+        {% if editing %}<a class="btn btn-ghost" href="{% url 'asset_categories' %}">{% translate "Cancel" %}</a>{% endif %}
+        <button type="submit" class="btn btn-primary" data-loading-text="{% translate "Saving…" %}">{% include "core/partials/icon.html" with name="tick" %}<span>{% if editing %}{% translate "Save" %}{% else %}{% translate "Add category" %}{% endif %}</span></button>
+      </div>
+      {% if editing %}<p class="small muted">{% translate "Changing the prefix does not renumber existing assets; new ones use it." %}</p>{% endif %}
+    </form>
+  </section>
+</div>
+{% endblock %}

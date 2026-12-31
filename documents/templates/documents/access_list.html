@@ -1,0 +1,63 @@
+{% extends "core/panel.html" %}
+{% load i18n %}
+{% load ui %}
+
+{% block title %}{% translate "Access requests" %} · {% translate "Documents" %}{% endblock %}
+{% block topbar_title %}{% translate "Documents" %}{% endblock %}
+{% block breadcrumb %}<nav class="breadcrumb"><a href="{% url 'library' %}">{% translate "Documents" %}</a><span>/</span><span>{% translate "Access requests" %}</span></nav>{% endblock %}
+{% block heading %}{% translate "Access requests" %}{% endblock %}
+{% block subheading %}<p class="page-sub">{% if can_approve %}{% translate "Decide who may open or download files and folders, and follow your own requests." %}{% else %}{% translate "Your requests to open or download files and folders that are not yours." %}{% endif %}</p>{% endblock %}
+{% block actions %}<a class="btn btn-outline" href="{% url 'library_locked' %}">{% include "core/partials/icon.html" with name="lock" %}<span>{% translate "Find files to request" %}</span></a>{% endblock %}
+
+{% block content %}
+{% include "documents/_tabs.html" %}
+
+{% if subtabs|length > 1 %}
+<nav class="sub-tabs" aria-label="{% translate "Show" %}">
+  {% for t in subtabs %}<a href="?show={{ t.key }}" class="{% if t.key == sub %}is-active{% endif %}"{% if t.key == sub %} aria-current="page"{% endif %}>{% include "core/partials/icon.html" with name=t.icon %}<span>{{ t.label }}</span>{% if t.count %}<em class="count">{{ t.count }}</em>{% endif %}</a>{% endfor %}
+</nav>
+{% endif %}
+
+<section class="card table-card">
+  {% if sub != "waiting" %}
+  <form method="get" class="toolbar" data-auto-submit>
+    <input type="hidden" name="show" value="{{ sub }}">
+    <div class="toolbar-row">
+      <label class="sort-select"><span class="sr-only">{% translate "Status" %}</span>
+        <select name="status" aria-label="{% translate "Status" %}"><option value="">{% translate "Any status" %}</option>{% for v, l in statuses %}<option value="{{ v }}"{% if status == v %} selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+      </label>
+    </div>
+  </form>
+  {% endif %}
+  {% if rows %}
+  <div class="req-list">
+    {% for a in rows %}
+    <a class="req-row access-row{% if a.is_pending and sub == 'waiting' %} is-mine{% endif %}" href="{% url 'access_detail' a.pk %}">
+      {% if a.is_folder %}<span class="file-tile is-folder tone-{{ a.folder.color }}">{% include "core/partials/icon.html" with name="folder" %}</span>{% else %}{% include "documents/_file_tile.html" with f=a.document %}{% endif %}
+      <span class="req-main">
+        <span class="req-top"><code class="req-no">{{ a.number }}</code><span class="tag want-tag">{% if a.wants == "download" %}{% include "core/partials/icon.html" with name="download" %}{% elif a.wants == "open" %}{% include "core/partials/icon.html" with name="eye" %}{% else %}{% include "core/partials/icon.html" with name="layers" %}{% endif %}{{ a.get_wants_display }}</span>{% if a.is_folder %}<span class="tag">{% include "core/partials/icon.html" with name="folder" %}{% translate "Whole folder" %}</span>{% endif %}</span>
+        <strong class="req-title">{{ a.target_name }}</strong>
+        <small class="req-meta">{% if a.requester_id == user.pk %}{% translate "You asked" %}{% else %}<b>{{ a.requester.full_name }}</b>{% if a.requester.department %}, {{ a.requester.department.name }}{% endif %}{% endif %} · “{{ a.reason|truncatechars:70 }}”</small>
+      </span>
+      <span class="req-holder">
+        {% if a.is_pending %}
+          <span class="req-closed tone-amber">{% include "core/partials/icon.html" with name="clock" %}</span><span><small>{% translate "Waiting" %}</small><b>{% translate "For an approver" %}</b></span>
+        {% else %}
+          <span class="req-closed tone-{{ a.tone }}">{% if a.status == "approved" %}{% include "core/partials/icon.html" with name="check" %}{% else %}{% include "core/partials/icon.html" with name="x" %}{% endif %}</span><span><small>{% if a.decided_by %}{% translate "By" %} {{ a.decided_by.full_name }}{% else %}{% translate "Closed" %}{% endif %}</small><b>{% if a.status == "approved" %}{{ a.get_granted_display }}{% else %}{{ a.get_status_display }}{% endif %}</b></span>
+        {% endif %}
+      </span>
+      <span class="req-state"><span class="status pill-{{ a.tone }}">{{ a.get_status_display }}</span><small class="muted">{{ a.updated_at|timesince }} {% translate "ago" %}</small></span>
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <span class="empty-icon tone-{% if sub == 'waiting' %}green{% else %}indigo{% endif %}">{% include "core/partials/icon.html" with name="key" %}</span>
+    {% if sub == "waiting" %}<h2>{% translate "Nothing waiting" %}</h2><p>{% translate "Requests to open or download files appear here, and you get a notification." %}</p>
+    {% elif sub == "mine" %}<h2>{% translate "No requests yet" %}</h2><p>{% translate "When a file is locked for you, open it and choose “Request access”." %}</p>
+      <a class="btn btn-outline" href="{% url 'library_locked' %}">{% include "core/partials/icon.html" with name="lock" %}<span>{% translate "Folders without access" %}</span></a>
+    {% else %}<h2>{% translate "No access requests" %}</h2>{% endif %}
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

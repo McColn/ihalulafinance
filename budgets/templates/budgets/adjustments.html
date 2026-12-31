@@ -1,0 +1,54 @@
+{% extends "core/panel.html" %}
+{% load i18n %}
+{% load ui %}
+
+{% block title %}{% translate "Fund additions · Budget" %}{% endblock %}
+{% block topbar_title %}{% translate "Budget" %}{% endblock %}
+{% block breadcrumb %}<nav class="breadcrumb"><span>{% translate "Budget" %}</span><span>/</span><span>{% translate "Fund additions" %}</span></nav>{% endblock %}
+{% block heading %}{% translate "Fund additions" %}{% endblock %}
+{% block subheading %}<p class="page-sub">{% translate "Every time money was added to or taken from a budget item after it was planned, who did it and why." %}</p>{% endblock %}
+{% block actions %}{% if period and rows %}<a class="btn btn-outline" href="{% qs export='xlsx' %}">{% include "core/partials/icon.html" with name="download" %}<span class="hide-sm">{% translate "Excel" %}</span></a><a class="btn btn-outline" href="{% qs export='xlsx' pdf=1 %}">{% include "core/partials/icon.html" with name="file" %}<span>PDF</span></a>{% endif %}{% endblock %}
+
+{% block content %}
+{% include "budgets/_tabs.html" with here="adjustments" %}
+{% if not period %}
+<section class="card"><div class="empty-state"><span class="empty-icon tone-indigo">{% include "core/partials/icon.html" with name="pie" %}</span><h2>{% translate "No budget yet" %}</h2><p>{% translate "Fund changes appear here once a budget is planned." %}</p></div></section>
+{% else %}
+<div class="stat-grid stat-grid-4">
+  <div class="stat-card is-static tone-teal"><span class="stat-icon">{% include "core/partials/icon.html" with name="plus" %}</span><span class="stat-body"><small>{% translate "Added" %}</small><strong class="is-money">{{ added|money }}</strong><em>{{ period.name }}</em></span></div>
+  <div class="stat-card is-static tone-rose"><span class="stat-icon">{% include "core/partials/icon.html" with name="minus" %}</span><span class="stat-body"><small>{% translate "Reduced" %}</small><strong class="is-money">{{ reduced|money }}</strong><em>{% translate "taken back" %}</em></span></div>
+  <div class="stat-card is-static tone-blue"><span class="stat-icon">{% include "core/partials/icon.html" with name="wallet" %}</span><span class="stat-body"><small>{% translate "Net change" %}</small><strong class="is-money">{{ net|money }}</strong><em>{% translate "on top of the plan" %}</em></span></div>
+  <div class="stat-card is-static tone-violet"><span class="stat-icon">{% include "core/partials/icon.html" with name="layers" %}</span><span class="stat-body"><small>{% translate "Items changed" %}</small><strong>{{ items_changed }}</strong><em>{{ rows|length }} {% translate "change" %}{{ rows|length|pluralize }}</em></span></div>
+</div>
+
+<section class="card table-card">
+  <form method="get" class="toolbar" data-auto-submit>
+    <div class="toolbar-row">
+      <label class="mini-field"><span>{% translate "Budget period" %}</span><select name="period">{% for p in periods %}<option value="{{ p.pk }}"{% if p.pk == period.pk %} selected{% endif %}>{{ p.name }}</option>{% endfor %}</select></label>
+      <label class="mini-field"><span>{% translate "Department" %}</span><select name="department"><option value="">{% translate "All departments" %}</option>{% for d in departments %}<option value="{{ d.pk }}"{% if dept == d.pk|stringformat:"s" %} selected{% endif %}>{{ d.name }}</option>{% endfor %}</select></label>
+      <label class="mini-field"><span>{% translate "Change" %}</span><select name="kind"><option value="">{% translate "Additions and reductions" %}</option><option value="add"{% if kind == "add" %} selected{% endif %}>{% translate "Additions" %}</option><option value="reduce"{% if kind == "reduce" %} selected{% endif %}>{% translate "Reductions" %}</option></select></label>
+    </div>
+  </form>
+  {% if rows %}
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>{% translate "Date" %}</th><th>{% translate "Budget item" %}</th><th>{% translate "Reason" %}</th><th>{% translate "By" %}</th><th class="num">{% translate "Amount" %}</th></tr></thead>
+      <tbody>
+        {% for a in rows %}
+        <tr>
+          <td class="nowrap">{{ a.created_at|date:"d M Y" }}<small class="block muted">{{ a.created_at|date:"H:i" }}</small></td>
+          <td><a class="link" href="{{ a.line.get_absolute_url }}">{{ a.line.name }}</a><small class="block muted">{{ a.line.department.name }}</small></td>
+          <td class="budget-reason">{{ a.reason }}</td>
+          <td class="nowrap">{{ a.created_by.full_name|default:"—" }}</td>
+          <td class="num"><strong class="{% if a.is_addition %}text-success{% else %}text-danger{% endif %}">{% if a.is_addition %}+{% else %}−{% endif %}{{ a.amount|money|cut:"-" }}</strong></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state"><span class="empty-icon tone-teal">{% include "core/partials/icon.html" with name="plus" %}</span><h2>{% translate "No fund changes" %}</h2><p>{% if dept or kind %}{% translate "None match these filters." %}{% else %}{% translate "Every item of" %} {{ period.name }} {% translate "is as planned." %}{% endif %}</p></div>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}

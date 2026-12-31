@@ -1,0 +1,4 @@
+{% load i18n %}{# The top tabs of every documents page: folders with access / without, requests, granted access #}
+<nav class="view-toggle req-tabs doc-tabs" aria-label="{% translate "Documents" %}">
+  {% for t in tabs %}<a href="{{ t.url }}" class="{% if t.key == tab %}is-active{% endif %}{% if t.alert %} has-alert{% endif %}"{% if t.key == tab %} aria-current="page"{% endif %}>{% include "core/partials/icon.html" with name=t.icon %}<span>{{ t.label }}</span>{% if t.count %}<em class="count">{{ t.count }}</em>{% endif %}</a>{% endfor %}
+</nav>

@@ -1,0 +1,33 @@
+{% load i18n %}{# Files: include with rows=<marked documents> show_folder=True|False #}
+<div class="table-wrap">
+  <table class="data-table doc-table">
+    <thead><tr>
+      <th>{% translate "File" %}</th>{% if show_folder %}<th>{% translate "Folder" %}</th>{% else %}<th>{% translate "Category" %}</th>{% endif %}<th>{% translate "Classification" %}</th><th>{% translate "Uploaded" %}</th><th class="cell-actions"><span class="sr-only">{% translate "Open" %}</span></th>
+    </tr></thead>
+    <tbody>
+      {% for d in rows %}
+      <tr class="{% if not d.can_open %}is-locked{% endif %}">
+        <td>
+          <a class="doc-cell" href="{% url 'document_detail' d.pk %}">
+            {% include "documents/_file_tile.html" with f=d %}
+            <span><strong>{{ d.title }}</strong><small><code class="req-no">{{ d.number }}</code>{% if d.reference %} · {{ d.reference }}{% endif %} · {{ d.size|filesizeformat }}{% if d.uploaded_by %} · {{ d.uploaded_by.full_name }}{% endif %}</small></span>
+          </a>
+        </td>
+        {% if show_folder %}<td class="nowrap"><a class="link folder-link" href="{% url 'library_folder' d.folder_id %}">{% include "core/partials/icon.html" with name="folder" %}{{ d.folder.name }}</a></td>
+        {% else %}<td><span class="tag tone-{{ d.category_tone }}">{{ d.get_category_display }}</span></td>{% endif %}
+        <td>{% include "documents/_level_tag.html" with f=d %}</td>
+        <td class="nowrap"><span>{{ d.created_at|date:"d M Y" }}</span></td>
+        <td class="cell-actions">
+          {% if d.can_open and d.previewable %}<a class="btn btn-outline btn-sm" href="{% url 'document_view' d.pk %}">{% include "core/partials/icon.html" with name="eye" %}<span>{% translate "Open" %}</span></a>{% endif %}
+          {% if d.can_download %}<a class="icon-btn sm" href="{% url 'document_file' d.pk %}" title="{% translate "Download" %}" aria-label="{% translate "Download" %}">{% include "core/partials/icon.html" with name="download" %}</a>
+          {% elif d.can_open and not d.previewable %}<a class="btn btn-outline btn-sm" href="{% url 'document_detail' d.pk %}">{% include "core/partials/icon.html" with name="file" %}<span>{% translate "Details" %}</span></a>{% endif %}
+          {% if not d.can_open %}{% if d.is_pending %}<a class="locked-pill tone-amber" href="{% url 'document_detail' d.pk %}">{% include "core/partials/icon.html" with name="clock" %}{% translate "Requested" %}</a>
+          {% else %}<a class="locked-pill" href="{% url 'document_detail' d.pk %}?request=1" title="{% translate "You cannot open it yet: request access" %}">{% include "core/partials/icon.html" with name="lock" %}{% translate "No access" %}<span class="locked-ask">{% translate "· Request" %}</span></a>{% endif %}{% endif %}
+          {% if can_approve %}<a class="icon-btn sm row-share" href="{% url 'document_detail' d.pk %}?share=1" title="{% translate "Share access" %}" aria-label="{% translate "Share access" %}">{% include "core/partials/icon.html" with name="user-plus" %}</a>{% endif %}
+          {% if move_form %}<button type="button" class="icon-btn sm" title="{% translate "Move to another folder" %}" aria-label="{% translate "Move to another folder" %}" data-open-modal="move-dialog" data-move-url="{% url 'document_move' d.pk %}" data-move-name="{{ d.title }}">{% include "core/partials/icon.html" with name="folder-move" %}</button>{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>

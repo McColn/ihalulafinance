@@ -1,0 +1,35 @@
+{% extends "core/panel.html" %}
+{% load i18n %}
+{% load ui %}
+
+{% block title %}{% translate "My assets" %}{% endblock %}
+{% block topbar_title %}{% translate "My space" %}{% endblock %}
+{% block breadcrumb %}<nav class="breadcrumb"><span>{% translate "My space" %}</span><span>/</span><span>{% translate "My assets" %}</span></nav>{% endblock %}
+{% block heading %}{% translate "My assets" %}{% endblock %}
+{% block subheading %}<p class="page-sub">{% translate "The company property in your name. Look after it, and tell the asset officer if something is lost, broken or no longer needed." %}</p>{% endblock %}
+
+{% block content %}
+{% if assets %}
+<div class="asset-cards">
+  {% for a in assets %}
+  <a class="card asset-card tone-{{ a.category.color }}" href="{% url 'asset_detail' a.pk %}">
+    {% include "assets/_thumb.html" with a=a size="lg" %}
+    <span class="asset-card-body">
+      <code class="req-no">{{ a.tag }}</code>
+      <strong>{{ a.name }}</strong>
+      <small>{{ a.category.name }}{% if a.make_model %} · {{ a.make_model }}{% endif %}</small>
+      {% if a.serial_number %}<small class="mono">S/N {{ a.serial_number }}</small>{% endif %}
+      <span class="asset-card-foot"><span class="status pill-{{ a.condition_tone }}">{{ a.get_condition_display }}</span><small class="muted">{% translate "since" %} {{ a.assigned_on|date:"d M Y"|default:"—" }}</small></span>
+    </span>
+  </a>
+  {% endfor %}
+</div>
+{% else %}
+<section class="card">
+  <div class="empty-state">
+    <span class="empty-icon">{% include "core/partials/icon.html" with name="box" %}</span>
+    <h2>{% translate "No assets in your name" %}</h2><p>{% translate "When the company gives you a laptop, phone, vehicle or other equipment, it is listed here." %}</p>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,56 @@
+{% load i18n %}{# Share access popup: include with form=<ShareForm> action=<url> name=<what> is_folder=True|False #}
+<dialog class="modal modal-lg" id="share-dialog" data-modal aria-labelledby="share-title"{% if open_share %} data-open-on-load{% endif %}>
+  <form method="post" action="{{ action }}" class="form" novalidate data-form>
+    {% csrf_token %}
+    <div class="modal-head">
+      <span class="modal-icon">{% include "core/partials/icon.html" with name="user-plus" %}</span>
+      <div><h2 id="share-title">{% if is_folder %}{% translate "Share this folder" %}{% else %}{% translate "Share this file" %}{% endif %}</h2><p>{{ name }}</p></div>
+      <button type="button" class="icon-btn ghost" data-modal-close aria-label="{% translate "Close" %}">{% include "core/partials/icon.html" with name="x" %}</button>
+    </div>
+    <div class="modal-body">
+      {% if form.non_field_errors %}<div class="alert alert-error" role="alert">{% include "core/partials/icon.html" with name="alert" %}<span>{% for e in form.non_field_errors %}{{ e }} {% endfor %}</span></div>{% endif %}
+      <div class="checklists share-lists">
+        <div class="checklist" data-checklist="departments">
+          <div class="checklist-head">
+            <span class="section-icon sm">{% include "core/partials/icon.html" with name="layers" %}</span>
+            <div><strong>{% translate "Departments" %}</strong><small>{% translate "Everyone in the department, including people who join it later." %}</small></div>
+            <em class="count" data-checklist-count>0</em>
+          </div>
+          <div class="checklist-items">
+            {% for c in form.departments %}<label class="check-chip" data-text="{{ c.choice_label|lower }}">{{ c.tag }}<span>{{ c.choice_label }}</span></label>
+            {% empty %}<p class="muted small">{% translate "There are no departments yet." %}</p>{% endfor %}
+          </div>
+        </div>
+        <div class="checklist" data-checklist="people">
+          <div class="checklist-head">
+            <span class="section-icon sm">{% include "core/partials/icon.html" with name="user" %}</span>
+            <div><strong>{% translate "People" %}</strong><small>{% translate "Only the people you tick." %}</small></div>
+            <em class="count" data-checklist-count>0</em>
+          </div>
+          <div class="search-box sm">{% include "core/partials/icon.html" with name="search" %}<input type="search" placeholder="{% translate "Type a name to search…" %}" aria-label="{% translate "Type a name to search…" %}" autocomplete="off" data-checklist-search></div>
+          <div class="checklist-items is-people">
+            {% for c in form.people %}{% with p=c.data.value.instance %}
+            <label class="check-row" data-text="{{ p.full_name|lower }} {{ p.department.name|lower }} {{ p.job_title|lower }}">
+              {{ c.tag }}{% include "core/partials/avatar.html" with person=p size="xs" %}<span><strong>{{ p.full_name }}</strong><small>{{ p.job_title|default:"" }}{% if p.department %}{% if p.job_title %} · {% endif %}{{ p.department.name }}{% endif %}</small></span>
+            </label>{% endwith %}{% endfor %}
+            <p class="muted small" data-checklist-empty hidden>{% translate "No one matches that name." %}</p>
+          </div>
+        </div>
+      </div>
+      {% for e in form.departments.errors %}<small class="error">{{ e }}</small>{% endfor %}{% for e in form.people.errors %}<small class="error">{{ e }}</small>{% endfor %}
+      <fieldset class="field is-wide{% if form.grant.errors %} has-error{% endif %}">
+        <legend class="field-label">{{ form.grant.label }}</legend>
+        <div class="choice-cards cols-{{ form.grant|length }}">
+          {% for choice in form.grant %}<label class="choice-card">{{ choice.tag }}<span class="choice-body"><strong>{% if choice.data.value == "open" %}{% include "core/partials/icon.html" with name="eye" %}{% elif choice.data.value == "download" %}{% include "core/partials/icon.html" with name="download" %}{% else %}{% include "core/partials/icon.html" with name="layers" %}{% endif %}{{ choice.choice_label }}</strong></span></label>{% endfor %}
+        </div>
+        {% for e in form.grant.errors %}<small class="error">{{ e }}</small>{% endfor %}
+      </fieldset>
+      <div class="form-grid">{% include "core/partials/field.html" with field=form.expires_on icon="calendar" wide=True %}</div>
+      <p class="modal-note">{% include "core/partials/icon.html" with name="info" %}<span>{% if is_folder %}{% translate "It covers every file in the folder and its subfolders, including files added later. Confidential files only open inside the app." %} {% endif %}{% translate "They are notified. If they were already given access here, this replaces it." %}</span></p>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn btn-ghost" data-modal-close>{% translate "Cancel" %}</button>
+      <button type="submit" class="btn btn-primary" data-loading-text="{% translate "Saving…" %}">{% include "core/partials/icon.html" with name="user-plus" %}<span>{% translate "Give access" %}</span></button>
+    </div>
+  </form>
+</dialog>

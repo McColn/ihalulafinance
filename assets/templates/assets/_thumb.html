@@ -1,0 +1,1 @@
+{# include with a=<Asset> size="sm|lg" #}<span class="asset-thumb tone-{{ a.category.color }}{% if size %} is-{{ size }}{% endif %}">{% if a.photo %}<img src="{{ a.photo.url }}" alt="" loading="lazy">{% else %}{% include "core/partials/icon.html" with name="box" %}{% endif %}</span>

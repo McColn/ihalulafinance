@@ -1,0 +1,56 @@
+{% extends "core/panel.html" %}
+{% load i18n %}
+{% load ui %}
+
+{% block title %}{% translate "Income statement ·" %} {{ label }}{% endblock %}
+{% block topbar_title %}{% translate "Reports &amp; books" %}{% endblock %}
+{% block breadcrumb %}<nav class="breadcrumb"><span>{% translate "Books" %}</span><span>/</span><span>{% translate "Income statement" %}</span></nav>{% endblock %}
+{% block heading %}{% translate "Income statement" %}{% endblock %}
+{% block subheading %}<p class="page-sub">{% translate "Income earned and costs incurred over" %} {{ label }}{% translate ", and what is left: the profit or loss. Compared with the same period a year earlier." %}</p>{% endblock %}
+{% block actions %}
+  <a class="btn btn-outline" href="{% qs export='xlsx' %}">{% include "core/partials/icon.html" with name="download" %}<span class="hide-sm">{% translate "Excel" %}</span></a><a class="btn btn-outline" href="{% qs export='xlsx' pdf=1 %}">{% include "core/partials/icon.html" with name="file" %}<span>PDF</span></a>
+  <button type="button" class="btn btn-ghost hide-sm" data-print>{% include "core/partials/icon.html" with name="file" %}<span>{% translate "Print" %}</span></button>
+{% endblock %}
+
+{% block content %}
+{% include "accounting/_tabs.html" with here="pl" %}
+{% include "accounting/_period.html" %}
+
+<div class="stat-grid stat-grid-4">
+  <div class="stat-card is-static tone-green"><span class="stat-icon">{% include "core/partials/icon.html" with name="download" %}</span><span class="stat-body"><small>{% translate "Total income" %}</small><strong class="is-money">{{ pl.total_income|money }}</strong><em>{{ cmp.total_income|money|default:"0" }} {% translate "a year earlier" %}</em></span></div>
+  <div class="stat-card is-static tone-rose"><span class="stat-icon">{% include "core/partials/icon.html" with name="upload" %}</span><span class="stat-body"><small>{% translate "Total expenses" %}</small><strong class="is-money">{{ pl.total_expenses|money }}</strong><em>{{ cmp.total_expenses|money|default:"0" }} {% translate "a year earlier" %}</em></span></div>
+  <div class="stat-card is-static tone-{% if pl.net >= 0 %}teal{% else %}amber{% endif %}"><span class="stat-icon">{% include "core/partials/icon.html" with name="trend" %}</span><span class="stat-body"><small>{% if pl.net >= 0 %}{% translate "Net profit" %}{% else %}{% translate "Net loss" %}{% endif %}</small><strong class="is-money">{{ pl.net|money }}</strong><em>{{ cmp.net|money|default:"0" }} {% translate "a year earlier" %}</em></span></div>
+  <div class="stat-card is-static tone-indigo"><span class="stat-icon">{% include "core/partials/icon.html" with name="chart" %}</span><span class="stat-body"><small>{% translate "Profit margin" %}</small><strong>{% if pl.margin is not None %}{{ pl.margin }}%{% else %}—{% endif %}</strong><em>{% translate "of total income" %}</em></span></div>
+</div>
+
+<section class="card statement">
+  <header class="statement-head">
+    <div><h2>{{ company.name }}</h2><p>{% translate "Statement of profit or loss," %} {{ start|date:"d M Y" }} – {{ end|date:"d M Y" }} · {{ company.currency }}</p></div>
+  </header>
+  <div class="table-wrap">
+    <table class="data-table statement-table">
+      <thead><tr><th>&nbsp;</th><th class="num">{{ start|date:"d M Y" }} – {{ end|date:"d M Y" }}</th><th class="num muted">{{ cmp.start|date:"d M Y" }} – {{ cmp.end|date:"d M Y" }}</th></tr></thead>
+      <tbody>
+        <tr class="st-group"><th colspan="3">{% translate "Income" %}</th></tr>
+        {% for sec in pl.income %}
+          <tr class="st-section"><th colspan="3">{{ sec.label }}</th></tr>
+          {% for r in sec.rows %}<tr><td class="st-indent"><a class="link" href="{% url 'account_ledger' r.account.pk %}?from={{ start|date:'Y-m-d' }}&to={{ end|date:'Y-m-d' }}">{{ r.account.name }}</a></td><td class="num">{{ r.amount|acct }}</td><td class="num muted">{{ prev|get_item:r.account.pk|acct }}</td></tr>{% endfor %}
+          <tr class="st-subtotal"><td>{% translate "Total" %} {{ sec.label|lower }}</td><td class="num">{{ sec.total|acct }}</td><td class="num muted">{% with key="s:"|add:sec.key %}{{ prev|get_item:key|acct }}{% endwith %}</td></tr>
+        {% empty %}<tr><td colspan="3" class="muted st-indent">{% translate "No income in this period." %}</td></tr>{% endfor %}
+        <tr class="st-total"><td>{% translate "Total income" %}</td><td class="num">{{ pl.total_income|acct }}</td><td class="num">{{ cmp.total_income|acct }}</td></tr>
+      </tbody>
+      <tbody>
+        <tr class="st-group"><th colspan="3">{% translate "Expenses" %}</th></tr>
+        {% for sec in pl.expenses %}
+          <tr class="st-section"><th colspan="3">{{ sec.label }}</th></tr>
+          {% for r in sec.rows %}<tr><td class="st-indent"><a class="link" href="{% url 'account_ledger' r.account.pk %}?from={{ start|date:'Y-m-d' }}&to={{ end|date:'Y-m-d' }}">{{ r.account.name }}</a></td><td class="num">{{ r.amount|acct }}</td><td class="num muted">{{ prev|get_item:r.account.pk|acct }}</td></tr>{% endfor %}
+          <tr class="st-subtotal"><td>{% translate "Total" %} {{ sec.label|lower }}</td><td class="num">{{ sec.total|acct }}</td><td class="num muted">{% with key="s:"|add:sec.key %}{{ prev|get_item:key|acct }}{% endwith %}</td></tr>
+        {% empty %}<tr><td colspan="3" class="muted st-indent">{% translate "No expenses in this period." %}</td></tr>{% endfor %}
+        <tr class="st-total"><td>{% translate "Total expenses" %}</td><td class="num">{{ pl.total_expenses|acct }}</td><td class="num">{{ cmp.total_expenses|acct }}</td></tr>
+      </tbody>
+      <tfoot><tr class="st-result{% if pl.net < 0 %} is-loss{% endif %}"><td>{% if pl.net >= 0 %}{% translate "Net profit" %}{% else %}{% translate "Net loss" %}{% endif %}</td><td class="num">{{ pl.net|acct }}</td><td class="num">{{ cmp.net|acct }}</td></tr></tfoot>
+    </table>
+  </div>
+  <p class="statement-note">{% include "core/partials/icon.html" with name="info" %} {% translate "Staff costs are gross: take-home pay plus what was deducted for PAYE, NSSF, NHIF and HESLB, and the employer's contributions. Assets in the register are not expenses: their cost is spread over their life as depreciation. Loans and owners' capital received are not income; they are on the balance sheet." %}</p>
+</section>
+{% endblock %}

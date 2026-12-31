@@ -1,0 +1,22 @@
+{% load i18n %}{# Leave requests table: include with requests=<iterable> show_employee=True|False #}
+<div class="table-wrap">
+  <table class="data-table leave-table">
+    <thead><tr><th>{% translate "Request" %}</th>{% if show_employee %}<th>{% translate "Employee" %}</th>{% endif %}<th>{% translate "Leave" %}</th><th>{% translate "Dates" %}</th><th class="num">{% translate "Days" %}</th><th>{% translate "Status" %}</th></tr></thead>
+    <tbody>
+      {% for r in requests %}
+      <tr{% if r.status == "cancelled" or r.status == "rejected" %} class="is-inactive"{% endif %}>
+        <td data-label="Request"><a class="link" href="{% url 'leave_detail' r.pk %}"><code class="req-no">{{ r.number }}</code></a><small class="block muted">{{ r.created_at|date:"d M Y" }}</small></td>
+        {% if show_employee %}<td data-label="Employee"><span class="with-avatar">{% include "core/partials/avatar.html" with person=r.employee size="xs" %}<span>{{ r.employee.full_name }}<small class="block muted">{{ r.employee.department.name|default:"" }}</small></span></span></td>{% endif %}
+        <td data-label="Leave"><span class="dept-pill tone-{{ r.leave_type.color }}"><i></i>{{ r.leave_type.name }}</span>{% if r.type_changed %}<small class="block muted">{% translate "asked as" %} {{ r.requested_type.name|lower }}</small>{% endif %}</td>
+        <td data-label="Dates" class="nowrap">{{ r.start_date|date:"d M" }}{% if r.end_date != r.start_date %} – {{ r.end_date|date:"d M Y" }}{% else %} {{ r.start_date|date:"Y" }}{% endif %}{% if r.is_current %} <span class="tag tone-teal">{% translate "away now" %}</span>{% endif %}</td>
+        <td data-label="Days" class="num"><strong>{{ r.days|floatformat:"-1" }}</strong></td>
+        <td data-label="Status">
+          <span class="status pill-{{ r.tone }}">{{ r.get_status_display }}</span>
+          {% if r.status == "pending" and r.step %}<small class="block muted">{% translate "at" %} {{ r.step.title }}</small>{% elif r.status == "pending" %}<small class="block muted">{% translate "with HR" %}</small>{% endif %}
+          {% if r.certificate_status %}<small class="block cert-flag tone-{{ r.certificate_tone }}">{% include "core/partials/icon.html" with name="file" %}{{ r.get_certificate_status_display }}</small>{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>

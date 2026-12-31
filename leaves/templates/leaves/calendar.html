@@ -1,0 +1,92 @@
+{% extends "core/panel.html" %}
+{% load i18n %}
+{% load ui %}
+
+{% block title %}{% translate "Leave calendar ·" %} {{ first|date:"F Y" }}{% endblock %}
+{% block topbar_title %}{% translate "Leaves" %}{% endblock %}
+{% block breadcrumb %}<nav class="breadcrumb"><span>{% translate "Leaves" %}</span><span>/</span><span>{% translate "Leave calendar" %}</span></nav>{% endblock %}
+{% block heading %}{% translate "Leave calendar" %}{% endblock %}
+{% block subheading %}<p class="page-sub">{% if full %}{% translate "Who is away each day, across the company." %}{% else %}{% translate "Who in your team is away each day — useful before you plan your own leave." %}{% endif %}</p>{% endblock %}
+{% block actions %}
+  <div class="cal-nav">
+    <a class="btn btn-outline btn-sm" href="{% qs month=prev %}" aria-label="{% translate "Previous month" %}">{% include "core/partials/icon.html" with name="chevron-left" %}</a>
+    <strong class="cal-month">{{ first|date:"F Y" }}</strong>
+    <a class="btn btn-outline btn-sm" href="{% qs month=next %}" aria-label="{% translate "Next month" %}">{% include "core/partials/icon.html" with name="chevron-right" %}</a>
+    {% if not is_this_month %}<a class="btn btn-ghost btn-sm" href="{% qs month=None %}">{% translate "Today" %}</a>{% endif %}
+  </div>
+  <a class="btn btn-primary" href="{% url 'my_leaves' %}?apply=1">{% include "core/partials/icon.html" with name="plus" %}<span class="hide-sm">{% translate "Apply for leave" %}</span></a>
+{% endblock %}
+
+{% block content %}
+<div class="stat-grid stat-grid-4 cal-stats">
+  <div class="stat-card is-static tone-teal"><span class="stat-icon">{% include "core/partials/icon.html" with name="calendar" %}</span><span class="stat-body"><small>{% translate "Away today" %}</small><strong>{{ away_today|length }}</strong><em>{% for r in away_today|slice:":3" %}{{ r.employee.first_name }}{% if not forloop.last %}, {% endif %}{% empty %}{% translate "everyone is in" %}{% endfor %}{% if away_today|length > 3 %} +{{ away_today|length|add:"-3" }}{% endif %}</em></span></div>
+  <div class="stat-card is-static tone-indigo"><span class="stat-icon">{% include "core/partials/icon.html" with name="users" %}</span><span class="stat-body"><small>{% translate "People away in" %} {{ first|date:"F" }}</small><strong>{{ people|length }}</strong><em>{% translate "at least one day" %}</em></span></div>
+  <div class="stat-card is-static tone-amber"><span class="stat-icon">{% include "core/partials/icon.html" with name="chart" %}</span><span class="stat-body"><small>{% translate "Busiest day" %}</small><strong>{% if busiest.1 %}{{ busiest.1|date:"D d" }}{% else %}—{% endif %}</strong><em>{% if busiest.1 %}{{ busiest.0 }} {% translate "away" %}{% else %}{% translate "nobody away" %}{% endif %}</em></span></div>
+  <div class="stat-card is-static tone-violet"><span class="stat-icon">{% include "core/partials/icon.html" with name="clock" %}</span><span class="stat-body"><small>{% translate "Days away in" %} {{ first|date:"F" }}</small><strong>{{ total_days }}</strong><em>{% translate "calendar days, all people" %}</em></span></div>
+</div>
+
+<section class="card table-card">
+  {% if full %}
+  <form method="get" class="toolbar" data-auto-submit>
+    <input type="hidden" name="month" value="{{ first|date:'Y-m' }}">
+    <div class="toolbar-row expense-filters">
+      <label class="mini-field asset-search"><span>{% translate "Search" %}</span><input type="search" name="q" value="{{ f.q }}" placeholder="{% translate "Employee name" %}"></label>
+      <label class="mini-field"><span>{% translate "Department" %}</span><select name="department"><option value="">{% translate "All departments" %}</option>{% for d in departments %}<option value="{{ d.pk }}"{% if f.department == d.pk|stringformat:"d" %} selected{% endif %}>{{ d.name }}</option>{% endfor %}</select></label>
+      <label class="mini-field"><span>{% translate "Leave type" %}</span><select name="type"><option value="">{% translate "All types" %}</option>{% for t in types %}<option value="{{ t.pk }}"{% if f.type == t.pk|stringformat:"d" %} selected{% endif %}>{{ t.name }}</option>{% endfor %}</select></label>
+      <label class="check small"><input type="checkbox" name="pending" value="1"{% if f.pending %} checked{% endif %}><span>{% translate "Include waiting for approval" %}</span></label>
+      {% if filtered %}<a class="btn btn-sm btn-ghost" href="?month={{ first|date:'Y-m' }}">{% include "core/partials/icon.html" with name="x" %}<span>{% translate "Clear" %}</span></a>{% endif %}
+      <noscript><button type="submit" class="btn btn-sm btn-outline">{% translate "Apply" %}</button></noscript>
+    </div>
+  </form>
+  {% endif %}
+
+  {% if used_types %}
+  <div class="cal-legend">{% for t in used_types %}<span class="dept-pill tone-{{ t.color }}"><i></i>{{ t.name }}</span>{% endfor %}{% if f.pending %}<span class="cal-legend-pending">{% translate "Waiting for approval" %}</span>{% endif %}</div>
+  {% endif %}
+
+  <div class="cal-wrap">
+    <div class="cal-grid" role="grid" aria-label="{{ first|date:'F Y' }}">
+      {% for w in weekdays %}<div class="cal-head{% if forloop.counter > 5 %} is-weekend{% endif %}" role="columnheader">{{ w }}</div>{% endfor %}
+      {% for week in grid %}{% for d in week %}
+      <div class="cal-day{% if not d.in_month %} is-out{% endif %}{% if d.today %} is-today{% endif %}{% if d.weekend %} is-weekend{% endif %}{% if d.holiday %} is-holiday{% endif %}{% if d.away %} has-away{% endif %}" role="gridcell">
+        <div class="cal-date"><b>{{ d.date.day }}</b>{% if d.away %}<span class="cal-count" title="{{ d.away|length }} away">{{ d.away|length }}</span>{% endif %}</div>
+        {% if d.holiday %}<small class="cal-holiday">{{ d.holiday }}</small>{% endif %}
+        <ul class="cal-people">
+          {% for r in d.away %}
+          <li class="cal-chip tone-{% if r.show_type %}{{ r.leave_type.color }}{% else %}slate{% endif %}{% if r.status == 'pending' %} is-pending{% endif %}{% if r.mine %} is-mine{% endif %}{% if forloop.counter > 4 %} is-extra{% endif %}"
+              data-tip-title="{{ r.employee.full_name }}" data-tip="{% if r.show_type %}{{ r.leave_type.name }}{% else %}On leave{% endif %} · {{ r.start_date|date:'d M' }} – {{ r.end_date|date:'d M' }}{% if r.status == 'pending' %} · waiting for approval{% endif %}" tabindex="0">
+            {% if r.can_open %}<a href="{% url 'leave_detail' r.pk %}">{% endif %}<span class="cal-chip-name">{{ r.employee.first_name }} {{ r.employee.last_name|slice:":1" }}.</span>{% if r.show_type %}<em>{{ r.leave_type.code }}</em>{% endif %}{% if r.can_open %}</a>{% endif %}
+          </li>
+          {% endfor %}
+        </ul>
+        {% if d.away|length > 4 %}<button type="button" class="cal-more" data-cal-more>+{{ d.away|length|add:"-4" }} {% translate "more" %}</button>{% endif %}
+      </div>
+      {% endfor %}{% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="card table-card">
+  <header class="section-head">
+    <span class="section-icon tone-indigo">{% include "core/partials/icon.html" with name="users" %}</span>
+    <div><h2>{% translate "Away in" %} {{ first|date:"F Y" }}</h2><p>{{ people|length }} {{ people|length|pluralize:"person,people" }}</p></div>
+  </header>
+  {% if people %}
+  <ul class="cal-list">
+    {% for p in people %}
+    <li>
+      <span class="with-avatar">{% include "core/partials/avatar.html" with person=p.employee size="xs" %}<span><b>{{ p.employee.full_name }}</b><small class="block muted">{{ p.employee.department.name|default:"" }}</small></span></span>
+      <div class="cal-list-leaves">
+        {% for r in p.leaves %}
+          {% if r.can_open %}<a href="{% url 'leave_detail' r.pk %}" {% else %}<span {% endif %}class="tag tone-{% if r.show_type %}{{ r.leave_type.color }}{% else %}slate{% endif %}{% if r.status == 'pending' %} is-pending{% endif %}">{% if r.show_type %}{{ r.leave_type.name }}{% else %}{% translate "On leave" %}{% endif %} · {{ r.start_date|date:"d M" }}{% if r.end_date != r.start_date %} – {{ r.end_date|date:"d M" }}{% endif %}{% if r.status == 'pending' %} {% translate "(waiting)" %}{% endif %}{% if r.can_open %}</a>{% else %}</span>{% endif %}
+        {% endfor %}
+      </div>
+      <b class="cal-list-days">{{ p.days }} {% translate "day" %}{{ p.days|pluralize }}</b>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="soft-empty">{% include "core/partials/icon.html" with name="check" %}{% translate "Nobody" %} {% if full %}{% else %}{% translate "in your team" %} {% endif %}{% translate "is away in" %} {{ first|date:"F" }}.</p>
+  {% endif %}
+</section>
+{% endblock %}

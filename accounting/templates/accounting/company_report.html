@@ -1,0 +1,207 @@
+{% extends "core/panel.html" %}
+{% load i18n %}
+{% load ui %}
+
+{% block title %}{% translate "Company report ·" %} {{ label }}{% endblock %}
+{% block topbar_title %}{% translate "Reports &amp; books" %}{% endblock %}
+{% block breadcrumb %}<nav class="breadcrumb"><span>{% translate "Reports" %}</span><span>/</span><span>{% translate "Company report" %}</span></nav>{% endblock %}
+{% block heading %}{% translate "Company report" %}{% endblock %}
+{% block subheading %}<p class="page-sub">{% translate "Everything the company recorded over" %} {{ label }}{% translate ": money, results, payroll, payment requests, assets, leave, documents and people." %}</p>{% endblock %}
+{% block actions %}
+  <a class="btn btn-outline" href="{% qs export='xlsx' %}">{% include "core/partials/icon.html" with name="download" %}<span class="hide-sm">{% translate "Excel" %}</span></a><a class="btn btn-outline" href="{% qs export='xlsx' pdf=1 %}">{% include "core/partials/icon.html" with name="file" %}<span>PDF</span></a>
+  <button type="button" class="btn btn-ghost hide-sm" data-print>{% include "core/partials/icon.html" with name="file" %}<span>{% translate "Print" %}</span></button>
+{% endblock %}
+
+{% block content %}
+{% with f=r.finance b=r.books %}
+<div class="report">
+{% include "accounting/_period.html" %}
+
+<p class="print-only report-print-head"><b>{{ company.name }}</b> {% translate "· Company report ·" %} {{ label }} ({{ start|date:"d M Y" }} – {{ end|date:"d M Y" }})</p>
+
+{# ------------------------------------------------------------ headline #}
+<div class="report-tiles">
+  <div class="report-tile"><small>{% translate "Money in" %}</small><strong>{{ f.money_in|money|default:"0" }}</strong><em>{{ f.income_count }} {% translate "record" %}{{ f.income_count|pluralize }}</em></div>
+  <div class="report-tile"><small>{% translate "Money out" %}</small><strong>{{ f.money_out|money|default:"0" }}</strong><em>{{ f.expense_count }} {% translate "expense" %}{{ f.expense_count|pluralize }}</em></div>
+  <div class="report-tile{% if f.net < 0 %} is-neg{% endif %}"><small>{% translate "Net cash flow" %}</small><strong>{{ f.net|money|default:"0" }}</strong><em>{% translate "money in less money out" %}</em></div>
+  <div class="report-tile{% if b.pl.net < 0 %} is-neg{% endif %}"><small>{% if b.pl.net >= 0 %}{% translate "Net profit" %}{% else %}{% translate "Net loss" %}{% endif %}</small><strong>{{ b.pl.net|money|default:"0" }}</strong><em>{% if b.pl.margin is not None %}{{ b.pl.margin }}{% translate "% of income" %}{% else %}{% translate "after depreciation" %}{% endif %}</em></div>
+  <div class="report-tile{% if b.bs.cash < 0 %} is-neg{% endif %}"><small>{% translate "Cash &amp; bank on" %} {{ end|date:"d M" }}</small><strong>{{ b.bs.cash|money|default:"0" }}</strong><em>{% translate "cash, bank, mobile money" %}</em></div>
+  <div class="report-tile"><small>{% translate "Active employees" %}</small><strong>{{ r.people.active }}</strong><em>{{ r.people.joined }} {% translate "joined in the period" %}</em></div>
+</div>
+
+{# ------------------------------------------------------------ money in and out #}
+<section class="card report-card">
+  <header class="section-head">
+    <span class="section-icon tone-indigo">{% include "core/partials/icon.html" with name="trend" %}</span>
+    <div><h2>{% translate "Money in and out by month" %}</h2><p>{{ company.currency }} · {{ start|date:"M Y" }} – {{ end|date:"M Y" }}</p></div>
+    <div class="chart-key head-action"><span><i class="key-in"></i>{% translate "Money in" %}</span><span><i class="key-out"></i>{% translate "Money out" %}</span></div>
+  </header>
+  {% if f.money_in or f.money_out %}
+  <div class="pchart" role="img" aria-label="{% translate "Money in and money out per month; the table below has the figures" %}">
+    <div class="pchart-plot">
+      <div class="vchart-line" style="bottom: 100%"><i>{{ f.scale|money }}</i></div>
+      <div class="vchart-line" style="bottom: 50%"><i>{{ f.half|money }}</i></div>
+      <div class="vchart-line" style="bottom: 0"><i>0</i></div>
+      <div class="pchart-cols">
+        {% for m in f.months %}
+        <div class="pchart-col" tabindex="0" data-tip-title="{{ m.month|date:'F Y' }}" data-tip="In {{ m.in|money|default:'0' }} · Out {{ m.out|money|default:'0' }} · Net {{ m.net|money|default:'0' }}">
+          <span class="pchart-bar is-in" style="height: {{ m.in_h }}%"></span><span class="pchart-bar is-out" style="height: {{ m.out_h }}%"></span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="vchart-x pchart-x">{% for m in f.months %}<span>{% if f.months|length > 12 %}{{ m.month|date:"M y" }}{% else %}{{ m.month|date:"M" }}{% endif %}</span>{% endfor %}</div>
+  </div>
+  <details class="report-table">
+    <summary>{% translate "Show the figures" %}</summary>
+    <div class="table-wrap">
+      <table class="data-table compact">
+        <thead><tr><th>{% translate "Month" %}</th><th class="num">{% translate "Money in" %}</th><th class="num">{% translate "Money out" %}</th><th class="num">{% translate "Net" %}</th></tr></thead>
+        <tbody>{% for m in f.months %}<tr><td>{{ m.month|date:"F Y" }}</td><td class="num">{{ m.in|acct }}</td><td class="num">{{ m.out|acct }}</td><td class="num"><b>{{ m.net|acct }}</b></td></tr>{% endfor %}</tbody>
+        <tfoot><tr class="st-total"><td>{% translate "Total" %}</td><td class="num">{{ f.money_in|acct }}</td><td class="num">{{ f.money_out|acct }}</td><td class="num">{{ f.net|acct }}</td></tr></tfoot>
+      </table>
+    </div>
+  </details>
+  {% else %}
+  <p class="soft-empty">{% include "core/partials/icon.html" with name="info" %}{% translate "No money recorded in this period." %}</p>
+  {% endif %}
+</section>
+
+<div class="report-grid">
+  <section class="card report-card">
+    <header class="section-head"><span class="section-icon tone-green">{% include "core/partials/icon.html" with name="download" %}</span><div><h2>{% translate "Money in by category" %}</h2><p>{{ company.currency }} {{ f.money_in|money|default:"0" }}</p></div></header>
+    {% include "accounting/_hbars.html" with rows=f.by_in unit="money" noun="record" %}
+  </section>
+  <section class="card report-card">
+    <header class="section-head"><span class="section-icon tone-rose">{% include "core/partials/icon.html" with name="receipt" %}</span><div><h2>{% translate "Expenses by category" %}</h2><p>{{ company.currency }} {{ f.money_out|money|default:"0" }}</p></div></header>
+    {% include "accounting/_hbars.html" with rows=f.by_out unit="money" noun="expense" %}
+  </section>
+</div>
+
+{# ------------------------------------------------------------ results & position #}
+<div class="report-grid">
+  <section class="card report-card">
+    <header class="section-head"><span class="section-icon tone-teal">{% include "core/partials/icon.html" with name="trend" %}</span><div><h2>{% translate "Result for the period" %}</h2><p>{% translate "From the income statement" %}</p></div>
+      {% if can_books %}<a class="dash-link head-action" href="{% url 'income_statement' %}?period={{ period_key }}{% if period_key == 'custom' %}&from={{ start|date:'Y-m-d' }}&to={{ end|date:'Y-m-d' }}{% endif %}">{% translate "Open" %} {% include "core/partials/icon.html" with name="arrow-right" %}</a>{% endif %}</header>
+    <table class="data-table compact report-mini">
+      <tbody>
+        {% for sec in b.pl.income %}<tr><td>{{ sec.label }}</td><td class="num">{{ sec.total|acct }}</td></tr>{% endfor %}
+        <tr class="st-subtotal"><td>{% translate "Total income" %}</td><td class="num">{{ b.pl.total_income|acct }}</td></tr>
+        {% for sec in b.pl.expenses %}<tr><td>{{ sec.label }}</td><td class="num">({{ sec.total|money }})</td></tr>{% endfor %}
+        <tr class="st-subtotal"><td>{% translate "Total expenses" %}</td><td class="num">({{ b.pl.total_expenses|money|default:"0" }})</td></tr>
+      </tbody>
+      <tfoot><tr class="st-result{% if b.pl.net < 0 %} is-loss{% endif %}"><td>{% if b.pl.net >= 0 %}{% translate "Net profit" %}{% else %}{% translate "Net loss" %}{% endif %}</td><td class="num">{{ b.pl.net|acct }}</td></tr></tfoot>
+    </table>
+  </section>
+  <section class="card report-card">
+    <header class="section-head"><span class="section-icon tone-blue">{% include "core/partials/icon.html" with name="layers" %}</span><div><h2>{% translate "Financial position on" %} {{ end|date:"d M Y" }}</h2><p>{% translate "From the balance sheet" %}</p></div>
+      {% if can_books %}<a class="dash-link head-action" href="{% url 'balance_sheet' %}?as_of={{ end|date:'Y-m-d' }}">{% translate "Open" %} {% include "core/partials/icon.html" with name="arrow-right" %}</a>{% endif %}</header>
+    <table class="data-table compact report-mini">
+      <tbody>
+        {% for sec in b.bs.assets %}<tr><td>{{ sec.label }}</td><td class="num">{{ sec.total|acct }}</td></tr>{% endfor %}
+        <tr class="st-subtotal"><td>{% translate "Total assets" %}</td><td class="num">{{ b.bs.total_assets|acct }}</td></tr>
+        <tr><td>{% translate "Liabilities" %}</td><td class="num">{{ b.bs.total_liabilities|acct }}</td></tr>
+        <tr><td>{% translate "Equity" %}</td><td class="num">{{ b.bs.total_equity|acct }}</td></tr>
+        <tr class="st-subtotal"><td>{% translate "Liabilities and equity" %}</td><td class="num">{{ b.bs.total_claims|acct }}</td></tr>
+      </tbody>
+    </table>
+    {% include "accounting/_balanced.html" with ok=b.bs.balanced diff=b.bs.difference what="Assets equal liabilities plus equity" %}
+  </section>
+</div>
+
+{# ------------------------------------------------------------ payroll #}
+<section class="card report-card">
+  <header class="section-head"><span class="section-icon tone-green">{% include "core/partials/icon.html" with name="wallet" %}</span><div><h2>{% translate "Payroll" %}</h2><p>{{ r.payroll.approved }} {% translate "approved payroll" %}{{ r.payroll.approved|pluralize }}{% if r.payroll.pending %} · {{ r.payroll.pending }} {% translate "waiting for approval" %}{% endif %}{% if r.payroll.average_staff %} · {{ r.payroll.average_staff }} {% translate "staff on average" %}{% endif %}</p></div>
+    {% if perms.payroll.view_payroll %}<a class="dash-link head-action" href="{% url 'payroll_list' %}">{% translate "Open" %} {% include "core/partials/icon.html" with name="arrow-right" %}</a>{% endif %}</header>
+  <div class="report-figures is-3">
+    <div><small>{% translate "Gross pay" %}</small><strong>{{ r.payroll.total_gross|money|default:"0" }}</strong></div>
+    <div><small>{% translate "Deductions" %}</small><strong>{{ r.payroll.total_deductions|money|default:"0" }}</strong></div>
+    <div><small>{% translate "Take-home pay" %}</small><strong>{{ r.payroll.total_net|money|default:"0" }}</strong></div>
+    <div><small>{% translate "Employer contributions" %}</small><strong>{{ r.payroll.total_employer|money|default:"0" }}</strong></div>
+    <div class="is-net"><small>{% translate "Total cost to company" %}</small><strong>{{ r.payroll.total_cost|money|default:"0" }}</strong></div>
+    <div><small>{% translate "Disbursed" %}</small><strong>{{ r.payroll.paid|money|default:"0" }}</strong>{% if r.payroll.waiting %}<em>{{ r.payroll.waiting }} {% translate "payment" %}{{ r.payroll.waiting|pluralize }} ({{ r.payroll.waiting_amount|money }}{% translate ") still to pay" %}</em>{% endif %}</div>
+  </div>
+  {% if r.payroll.runs %}
+  <div class="table-wrap">
+    <table class="data-table compact">
+      <thead><tr><th>{% translate "Payroll" %}</th><th class="num">{% translate "Staff" %}</th><th class="num">{% translate "Gross" %}</th><th class="num">{% translate "Take-home" %}</th><th class="num">{% translate "Employer" %}</th><th>{% translate "Total cost" %}</th></tr></thead>
+      <tbody>{% for x in r.payroll.runs %}<tr><td>{% if perms.payroll.view_payroll %}<a class="link" href="{% url 'payroll_detail' x.p.pk %}">{{ x.p.label }}</a>{% else %}{{ x.p.label }}{% endif %}{% if x.p.status != "approved" %} <span class="status pill-{{ x.p.tone|default:'amber' }}">{{ x.p.get_status_display }}</span>{% endif %}</td><td class="num">{{ x.p.employee_count }}</td><td class="num">{{ x.p.total_gross|money }}</td><td class="num">{{ x.p.total_net|money }}</td><td class="num">{{ x.p.total_employer|money }}</td><td class="report-barcell"><span class="report-inline-bar"><i style="width: {{ x.width }}%"></i></span><b>{{ x.p.total_cost|money }}</b></td></tr>{% endfor %}</tbody>
+    </table>
+  </div>
+  {% else %}<p class="soft-empty">{% include "core/partials/icon.html" with name="info" %}{% translate "No payroll in this period." %}</p>{% endif %}
+</section>
+
+{# ------------------------------------------------------------ payment requests #}
+<section class="card report-card">
+  <header class="section-head"><span class="section-icon tone-amber">{% include "core/partials/icon.html" with name="send" %}</span><div><h2>{% translate "Payment requests" %}</h2><p>{{ r.requests.total }} {% translate "written in the period ·" %} {{ r.requests.paid_count }} {% translate "paid (" %}{{ company.currency }} {{ r.requests.paid_amount|money|default:"0" }}) · {{ r.requests.open }} {% translate "still open" %}</p></div>
+    <a class="dash-link head-action" href="{% url 'request_list' %}">{% translate "Open" %} {% include "core/partials/icon.html" with name="arrow-right" %}</a></header>
+  {% if r.requests.total %}
+  <div class="seg-bar" role="img" aria-label="{% translate "Payment requests by status" %}">
+    {% for s in r.requests.statuses %}{% if s.count %}<span class="seg tone-{{ s.tone }}" style="flex-grow: {{ s.count }}" tabindex="0" data-tip-title="{{ s.label }}" data-tip="{{ s.count }} request{{ s.count|pluralize }} · {{ s.share }}% · {{ s.amount|money }}"></span>{% endif %}{% endfor %}
+  </div>
+  <ul class="status-rows report-status">{% for s in r.requests.statuses %}{% if s.count %}<li><span class="status pill-{{ s.tone }}">{{ s.label }}</span><b>{{ s.count }}</b><em>{{ company.currency }} {{ s.amount|money }}</em></li>{% endif %}{% endfor %}</ul>
+  {% endif %}
+  <div class="report-grid is-inner">
+    <div><h3 class="report-sub">{% translate "Paid, by category" %}</h3>{% include "accounting/_hbars.html" with rows=r.requests.by_category unit="money" noun="request" %}</div>
+    <div><h3 class="report-sub">{% translate "Paid, by department" %}</h3>{% include "accounting/_hbars.html" with rows=r.requests.by_department unit="money" noun="request" %}</div>
+  </div>
+</section>
+
+{# ------------------------------------------------------------ assets & leave #}
+<div class="report-grid">
+  <section class="card report-card">
+    <header class="section-head"><span class="section-icon tone-teal">{% include "core/partials/icon.html" with name="box" %}</span><div><h2>{% translate "Assets" %}</h2><p>{{ r.assets.count }} {% translate "held ·" %} {{ r.assets.assigned }} {% translate "with a person" %}</p></div>
+      {% if perms.assets.view_asset %}<a class="dash-link head-action" href="{% url 'asset_list' %}">{% translate "Open" %} {% include "core/partials/icon.html" with name="arrow-right" %}</a>{% endif %}</header>
+    <div class="report-figures is-3">
+      <div><small>{% translate "Cost" %}</small><strong>{{ r.assets.cost|money|default:"0" }}</strong></div>
+      <div class="is-net"><small>{% translate "Book value" %}</small><strong>{{ r.assets.book|money|default:"0" }}</strong></div>
+      <div><small>{% translate "Bought in period" %}</small><strong>{{ r.assets.bought }}</strong><em>{{ r.assets.bought_cost|money|default:"0" }}</em></div>
+      <div><small>{% translate "Disposed of" %}</small><strong>{{ r.assets.disposed }}</strong><em>{{ r.assets.disposal_amount|money|default:"0" }} {% translate "received" %}</em></div>
+      <div><small>{% translate "Maintenance jobs" %}</small><strong>{{ r.assets.maintenance }}</strong><em>{{ r.assets.maintenance_cost|money|default:"0" }}</em></div>
+    </div>
+    <h3 class="report-sub">{% translate "Assets by category" %}</h3>
+    {% include "accounting/_hbars.html" with rows=r.assets.by_category unit="count" noun="asset" %}
+  </section>
+  <section class="card report-card">
+    <header class="section-head"><span class="section-icon tone-indigo">{% include "core/partials/icon.html" with name="calendar" %}</span><div><h2>{% translate "Leave" %}</h2><p>{{ r.leaves.requests }} {% translate "request" %}{{ r.leaves.requests|pluralize }} · {{ r.leaves.people }} {{ r.leaves.people|pluralize:"person,people" }} {% translate "away at some point" %}</p></div>
+      {% if perms.leaves.view_all_leaves %}<a class="dash-link head-action" href="{% url 'leave_list' %}">{% translate "Open" %} {% include "core/partials/icon.html" with name="arrow-right" %}</a>{% endif %}</header>
+    <div class="report-figures is-3">
+      <div class="is-net"><small>{% translate "Days taken" %}</small><strong>{{ r.leaves.days|floatformat:"-1" }}</strong></div>
+      <div><small>{% translate "Approved" %}</small><strong>{{ r.leaves.approved }}</strong></div>
+      <div><small>{% translate "Waiting" %}</small><strong>{{ r.leaves.pending }}</strong><em>{{ r.leaves.rejected }} {% translate "rejected" %}</em></div>
+      {% if r.leaves.certificates_missing %}<div><small>{% translate "Certificates missing" %}</small><strong class="text-danger">{{ r.leaves.certificates_missing }}</strong></div>{% endif %}
+    </div>
+    <h3 class="report-sub">{% translate "Days taken by leave type" %}</h3>
+    {% include "accounting/_hbars.html" with rows=r.leaves.by_type unit="days" noun="request" %}
+    <h3 class="report-sub">{% translate "Days taken by department" %}</h3>
+    {% include "accounting/_hbars.html" with rows=r.leaves.by_department unit="days" noun="request" %}
+  </section>
+</div>
+
+{# ------------------------------------------------------------ documents & people #}
+<div class="report-grid">
+  <section class="card report-card">
+    <header class="section-head"><span class="section-icon tone-violet">{% include "core/partials/icon.html" with name="archive" %}</span><div><h2>{% translate "Documents" %}</h2><p>{{ r.documents.uploads }} {% translate "uploaded ·" %} {{ r.documents.opened }} {% translate "times opened or downloaded" %}</p></div></header>
+    <div class="report-figures is-3">
+      <div><small>{% translate "Library" %}</small><strong>{{ r.documents.library }}</strong><em>{% translate "documents in total" %}</em></div>
+      <div><small>{% translate "Folders" %}</small><strong>{{ r.documents.folders }}</strong><em>{{ r.documents.main_folders }} {% translate "main folders" %}</em></div>
+      <div><small>{% translate "Access granted" %}</small><strong>{{ r.documents.granted }}</strong></div>
+    </div>
+    <h3 class="report-sub">{% translate "Added by category" %}</h3>
+    {% include "accounting/_hbars.html" with rows=r.documents.by_category unit="count" noun="document" %}
+  </section>
+  <section class="card report-card">
+    <header class="section-head"><span class="section-icon tone-blue">{% include "core/partials/icon.html" with name="users" %}</span><div><h2>{% translate "People" %}</h2><p>{{ r.people.active }} {% translate "active ·" %} {{ r.people.inactive }} {% translate "inactive" %}</p></div>
+      {% if perms.employees.view_employee %}<a class="dash-link head-action" href="{% url 'employee_list' %}">{% translate "Open" %} {% include "core/partials/icon.html" with name="arrow-right" %}</a>{% endif %}</header>
+    <div class="report-figures is-3">
+      <div class="is-net"><small>{% translate "Active employees" %}</small><strong>{{ r.people.active }}</strong></div>
+      <div><small>{% translate "Joined in period" %}</small><strong>{{ r.people.joined }}</strong></div>
+      <div><small>{% translate "Contracts ending" %}</small><strong>{{ r.people.contracts_ending }}</strong><em>{% translate "in the 90 days after" %} {{ end|date:"d M" }}</em></div>
+    </div>
+    <h3 class="report-sub">{% translate "Employees by department" %}</h3>
+    {% include "accounting/_hbars.html" with rows=r.people.by_department unit="count" noun="employee" %}
+  </section>
+</div>
+</div>
+{% endwith %}
+{% endblock %}

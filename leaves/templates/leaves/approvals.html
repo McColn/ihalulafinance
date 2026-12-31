@@ -1,0 +1,60 @@
+{% extends "core/panel.html" %}
+{% load i18n %}
+{% load ui %}
+
+{% block title %}{% translate "Leave approvals" %}{% endblock %}
+{% block topbar_title %}{% translate "Leaves" %}{% endblock %}
+{% block breadcrumb %}<nav class="breadcrumb"><span>{% translate "Leaves" %}</span><span>/</span><span>{% translate "Leave approvals" %}</span></nav>{% endblock %}
+{% block heading %}{% translate "Leave approvals" %}{% endblock %}
+{% block subheading %}<p class="page-sub">{% translate "Leave requests waiting for you, in the order set in the leave flow. Check the days left before you approve." %}</p>{% endblock %}
+
+{% block content %}
+<section class="card table-card">
+  <header class="section-head">
+    <span class="section-icon tone-amber">{% include "core/partials/icon.html" with name="shield" %}</span>
+    <div><h2>{% translate "Waiting for you" %}</h2><p>{{ waiting|length }} {% translate "request" %}{{ waiting|length|pluralize }}</p></div>
+  </header>
+  {% if waiting %}
+  <ul class="leave-inbox">
+    {% for r in waiting %}
+    <li class="leave-inbox-item tone-{{ r.leave_type.color }}">
+      <a class="leave-inbox-main" href="{% url 'leave_detail' r.pk %}">
+        {% include "core/partials/avatar.html" with person=r.employee size="sm" %}
+        <span>
+          <strong>{{ r.employee.full_name }}</strong>
+          <small>{{ r.employee.department.name|default:"No department" }} · <code class="req-no">{{ r.number }}</code></small>
+        </span>
+      </a>
+      <div class="leave-inbox-what">
+        <span class="dept-pill tone-{{ r.leave_type.color }}"><i></i>{{ r.leave_type.name }}</span>
+        <b>{{ r.days|floatformat:"-1" }} {% translate "day" %}{{ r.days|pluralize }}</b>
+        <small>{{ r.start_date|date:"D d M" }} – {{ r.end_date|date:"D d M Y" }}</small>
+      </div>
+      <div class="leave-inbox-flags">
+        {% if r.short %}<span class="tag tone-rose">{{ r.short|floatformat:"-1" }} {% translate "day" %}{{ r.short|pluralize }} {% translate "short" %}</span>{% endif %}
+        {% if r.away_same_time %}<span class="tag tone-amber">{{ r.away_same_time }} {% translate "more from the department away" %}</span>{% endif %}
+        {% if r.acting_for %}<span class="tag tone-violet">{% translate "acting for" %} {{ r.acting_for.full_name }}</span>{% endif %}
+        <span class="tag tone-slate">{% if r.is_final %}{% translate "last approval" %}{% else %}{{ r.step.title|default:"HR" }}{% endif %}</span>
+      </div>
+      <a class="btn btn-primary btn-sm" href="{% url 'leave_detail' r.pk %}">{% include "core/partials/icon.html" with name="arrow-right" %}<span>{% translate "Review" %}</span></a>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <div class="empty-state">
+    <span class="empty-icon">{% include "core/partials/icon.html" with name="check" %}</span>
+    <h2>{% translate "Nothing waiting" %}</h2><p>{% translate "Leave requests appear here when the leave flow reaches you, or someone you act for." %}</p>
+  </div>
+  {% endif %}
+</section>
+
+{% if decided %}
+<section class="card table-card">
+  <header class="section-head">
+    <span class="section-icon tone-slate">{% include "core/partials/icon.html" with name="clock" %}</span>
+    <div><h2>{% translate "You acted on" %}</h2><p>{% translate "The last" %} {{ decided|length }}</p></div>
+  </header>
+  {% include "leaves/_request_rows.html" with requests=decided show_employee=True %}
+</section>
+{% endif %}
+{% endblock %}

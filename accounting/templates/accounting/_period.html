@@ -1,0 +1,10 @@
+{% load i18n %}{# Period picker: presets plus custom dates. Needs presets, period_key, start, end. #}
+<form method="get" class="period-bar" data-period-form>
+  <nav class="year-switch" aria-label="{% translate "Period" %}">
+    {% for key, name in presets %}{% if key != "custom" %}<a href="?period={{ key }}" class="{% if period_key == key %}is-active{% endif %}">{{ name }}</a>{% endif %}{% endfor %}
+  </nav>
+  <input type="hidden" name="period" value="custom">
+  <label class="mini-field"><span>{% translate "From" %}</span><input type="date" name="from" value="{{ start|date:'Y-m-d' }}"></label>
+  <label class="mini-field"><span>{% translate "To" %}</span><input type="date" name="to" value="{{ end|date:'Y-m-d' }}"></label>
+  <button type="submit" class="btn btn-outline btn-sm{% if period_key == 'custom' %} is-active{% endif %}">{% translate "Show" %}</button>
+</form>

@@ -1,0 +1,111 @@
+{% extends "core/panel.html" %}
+{% load i18n %}
+{% load ui %}
+
+{% block title %}{% translate "Asset maintenance" %}{% endblock %}
+{% block topbar_title %}{% translate "Assets" %}{% endblock %}
+{% block breadcrumb %}<nav class="breadcrumb"><a href="{% url 'asset_list' %}">{% translate "Assets" %}</a><span>/</span><span>{% translate "Maintenance" %}</span></nav>{% endblock %}
+{% block heading %}{% translate "Maintenance" %}{% endblock %}
+{% block subheading %}<p class="page-sub">{% translate "Services that are due, warranties and insurance that are ending, and every job done." %}</p>{% endblock %}
+{% block actions %}
+  {% include "core/partials/export_buttons.html" %}
+  <nav class="view-toggle" aria-label="{% translate "Show" %}">
+    <a href="?tab=due" class="{% if tab == 'due' %}is-active{% endif %}">{% include "core/partials/icon.html" with name="calendar" %}<span>{% translate "Due" %}</span>{% if due %}<em class="count">{{ due|length }}</em>{% endif %}</a>
+    <a href="?tab=cover" class="{% if tab == 'cover' %}is-active{% endif %}">{% include "core/partials/icon.html" with name="shield" %}<span>{% translate "Warranty &amp; insurance" %}</span>{% if cover %}<em class="count">{{ cover|length }}</em>{% endif %}</a>
+    <a href="?tab=history" class="{% if tab == 'history' %}is-active{% endif %}">{% include "core/partials/icon.html" with name="clock" %}<span>{% translate "History" %}</span></a>
+  </nav>
+{% endblock %}
+
+{% block content %}
+<div class="stat-grid stat-grid-4">
+  {% for s in stats %}
+    <div class="stat-card is-static tone-{{ s.tone }}">
+      <span class="stat-icon">{% include "core/partials/icon.html" with name=s.icon %}</span>
+      <span class="stat-body"><small>{{ s.label }}</small><strong{% if s.money %} class="is-money"{% endif %}>{% if s.money %}{{ s.value|money|default:"0" }}{% else %}{{ s.value }}{% endif %}</strong><em>{{ s.note }}</em></span>
+    </div>
+  {% endfor %}
+</div>
+
+<section class="card table-card">
+  {% if tab == "due" %}
+    {% if due %}
+    <div class="table-wrap">
+      <table class="data-table asset-table">
+        <thead><tr><th>{% translate "Asset" %}</th><th>{% translate "Held by / location" %}</th><th>{% translate "Last service" %}</th><th>{% translate "Due" %}</th><th></th></tr></thead>
+        <tbody>
+          {% for a in due %}
+          <tr>
+            <td data-label="Asset"><a class="asset-cell" href="{% url 'asset_detail' a.pk %}">{% include "assets/_thumb.html" with a=a %}<span><strong>{{ a.name }}</strong><small><code class="req-no">{{ a.tag }}</code> · {{ a.category.name }}</small></span></a></td>
+            <td data-label="Held by">{{ a.assigned_to.full_name|default:"Nobody" }}<small class="block muted">{{ a.location }}</small></td>
+            <td data-label="Last service">{% with last=a.maintenance.first %}{% if last %}{{ last.date|date:"d M Y" }}<small class="block muted">{{ last.get_kind_display }}</small>{% else %}<span class="muted">{% translate "Never recorded" %}</span>{% endif %}{% endwith %}</td>
+            <td data-label="Due"><span class="due-flag{% if a.next_service < today %} is-late{% endif %}">{% include "core/partials/icon.html" with name="tool" %}{{ a.next_service|date:"d M Y" }}</span><small class="block muted">{% if a.next_service < today %}{{ a.next_service|timesince }} {% translate "overdue" %}{% elif a.next_service == today %}{% translate "today" %}{% else %}{% translate "in" %} {{ a.next_service|timeuntil }}{% endif %}</small></td>
+            <td class="num">{% if can_manage %}<a class="btn btn-outline btn-sm" href="{% url 'asset_detail' a.pk %}?open=maintenance">{% include "core/partials/icon.html" with name="tool" %}<span>{% translate "Record" %}</span></a>{% endif %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <span class="empty-icon tone-green">{% include "core/partials/icon.html" with name="check" %}</span>
+      <h2>{% translate "No service due" %}</h2><p>{% translate "Nothing is overdue or due in the next" %} {{ soon }} {% translate "days. Set “Next service due” on an asset (or when recording maintenance) to plan one." %}</p>
+    </div>
+    {% endif %}
+  {% elif tab == "cover" %}
+    {% if cover %}
+    <div class="table-wrap">
+      <table class="data-table asset-table">
+        <thead><tr><th>{% translate "Asset" %}</th><th>{% translate "Warranty" %}</th><th>{% translate "Insurance" %}</th></tr></thead>
+        <tbody>
+          {% for a in cover %}
+          <tr>
+            <td data-label="Asset"><a class="asset-cell" href="{% url 'asset_detail' a.pk %}">{% include "assets/_thumb.html" with a=a %}<span><strong>{{ a.name }}</strong><small><code class="req-no">{{ a.tag }}</code> · {{ a.assigned_to.full_name|default:a.location }}</small></span></a></td>
+            <td data-label="Warranty">{% if a.warranty_expires %}<span class="{% if a.warranty_days < 0 %}text-danger{% elif a.warranty_days <= soon %}due-flag{% endif %}">{{ a.warranty_expires|date:"d M Y" }}</span><small class="block muted">{% if a.warranty_days < 0 %}{% translate "ended" %}{% else %}{% translate "in" %} {{ a.warranty_expires|timeuntil }}{% endif %}</small>{% else %}—{% endif %}</td>
+            <td data-label="Insurance">{% if a.insurance_expires %}<span class="{% if a.insurance_days < 0 %}text-danger{% elif a.insurance_days <= soon %}due-flag{% endif %}">{{ a.insurance_expires|date:"d M Y" }}</span><small class="block muted">{{ a.insurer }}{% if a.insurance_policy %} · {{ a.insurance_policy }}{% endif %}</small>{% else %}—{% endif %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <span class="empty-icon tone-green">{% include "core/partials/icon.html" with name="shield" %}</span>
+      <h2>{% translate "Nothing ending soon" %}</h2><p>{% translate "No warranty or insurance ends in the next" %} {{ soon }} {% translate "days." %}</p>
+    </div>
+    {% endif %}
+  {% else %}
+    {% if page.object_list %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>{% translate "Date" %}</th><th>{% translate "Asset" %}</th><th>{% translate "Work" %}</th><th>{% translate "Done by" %}</th><th class="num">{% translate "Cost" %}</th></tr></thead>
+        <tbody>
+          {% for m in page.object_list %}
+          <tr>
+            <td class="nowrap" data-label="Date">{{ m.date|date:"d M Y" }}</td>
+            <td data-label="Asset"><a class="link" href="{% url 'asset_detail' m.asset.pk %}"><code class="req-no">{{ m.asset.tag }}</code></a><small class="block">{{ m.asset.name }}</small></td>
+            <td data-label="Work"><span class="tag tone-{{ m.tone }}">{{ m.get_kind_display }}</span> {{ m.description }}</td>
+            <td data-label="Done by">{{ m.vendor|default:"—" }}<small class="block muted">{% translate "recorded by" %} {{ m.created_by.full_name|default:"—" }}</small></td>
+            <td class="num" data-label="Cost">{% if m.cost %}<strong>{{ m.cost|money }}</strong>{% if m.expense %}<small class="block muted">{% translate "in expenses" %}</small>{% endif %}{% else %}—{% endif %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if page.has_other_pages %}
+    <nav class="pager" aria-label="{% translate "Pages" %}">
+      <span class="muted small">{% translate "Showing" %} {{ page.start_index }}–{{ page.end_index }} {% translate "of" %} {{ page.paginator.count }}</span>
+      <div class="pager-links">
+        {% if page.has_previous %}<a class="pager-btn" href="{% qs page=page.previous_page_number %}">{% include "core/partials/icon.html" with name="chevron-left" %}</a>{% endif %}
+        {% if page.has_next %}<a class="pager-btn" href="{% qs page=page.next_page_number %}">{% include "core/partials/icon.html" with name="chevron-right" %}</a>{% endif %}
+      </div>
+    </nav>
+    {% endif %}
+    {% else %}
+    <div class="empty-state">
+      <span class="empty-icon">{% include "core/partials/icon.html" with name="tool" %}</span>
+      <h2>{% translate "No maintenance recorded yet" %}</h2><p>{% translate "Open an asset and press “Record maintenance” after a service or repair." %}</p>
+    </div>
+    {% endif %}
+  {% endif %}
+</section>
+{% endblock %}

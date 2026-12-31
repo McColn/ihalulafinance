@@ -1,0 +1,45 @@
+{% extends "core/panel.html" %}
+{% load i18n %}
+{% load ui %}
+
+{% block title %}{% translate "Opening balances" %}{% endblock %}
+{% block topbar_title %}{% translate "Reports &amp; books" %}{% endblock %}
+{% block breadcrumb %}<nav class="breadcrumb"><a href="{% url 'journal_list' %}">{% translate "Journal entries" %}</a><span>/</span><span>{% translate "Opening balances" %}</span></nav>{% endblock %}
+{% block heading %}{% translate "Opening balances" %}{% endblock %}
+{% block subheading %}<p class="page-sub">{% translate "What the company had and owed on the day it started recording money in the system" %}{% if first_record %} {% translate "(the first record is dated" %} {{ first_record|date:"d M Y" }}){% endif %}{% translate ". Whatever does not balance goes to" %} <i>{% translate "opening balance equity" %}</i>.</p>{% endblock %}
+
+{% block content %}
+<form method="post" class="form" data-form data-opening novalidate>
+  {% csrf_token %}
+  <section class="card form-card">
+    {% if form.non_field_errors %}<div class="alert alert-error">{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+    <div class="form-grid">{% include "core/partials/field.html" with field=form.date %}</div>
+    <p class="small muted">{% include "core/partials/icon.html" with name="info" %} {% translate "Property &amp; equipment and their depreciation are not entered here: they come from the asset register. Enter assets as debits (money in the bank, cash, money customers owe) and liabilities and capital as credits (loans, bills to pay, owners' capital)." %}</p>
+  </section>
+  <section class="card table-card">
+    <div class="table-wrap">
+      <table class="data-table journal-lines">
+        <thead><tr><th class="code">{% translate "Code" %}</th><th>{% translate "Account" %}</th><th class="num">{% translate "Debit" %}</th><th class="num">{% translate "Credit" %}</th></tr></thead>
+        <tbody>
+          {% for r in form.rows %}
+          <tr>
+            <td class="code"><code>{{ r.account.code }}</code></td>
+            <td>{{ r.account.name }}<small class="block muted">{{ r.account.get_type_display }} · {{ r.account.get_section_display }}</small></td>
+            <td class="num">{{ r.dr }}{% for e in r.dr.errors %}<small class="error block">{{ e }}</small>{% endfor %}</td>
+            <td class="num">{{ r.cr }}{% for e in r.cr.errors %}<small class="error block">{{ e }}</small>{% endfor %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+        <tfoot>
+          <tr class="st-total"><td></td><td>{% translate "Totals" %}</td><td class="num" data-journal-dr>0.00</td><td class="num" data-journal-cr>0.00</td></tr>
+          <tr><td colspan="4"><div class="journal-diff" data-journal-diff data-balancing="opening">{% translate "The difference goes to opening balance equity." %}</div></td></tr>
+        </tfoot>
+      </table>
+    </div>
+  </section>
+  <div class="form-actions">
+    <a class="btn btn-ghost" href="{% url 'balance_sheet' %}">{% translate "Cancel" %}</a>
+    <button type="submit" class="btn btn-primary" data-loading-text="{% translate "Saving…" %}">{% include "core/partials/icon.html" with name="check" %}<span>{% if entry %}{% translate "Save changes" %}{% else %}{% translate "Save opening balances" %}{% endif %}</span></button>
+  </div>
+</form>
+{% endblock %}

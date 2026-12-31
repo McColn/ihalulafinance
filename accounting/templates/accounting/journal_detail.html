@@ -1,0 +1,39 @@
+{% extends "core/panel.html" %}
+{% load i18n %}
+{% load ui %}
+
+{% block title %}{{ entry.number }}{% endblock %}
+{% block topbar_title %}{% translate "Reports &amp; books" %}{% endblock %}
+{% block breadcrumb %}<nav class="breadcrumb"><a href="{% url 'journal_list' %}">{% translate "Journal entries" %}</a><span>/</span><span>{{ entry.number }}</span></nav>{% endblock %}
+{% block heading %}{{ entry.description }}{% endblock %}
+{% block subheading %}<p class="page-sub"><code class="req-no">{{ entry.number }}</code> · {{ entry.get_kind_display }} · {{ entry.date|date:"d F Y" }}{% if entry.created_by %} {% translate "· written by" %} {{ entry.created_by.full_name }}{% endif %}</p>{% endblock %}
+{% block actions %}
+  {% if can_write %}
+    {% if entry.kind == "opening" %}<a class="btn btn-outline" href="{% url 'opening_balances' %}">{% include "core/partials/icon.html" with name="edit" %}<span>{% translate "Edit opening balances" %}</span></a>
+    {% elif not reversals and entry.kind != "reversal" %}<button type="button" class="btn btn-outline" data-confirm data-url="{% url 'journal_reverse' entry.pk %}" data-title="Reverse {{ entry.number }}?" data-message="{% translate "A new entry with the debits and credits swapped is written today, so the books show both." %}">{% include "core/partials/icon.html" with name="arrow-left" %}<span>{% translate "Reverse" %}</span></button>{% endif %}
+    <button type="button" class="btn btn-ghost text-danger" data-confirm data-url="{% url 'journal_delete' entry.pk %}" data-title="Delete {{ entry.number }}?" data-message="{% translate "It disappears from every report. To keep a record of the correction, reverse it instead." %}">{% include "core/partials/icon.html" with name="trash" %}<span class="hide-sm">{% translate "Delete" %}</span></button>
+  {% endif %}
+{% endblock %}
+
+{% block content %}
+{% if entry.reverses %}<div class="decision-banner tone-slate"><span class="section-icon tone-slate">{% include "core/partials/icon.html" with name="arrow-left" %}</span><div><strong>{% translate "Reverses" %} <a class="link" href="{% url 'journal_detail' entry.reverses.pk %}">{{ entry.reverses.number }}</a>.</strong><p>{{ entry.reverses.description }}</p></div></div>{% endif %}
+{% for r in reversals %}<div class="decision-banner tone-slate"><span class="section-icon tone-slate">{% include "core/partials/icon.html" with name="arrow-left" %}</span><div><strong>{% translate "Reversed by" %} <a class="link" href="{% url 'journal_detail' r.pk %}">{{ r.number }}</a> {% translate "on" %} {{ r.date|date:"d M Y" }}.</strong><p>{% translate "Together they cancel out." %}</p></div></div>{% endfor %}
+
+<section class="card statement">
+  <header class="statement-head">
+    <div><h2>{{ entry.number }}</h2><p>{% if entry.reference %}{% translate "Reference" %} {{ entry.reference }}{% else %}{% translate "No reference" %}{% endif %}</p></div>
+    {% include "accounting/_balanced.html" with ok=True what="Debits equal credits" %}
+  </header>
+  <div class="table-wrap">
+    <table class="data-table statement-table">
+      <thead><tr><th class="code">{% translate "Code" %}</th><th>{% translate "Account" %}</th><th>{% translate "Note" %}</th><th class="num">{% translate "Debit" %}</th><th class="num">{% translate "Credit" %}</th></tr></thead>
+      <tbody>
+        {% for l in lines %}
+        <tr><td class="code"><code>{{ l.account.code }}</code></td><td>{% if l.credit %}<span class="st-indent"></span>{% endif %}<a class="link" href="{% url 'account_ledger' l.account.pk %}">{{ l.account.name }}</a></td><td class="muted">{{ l.memo }}</td><td class="num">{{ l.debit|acct }}</td><td class="num">{{ l.credit|acct }}</td></tr>
+        {% endfor %}
+      </tbody>
+      <tfoot><tr class="st-total"><td></td><td>{% translate "Total" %}</td><td></td><td class="num">{{ debit|acct }}</td><td class="num">{{ credit|acct }}</td></tr></tfoot>
+    </table>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,28 @@
+{% load i18n %}<form method="post" action="{% if editing %}{% url 'folder_edit' editing.pk %}{% else %}{% url 'folder_add' %}{% endif %}" class="form" novalidate data-form>
+  {% csrf_token %}
+  {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+  <div class="modal-head">
+    <span class="modal-icon">{% include "core/partials/icon.html" with name="folder-plus" %}</span>
+    <div><h2>{% if editing %}{% translate "Edit folder" %}{% else %}{% translate "New folder" %}{% endif %}</h2></div>
+    <button type="button" class="icon-btn ghost" data-modal-close aria-label="{% translate "Close" %}">{% include "core/partials/icon.html" with name="x" %}</button>
+  </div>
+  <div class="modal-body">
+    {% if form.non_field_errors %}<div class="alert alert-error" role="alert">{% include "core/partials/icon.html" with name="alert" %}<span>{% for e in form.non_field_errors %}{{ e }} {% endfor %}</span></div>{% endif %}
+    <div class="form-grid">
+      {% include "core/partials/field.html" with field=form.name icon="folder" %}
+      {% include "core/partials/field.html" with field=form.parent icon="sitemap" %}
+      {% include "core/partials/field.html" with field=form.description icon="note" wide=True %}
+      <fieldset class="field is-wide">
+        <legend class="field-label">{% translate "Colour" %}</legend>
+        <div class="swatches">
+          {% for choice in form.color %}<label class="swatch tone-{{ choice.data.value }}" title="{{ choice.choice_label }}">{{ choice.tag }}<span></span></label>{% endfor %}
+        </div>
+      </fieldset>
+    </div>
+  </div>
+  <div class="modal-foot">
+    {% if editing %}<button type="button" class="btn btn-ghost danger-outline foot-left" data-confirm data-url="{% url 'folder_delete' editing.pk %}" data-title="Delete folder “{{ editing.name }}”?" data-message="{% translate "Only an empty folder can be deleted. This cannot be undone." %}">{% include "core/partials/icon.html" with name="trash" %}<span>{% translate "Delete" %}</span></button>{% endif %}
+    <button type="button" class="btn btn-ghost" data-modal-close>{% translate "Cancel" %}</button>
+    <button type="submit" class="btn btn-primary" data-loading-text="{% translate "Saving…" %}">{% include "core/partials/icon.html" with name="tick" %}<span>{% translate "Save folder" %}</span></button>
+  </div>
+</form>

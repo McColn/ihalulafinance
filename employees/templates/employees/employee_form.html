@@ -1,0 +1,80 @@
+{% extends "core/panel.html" %}
+
+{% load i18n ui %}
+{% block title %}{% if employee %}{% translate "Edit" %} {{ employee.full_name }}{% else %}{% translate "Add employee" %}{% endif %}{% endblock %}
+{% block topbar_title %}{% translate "Employees" %}{% endblock %}
+{% block breadcrumb %}
+<nav class="breadcrumb">
+  {% if perms.employees.view_employee %}<a href="{% url 'employee_list' %}">{% translate "All employees" %}</a><span>/</span>{% endif %}
+  {% if employee %}<a href="{% url 'employee_detail' employee.pk %}">{{ employee.full_name }}</a><span>/</span><span>{% translate "Edit" %}</span>{% else %}<span>{% translate "Add employee" %}</span>{% endif %}
+</nav>
+{% endblock %}
+{% block heading %}{% if employee %}{% translate "Edit employee" %}{% else %}{% translate "Add employee" %}{% endif %}{% endblock %}
+
+{% block content %}
+<form method="post" enctype="multipart/form-data" class="form" novalidate data-form>
+  {% csrf_token %}
+  {% if form.errors or formset.total_error_count %}
+    <div class="alert alert-error" role="alert">{% include "core/partials/icon.html" with name="alert" %}<span>{% translate "Please correct the highlighted fields." %}{% for e in form.non_field_errors %} {{ e }}{% endfor %}{% for e in formset.non_form_errors %} {{ e }}{% endfor %}</span></div>
+  {% endif %}
+
+  <div class="form-layout">
+    <nav class="form-nav" aria-label="{% translate "Form sections" %}">
+      {% for s in form.sections %}<a href="#section-{{ forloop.counter }}">{% include "core/partials/icon.html" with name=s.icon %}<span>{{ s.title }}</span></a>{% endfor %}
+    </nav>
+
+    <div class="form-sections">
+      {% for s in form.sections %}
+      <section class="card form-card" id="section-{{ forloop.counter }}">
+        <h2 class="card-title">{% include "core/partials/icon.html" with name=s.icon %}{{ s.title }}</h2>
+        {% if s.is_signature %}
+          {% url "signature_image" employee.pk|default:0 as signature_url %}
+          {% if employee.signature %}{% include "core/partials/signature_fields.html" with current_url=signature_url %}{% else %}{% include "core/partials/signature_fields.html" with current_url="" %}{% endif %}
+        {% elif s.is_salary %}
+          {% include "employees/_salary_fields.html" %}
+        {% else %}
+        <div class="form-grid">
+          {% for field in s.fields %}
+            {% if field.name == "photo" %}
+              <div class="field is-wide photo-field{% if field.errors %} has-error{% endif %}">
+                <span class="photo-preview" data-photo-preview>
+                  {% if employee.photo %}<img src="{{ employee.photo.url }}" alt="">{% else %}{% include "core/partials/icon.html" with name="camera" %}{% endif %}
+                </span>
+                <div>
+                  <label class="btn btn-outline btn-sm" for="{{ field.id_for_label }}">{% include "core/partials/icon.html" with name="camera" %}<span>{% if employee.photo %}{% translate "Change photo" %}{% else %}{% translate "Upload photo" %}{% endif %}</span></label>
+                  {{ field }}
+                  {% if employee.photo %}<label class="check small"><input type="checkbox" name="remove_photo" value="1"><span>{% translate "Remove photo" %}</span></label>{% endif %}
+                  {% for error in field.errors %}<small class="error">{{ error }}</small>{% empty %}<small class="hint">{% translate "JPG or PNG, up to 3 MB." %}</small>{% endfor %}
+                </div>
+              </div>
+            {% elif field.name == "roles" %}
+              <fieldset class="field is-wide{% if field.errors %} has-error{% endif %}">
+                <legend class="field-label">{% translate "Roles" %}</legend>
+                <div class="role-options">
+                  {% for choice in field %}
+                    <label class="role-option">{{ choice.tag }}<span class="perm-check" aria-hidden="true">{% include "core/partials/icon.html" with name="tick" %}</span><span>{{ choice.choice_label }}</span></label>
+                  {% empty %}
+                    <p class="muted small">{% translate "No roles you can assign yet." %} {% if perms.accounts.add_role %}<a class="link" href="{% url 'role_add' %}">{% translate "Create a role" %}</a>.{% endif %}</p>
+                  {% endfor %}
+                </div>
+                {% for error in field.errors %}<small class="error">{{ error }}</small>{% empty %}<small class="hint">{% translate "Roles decide what this employee can see and do." %}</small>{% endfor %}
+              </fieldset>
+            {% else %}
+              {% include "core/partials/field.html" with field=field %}
+            {% endif %}
+          {% endfor %}
+        </div>
+        {% endif %}
+      </section>
+      {% endfor %}
+    </div>
+  </div>
+
+  {% include "employees/_pay_datalists.html" %}
+  <script src="{% asset 'core/js/signature.js' %}" defer></script>
+  <div class="form-actions sticky">
+    <a class="btn btn-ghost" href="{% if employee %}{% url 'employee_detail' employee.pk %}{% else %}{% url 'employee_list' %}{% endif %}">{% translate "Cancel" %}</a>
+    <button type="submit" class="btn btn-primary" data-loading-text="{% translate "Saving…" %}">{% include "core/partials/icon.html" with name="tick" %}<span>{% if employee %}{% translate "Save changes" %}{% else %}{% translate "Add employee" %}{% endif %}</span></button>
+  </div>
+</form>
+{% endblock %}

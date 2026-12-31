@@ -1,0 +1,79 @@
+{% load ui %}{% load i18n %}
+{# rows: PayrollEntry objects. review=True adds include/remove controls (preview); otherwise payslip links. #}
+<div class="table-wrap">
+  <table class="data-table pay-grid">
+    <thead>
+      <tr>
+        {% if review %}<th class="col-check"><label class="check"><input type="checkbox" data-pay-all checked aria-label="{% translate "Include everyone" %}" title="{% translate "Include or remove everyone" %}"></label></th>{% endif %}
+        <th>{% translate "Employee" %}</th>
+        <th class="num">{% translate "Gross" %}</th>
+        <th class="num">{% translate "NSSF" %}</th>
+        <th class="num">{% translate "PAYE" %}</th>
+        <th class="num">{% translate "HESLB" %}</th>
+        <th class="num">{% translate "NHIF" %}</th>
+        <th class="num">{% translate "Other" %}</th>
+        <th class="num">{% translate "Deductions" %}</th>
+        <th class="num">{% translate "Net pay" %}</th>
+        <th class="num col-employer" title="{% translate "NSSF + NHIF employer shares, SDL and WCF" %}">{% translate "Employer cost" %}</th>
+        {% if not review %}<th class="col-actions"><span class="sr-only">{% translate "Actions" %}</span></th>{% endif %}
+      </tr>
+    </thead>
+    <tbody>
+      {% for r in rows %}
+      <tr data-pay-row data-text="{{ r.full_name|lower }} {{ r.employee_no|lower }} {{ r.department|lower }} {{ r.job_title|lower }}"
+          {% if review %}data-v-gross="{{ r.gross }}" data-v-nssf="{{ r.nssf }}" data-v-paye="{{ r.paye }}" data-v-heslb="{{ r.heslb }}" data-v-nhif="{{ r.nhif }}"
+          data-v-other_total="{{ r.other_total }}" data-v-total_deductions="{{ r.total_deductions }}" data-v-net="{{ r.net }}"
+          data-v-employer_nssf="{{ r.employer_nssf }}" data-v-employer_nhif="{{ r.employer_nhif }}" data-v-sdl="{{ r.sdl }}" data-v-wcf="{{ r.wcf }}"
+          data-v-employer_total="{{ r.employer_total }}" data-others='{{ r.other_map|jsonify }}'{% endif %}
+          class="{% if r.net < 0 %}is-blocked{% endif %}">
+        {% if review %}
+        <td class="col-check"><label class="check"><input type="checkbox" name="ids" value="{{ r.employee.pk }}" data-pay-include
+          {% if r.net < 0 %}disabled{% else %}checked{% endif %} aria-label="Include {{ r.full_name }}"></label></td>
+        {% endif %}
+        <td data-label="Employee">
+          <span class="person">
+            {% if r.employee %}{% include "core/partials/avatar.html" with person=r.employee size="sm" %}{% else %}<span class="avatar avatar-sm tone-slate">{{ r.initials }}</span>{% endif %}
+            <span class="person-text">
+              <strong>{% if r.employee and perms.employees.view_employee %}<a href="{% url 'employee_detail' r.employee.pk %}">{{ r.full_name }}</a>{% else %}{{ r.full_name }}{% endif %}</strong>
+              <small>{% if r.net < 0 %}<span class="row-flag">{% translate "Check salary ·" %} </span>{% endif %}{% if review %}<span class="row-flag excluded-tag">{% translate "Removed ·" %} </span>{% endif %}{{ r.employee_no }}{% if r.department %} · {{ r.department }}{% endif %}</small>
+            </span>
+          </span>
+        </td>
+        <td class="num" data-label="Gross"><strong>{{ r.gross|money }}</strong></td>
+        <td class="num muted" data-label="NSSF">{{ r.nssf|money_dash }}</td>
+        <td class="num muted" data-label="PAYE">{{ r.paye|money_dash }}</td>
+        <td class="num muted" data-label="HESLB">{{ r.heslb|money_dash }}</td>
+        <td class="num muted" data-label="NHIF">{{ r.nhif|money_dash }}</td>
+        <td class="num muted" data-label="Other"{% if r.other_deductions %} title="{% for o in r.other_deductions %}{{ o.name }}: {{ o.amount|money }}{% if not forloop.last %}, {% endif %}{% endfor %}"{% endif %}>{{ r.other_total|money_dash }}</td>
+        <td class="num minus" data-label="Deductions">{% if r.total_deductions %}−{{ r.total_deductions|money }}{% else %}—{% endif %}</td>
+        <td class="num net" data-label="Net pay"><strong>{{ r.net|money }}</strong></td>
+        <td class="num muted col-employer" data-label="Employer cost">{{ r.employer_total|money_dash }}</td>
+        {% if not review %}
+        <td class="col-actions">
+          <div class="row-actions">
+            {% if can_download %}<a class="icon-btn" href="{% url 'payslip_pdf' r.pk %}" title="{% translate "Download payslip (PDF)" %}" aria-label="Download payslip for {{ r.full_name }}">{% include "core/partials/icon.html" with name="download" %}</a>{% endif %}
+          </div>
+        </td>
+        {% endif %}
+      </tr>
+      {% endfor %}
+    </tbody>
+    <tfoot>
+      <tr>
+        {% if review %}<td class="col-check"></td>{% endif %}
+        <td>{% translate "Total ·" %} <span data-sum="count">{{ sums.count }}</span> {% translate "employee" %}{{ sums.count|pluralize }}</td>
+        <td class="num" data-label="Gross" data-sum="gross">{{ sums.gross|money }}</td>
+        <td class="num" data-label="NSSF" data-sum="nssf">{{ sums.nssf|money }}</td>
+        <td class="num" data-label="PAYE" data-sum="paye">{{ sums.paye|money }}</td>
+        <td class="num" data-label="HESLB" data-sum="heslb">{{ sums.heslb|money }}</td>
+        <td class="num" data-label="NHIF" data-sum="nhif">{{ sums.nhif|money }}</td>
+        <td class="num" data-label="Other" data-sum="other_total">{{ sums.other_total|money }}</td>
+        <td class="num minus" data-label="Deductions">−<span data-sum="total_deductions">{{ sums.total_deductions|money }}</span></td>
+        <td class="num net" data-label="Net pay" data-sum="net">{{ sums.net|money }}</td>
+        <td class="num col-employer" data-label="Employer cost" data-sum="employer_total">{{ sums.employer_total|money }}</td>
+        {% if not review %}<td class="col-actions"></td>{% endif %}
+      </tr>
+    </tfoot>
+  </table>
+</div>
+<div class="empty-state" data-pay-empty hidden><span class="empty-icon">{% include "core/partials/icon.html" with name="search" %}</span><h2>{% translate "No employees match" %}</h2></div>

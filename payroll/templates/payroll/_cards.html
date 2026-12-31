@@ -1,0 +1,13 @@
+{% load ui %}
+<div class="stat-grid pay-cards">
+  {% for c in cards %}
+    <div class="stat-card is-static tone-{{ c.tone }}">
+      <span class="stat-icon">{% include "core/partials/icon.html" with name=c.icon %}</span>
+      <span class="stat-body">
+        <small>{{ c.label }}</small>
+        <strong class="{% if not c.plain %}is-money{% endif %}" data-sum="{{ c.key }}">{% if c.plain %}{{ c.value }}{% else %}{{ c.value|money|default:"0" }}{% endif %}</strong>
+        <em>{{ c.note }}</em>
+      </span>
+    </div>
+  {% endfor %}
+</div>

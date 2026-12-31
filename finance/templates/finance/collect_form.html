@@ -1,0 +1,73 @@
+{% extends "core/panel.html" %}
+{% load i18n %}
+{% load ui %}
+
+{% block title %}{% translate "Collect with Snippe" %}{% endblock %}
+{% block topbar_title %}{% translate "Cash flow" %}{% endblock %}
+{% block breadcrumb %}
+<nav class="breadcrumb">
+  <a href="{% if perms.finance.view_income %}{% url 'income_list' %}{% else %}{% url 'cash_flow' %}{% endif %}">{% translate "Money in" %}</a><span>/</span>
+  <span>{% translate "Collect with Snippe" %}</span>
+</nav>
+{% endblock %}
+{% block heading %}{% translate "Collect with Snippe" %}{% endblock %}
+{% block subheading %}<p class="page-sub">{% translate "The customer gets a prompt on their phone and types their PIN. Once they pay, it is recorded in money in by itself." %}</p>{% endblock %}
+{% block actions %}{% include "finance/_in_tabs.html" with tab="collect" %}{% endblock %}
+
+{% block content %}
+{% if problem %}
+  <div class="alert alert-error" role="alert">{% include "core/partials/icon.html" with name="alert" %}<span>{{ problem }}</span></div>
+{% elif sandbox %}
+  <div class="alert alert-info" role="status">{% include "core/partials/icon.html" with name="alert" %}<span>{% translate "Sandbox test: no real money moves." %}</span></div>
+{% endif %}
+<form method="post" class="form" novalidate data-form>
+  {% csrf_token %}
+  {% if form.errors and not problem %}
+    <div class="alert alert-error" role="alert">{% include "core/partials/icon.html" with name="alert" %}<span>{% translate "Please correct the highlighted fields." %}{% for e in form.non_field_errors %} {{ e }}{% endfor %}</span></div>
+  {% endif %}
+  <section class="card form-card">
+    <h2 class="card-title">{% include "core/partials/icon.html" with name="download" %}{% translate "What to collect" %}</h2>
+    <div class="form-grid">
+      {% include "core/partials/field.html" with field=form.title wide=True %}
+      {% include "core/partials/field.html" with field=form.amount icon="wallet" %}
+      {% include "core/partials/field.html" with field=form.category icon="layers" %}
+    </div>
+  </section>
+  <section class="card form-card">
+    <h2 class="card-title">{% include "core/partials/icon.html" with name="user" %}{% translate "Who pays" %}</h2>
+    <div class="form-grid">
+      {% include "core/partials/field.html" with field=form.customer icon="user" %}
+      {% include "core/partials/field.html" with field=form.phone %}
+      {% include "core/partials/field.html" with field=form.email icon="mail" %}
+    </div>
+  </section>
+  <div class="form-actions">
+    <button type="submit" class="btn btn-primary"{% if problem %} disabled{% endif %} data-loading-text="{% translate "Sending…" %}">{% include "core/partials/icon.html" with name="send" %}<span>{% translate "Send the prompt" %}</span></button>
+  </div>
+</form>
+
+{% if recent %}
+<section class="card table-card section-gap">
+  <header class="section-head">
+    <span class="section-icon tone-blue">{% include "core/partials/icon.html" with name="clock" %}</span>
+    <div><h2>{% translate "Latest collections" %}</h2></div>
+  </header>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>{% translate "Customer" %}</th><th>{% translate "Description" %}</th><th>{% translate "Date" %}</th><th>{% translate "Status" %}</th><th class="num">{% translate "Amount" %}</th></tr></thead>
+      <tbody>
+        {% for c in recent %}
+        <tr>
+          <td><a class="link" href="{% url 'income_collection' c.pk %}">{{ c.customer }}</a><div class="muted small mono">+{{ c.phone }}</div></td>
+          <td>{{ c.title }}{% if not c.live %} <span class="tag tone-slate">{% translate "Test" %}</span>{% endif %}</td>
+          <td>{{ c.created_at|date:"d M Y, H:i" }}<div class="muted small">{{ c.created_by.full_name|default:"" }}</div></td>
+          <td><span class="tag tone-{{ c.tone }}">{{ c.get_status_display }}</span></td>
+          <td class="num"><strong>{{ c.amount|money }}</strong></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

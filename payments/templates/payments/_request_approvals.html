@@ -1,0 +1,40 @@
+{% load ui %}{% load i18n %}{# Payment requests waiting on this Director's desk for the final approval: requests (with .last_note), payers, next_requests. #}
+<div class="approval-list">
+  {% for r in requests %}
+  <article class="card approval-card">
+    <header class="approval-head">
+      <span class="req-cat tone-{{ r.category_tone }}">{% include "core/partials/icon.html" with name="note" %}</span>
+      <div class="approval-title">
+        <h2><a class="link" href="{% url 'request_detail' r.pk %}">{{ r.title }}</a> <span class="status pill-amber">{% translate "To approve" %}</span></h2>
+        <p class="muted"><code class="req-no">{{ r.number }}</code> · {{ r.get_category_display }} {% translate "· from" %} {{ r.requested_by.full_name }}{% if r.requested_by.department %} ({{ r.requested_by.department.name }}){% endif %} · {{ r.created_at|date:"d M Y" }}{% if r.payee %} {% translate "· pay to" %} {{ r.payee }}{% endif %}</p>
+      </div>
+      <div class="queue-amount"><small>{{ r.currency }}</small><strong>{{ r.amount|money }}</strong></div>
+      <div class="approval-actions">
+        <a class="btn btn-outline" href="{% url 'request_detail' r.pk %}">{% include "core/partials/icon.html" with name="eye" %}<span>{% translate "Minutes" %}</span></a>
+        <button type="button" class="btn btn-success" data-open-modal="req-{{ r.pk }}">{% include "core/partials/icon.html" with name="check" %}<span>{% translate "Approve" %}</span></button>
+      </div>
+    </header>
+    {% if r.last_note %}<p class="approval-note small"><strong>{% translate "Last minute:" %}</strong>&nbsp;“{{ r.last_note.note|truncatechars:220 }}” — {{ r.last_note.author.full_name|default:"" }}</p>{% endif %}
+  </article>
+
+  <dialog class="modal modal-sm" id="req-{{ r.pk }}" data-modal aria-labelledby="req-{{ r.pk }}-title"{% if open == r.pk %} data-open-on-load{% endif %}>
+    <form method="post" action="{% url 'request_act' r.pk 'approve' %}" data-form novalidate>
+      {% csrf_token %}<input type="hidden" name="next" value="{{ next_requests }}?tab=new&amp;open=req-{{ r.pk }}#requests">
+      <div class="modal-body">
+        <h2 id="req-{{ r.pk }}-title">{% translate "Approve" %} {{ r.number }}?</h2>
+        <p class="muted small">{{ r.title }} · {{ r.currency }} <strong>{{ r.amount|money }}</strong>{% if r.payee %} {% translate "to" %} {{ r.payee }}{% if r.payee_line %} ({{ r.payee_line }}){% endif %}{% elif r.pay_to == "employee" %} {% translate "to" %} {{ r.requested_by.full_name }}{% endif %}{% translate ". The accountant then completes the payment with an SMS code; the amount you approve cannot be changed." %}</p>
+        <label class="decision-note"><span>{% translate "Send to the accountant" %} <span class="req">*</span></span>
+          <select name="payer" required class="plain-select">
+            <option value="">{% translate "Choose a payment officer…" %}</option>
+            {% for p in payers %}<option value="{{ p.pk }}">{{ p.full_name }}{% if p.job_title %} · {{ p.job_title }}{% endif %}</option>{% endfor %}
+          </select></label>
+        <label class="decision-note"><span>{% translate "Your minute" %} <em class="muted">{% translate "(optional)" %}</em></span><textarea name="note" rows="2" placeholder="{% translate "e.g. Approved. Pay from the operations account." %}"></textarea></label>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-ghost" data-modal-close>{% translate "Back" %}</button>
+        <button type="submit" class="btn btn-success" data-loading-text="{% translate "Approving…" %}">{% include "core/partials/icon.html" with name="check" %}<span>{% translate "Approve &amp; send to accountant" %}</span></button>
+      </div>
+    </form>
+  </dialog>
+  {% endfor %}
+</div>

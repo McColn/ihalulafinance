@@ -1,0 +1,98 @@
+{% extends "core/panel.html" %}
+{% load i18n %}
+{% load ui %}
+
+{% block title %}{% if f.flow == "in" %}{% translate "Money in" %}{% elif f.flow == "out" %}{% translate "Expenses" %}{% else %}{% translate "Cash flow" %}{% endif %}{% endblock %}
+{% block topbar_title %}{% translate "Cash flow" %}{% endblock %}
+{% block breadcrumb %}<nav class="breadcrumb"><span>{% translate "Finance" %}</span><span>/</span><span>{% translate "Cash flow" %}</span>{% if f.flow != "all" %}<span>/</span><span>{% if f.flow == "in" %}{% translate "Money in" %}{% else %}{% translate "Expenses" %}{% endif %}</span>{% endif %}</nav>{% endblock %}
+{% block heading %}{% translate "Cash flow" %}{% endblock %}
+{% block subheading %}<p class="page-sub">{% translate "Money that came in and expenses that went out. Filter by period or kind, then download exactly what you see as Excel." %}</p>{% endblock %}
+{% block actions %}
+  <a class="btn btn-outline" href="{% url 'cash_flow_export' %}?{{ export_query }}" title="{% translate "Download these records as Excel" %}">
+    {% include "core/partials/icon.html" with name="download" %}<span class="hide-sm">{% translate "Excel" %}</span>
+  </a>
+  <a class="btn btn-outline" href="{% url 'cash_flow_export' %}?{{ export_query }}&amp;pdf=1">{% include "core/partials/icon.html" with name="file" %}<span>PDF</span></a>
+  {% if can_add %}
+    <a class="btn btn-primary" href="{% url 'income_collect' %}">{% include "core/partials/icon.html" with name="plus" %}<span>{% translate "Record money in" %}</span></a>
+  {% endif %}
+{% endblock %}
+
+{% block content %}
+{% if flows|length > 1 %}
+<nav class="year-switch kind-filter cash-switch" aria-label="{% translate "Show" %}">
+  {% for t in flows %}<a href="{{ t.url }}" class="{% if f.flow == t.key %}is-active{% endif %}">{% include "core/partials/icon.html" with name=t.icon %}<span>{{ t.label }}</span></a>{% endfor %}
+</nav>
+{% endif %}
+
+<div class="stat-grid stat-grid-4">
+  {% for s in stats %}
+    <div class="stat-card is-static tone-{{ s.tone }}">
+      <span class="stat-icon">{% include "core/partials/icon.html" with name=s.icon %}</span>
+      <span class="stat-body"><small>{{ s.label }}</small>{% if s.value is None %}<strong>{{ s.count }}</strong>{% else %}<strong class="is-money">{{ s.value|money|default:"0" }}</strong>{% endif %}<em>{{ s.note }}</em></span>
+    </div>
+  {% endfor %}
+</div>
+
+<section class="card table-card">
+  <form method="get" class="toolbar" data-auto-submit>
+    <div class="toolbar-row expense-filters">
+      <label class="mini-field"><span>{% translate "Search" %}</span>
+        <input type="search" name="q" value="{{ f.q }}" placeholder="{% translate "Description, payer, payee, ref…" %}"></label>
+      <label class="mini-field"><span>{% translate "Year" %}</span>
+        <select name="year"><option value="">{% translate "All years" %}</option>{% for y in years %}<option value="{{ y }}"{% if f.year == y|stringformat:"d" %} selected{% endif %}>{{ y }}</option>{% endfor %}</select></label>
+      <label class="mini-field"><span>{% translate "Month" %}</span>
+        <select name="month"><option value="">{% translate "All months" %}</option>{% for n, name in months %}<option value="{{ n }}"{% if f.month == n|stringformat:"d" %} selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
+      <label class="mini-field"><span>{% translate "Category" %}</span>
+        <select name="category"><option value="">{% translate "All categories" %}</option>
+          {% for group, choices in categories %}<optgroup label="{{ group }}">{% for value, name in choices %}<option value="{{ value }}"{% if f.category == value %} selected{% endif %}>{{ name }}</option>{% endfor %}</optgroup>{% endfor %}
+        </select></label>
+      {% if f.flow == "out" %}
+      <label class="mini-field"><span>{% translate "Type" %}</span>
+        <select name="source"><option value="">{% translate "All types" %}</option>{% for value, name in sources %}<option value="{{ value }}"{% if f.source == value %} selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
+      {% elif f.flow == "in" %}
+      <label class="mini-field"><span>{% translate "Received by" %}</span>
+        <select name="method"><option value="">{% translate "Any method" %}</option>{% for value, name in methods %}<option value="{{ value }}"{% if f.method == value %} selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
+      {% endif %}
+      {% if filtered %}<a class="btn btn-sm btn-ghost" href="{% url page %}">{% include "core/partials/icon.html" with name="x" %}<span>{% translate "Clear" %}</span></a>{% endif %}
+      <noscript><button type="submit" class="btn btn-sm btn-outline">{% translate "Apply" %}</button></noscript>
+    </div>
+  </form>
+
+  {% if rows %}
+  <div class="table-wrap">
+    <table class="data-table pay-grid cash-table">
+      <thead><tr>
+        <th>{% translate "Date" %}</th><th>{% translate "Description" %}</th><th>{% if f.flow == "in" %}{% translate "Received by" %}{% elif f.flow == "out" %}{% translate "Type" %}{% else %}{% translate "Method / type" %}{% endif %}</th>
+        <th>{% if f.flow == "in" %}{% translate "From" %}{% elif f.flow == "out" %}{% translate "Paid to" %}{% else %}{% translate "From / paid to" %}{% endif %}</th><th>{% translate "Reference" %}</th>
+        {% if f.flow != "out" %}<th class="num">{% translate "Money in" %}</th>{% endif %}{% if f.flow != "in" %}<th class="num">{% translate "Money out" %}</th>{% endif %}
+      </tr></thead>
+      <tbody>
+        {% for r in rows %}
+        <tr class="flow-{{ r.flow }}">
+          <td data-label="Date" class="nowrap">{{ r.date|date:"d M Y" }}</td>
+          <td data-label="Description"><span class="pay-name tone-{{ r.tone }}"><i></i><span><strong>{% if r.income and can_edit %}<a class="link" href="{% url 'income_edit' r.income.pk %}">{{ r.title }}</a>{% else %}{{ r.title }}{% endif %}</strong><small>{% if f.flow == "all" %}<span class="flow-mark flow-mark-{{ r.flow }}">{% if r.flow == "in" %}{% translate "In" %}{% else %}{% translate "Out" %}{% endif %}</span> {% endif %}{{ r.category }}</small></span></span></td>
+          <td data-label="Type"><span class="tag {% if r.flow == 'in' %}method-{{ r.kind_key }}{% else %}source-{{ r.kind_key }}{% endif %}">{{ r.kind }}</span></td>
+          <td data-label="{% if r.flow == 'in' %}From{% else %}Paid to{% endif %}">{{ r.party|default:"—" }}{% if r.account %}<small class="muted block">{% translate "into" %} {{ r.account }}</small>{% endif %}</td>
+          <td data-label="Reference">{% if r.link %}<a class="link small" href="{{ r.link.1 }}">{{ r.link.0 }}</a>{% elif r.reference %}<code class="small">{{ r.reference }}</code>{% else %}—{% endif %}{% if r.income.attachment %} <a class="link small" href="{{ r.income.attachment.url }}" target="_blank" rel="noopener" title="{{ r.income.attachment_name }}">{% include "core/partials/icon.html" with name="paperclip" %}</a>{% endif %}</td>
+          {% if f.flow != "out" %}<td class="num money-in" data-label="Money in">{% if r.flow == "in" %}<strong>{{ r.amount|money }}</strong>{% endif %}</td>{% endif %}
+          {% if f.flow != "in" %}<td class="num money-out" data-label="Money out">{% if r.flow == "out" %}<strong>{{ r.amount|money }}</strong>{% endif %}</td>{% endif %}
+        </tr>
+        {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr><td colspan="5">{% translate "Total ·" %} {{ rows|length }} {% translate "record" %}{{ rows|length|pluralize }}</td>
+          {% if f.flow != "out" %}<td class="num money-in" data-label="Money in">{{ company.currency }} {{ total_in|money }}</td>{% endif %}
+          {% if f.flow != "in" %}<td class="num money-out" data-label="Money out">{{ company.currency }} {{ total_out|money }}</td>{% endif %}</tr>
+      </tfoot>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <span class="empty-icon">{% include "core/partials/icon.html" with name="trend" %}</span>
+    <h2>{% if filtered %}{% translate "Nothing matches these filters" %}{% elif f.flow == "in" %}{% translate "No money in recorded yet" %}{% elif f.flow == "out" %}{% translate "No expenses yet" %}{% else %}{% translate "No money in or out yet" %}{% endif %}</h2>
+    <p>{% if f.flow != "out" %}{% translate "Record money the company receives with “Record money in”." %} {% endif %}{% if f.flow != "in" %}{% translate "Approved payrolls and paid payment requests are recorded as expenses on their own." %}{% endif %}</p>
+    {% if can_add and f.flow != "out" %}<a class="btn btn-primary" href="{% url 'income_collect' %}">{% include "core/partials/icon.html" with name="plus" %}<span>{% translate "Record money in" %}</span></a>{% endif %}
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

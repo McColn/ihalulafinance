@@ -1,0 +1,78 @@
+{% extends "core/panel.html" %}
+{% load ui %}
+
+{% block title %}Budgets{% endblock %}
+{% block topbar_title %}Budgets{% endblock %}
+{% block heading %}Department budgets{% endblock %}
+{% block subheading %}<p class="page-sub">What each department was given, has used and has left.</p>{% endblock %}
+{% block actions %}
+  <nav class="view-toggle" aria-label="Year">{% for y in years %}<a href="?year={{ y }}" class="{% if y == year %}is-active{% endif %}"><span>{{ y }}</span></a>{% endfor %}</nav>
+  <a class="btn btn-outline" href="{% url 'budget_excel' %}?year={{ year }}">{% include "core/partials/icon.html" with name="download" %}<span>Excel</span></a>
+{% endblock %}
+
+{% block content %}
+<div class="stat-grid">
+  <div class="stat-card is-static tone-blue"><span class="stat-icon">{% include "core/partials/icon.html" with name="wallet" %}</span><span class="stat-body"><small>Total budget</small><strong class="is-money">{{ totals.total|money }}</strong><em>{{ company.currency }}</em></span></div>
+  <div class="stat-card is-static tone-amber"><span class="stat-icon">{% include "core/partials/icon.html" with name="banknote" %}</span><span class="stat-body"><small>Used</small><strong class="is-money">{{ totals.used|money }}</strong><em>{{ company.currency }}</em></span></div>
+  <div class="stat-card is-static tone-green"><span class="stat-icon">{% include "core/partials/icon.html" with name="trend" %}</span><span class="stat-body"><small>Balance</small><strong class="is-money">{{ totals.balance|money }}</strong><em>{{ company.currency }}</em></span></div>
+</div>
+
+<section class="card table-card">
+  {% if rows %}
+  <div class="table-wrap"><table class="data-table">
+    <thead><tr><th>Department</th><th class="num">Allocated</th><th class="num">Extension</th><th class="num">Moved in</th><th class="num">Moved out</th><th class="num">Budget</th><th class="num">Used</th><th class="num">On hold</th><th class="num">Balance</th><th>Status</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr>
+        <td><strong>{{ r.department.name }}</strong></td>
+        <td class="num">{{ r.allocated|money }}</td><td class="num">{{ r.extended|money }}</td>
+        <td class="num">{{ r.received|money }}</td><td class="num">{{ r.given|money }}</td>
+        <td class="num"><strong>{{ r.total|money }}</strong></td><td class="num">{{ r.used|money }}</td>
+        <td class="num">{{ r.committed|money }}</td><td class="num"><strong>{{ r.balance|money }}</strong></td>
+        <td>{% if r.total <= 0 %}<span class="status">Not approved</span>{% elif r.balance <= 0 %}<span class="status is-off">Used up</span>{% else %}<span class="status is-on">{{ r.percent }}%</span>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}<div class="empty-state"><h2>No budgets for this year</h2><p>Add a budget below; it counts once it is approved.</p></div>{% endif %}
+</section>
+
+{% if manageable %}
+<div class="budget-forms">
+  <form class="card form" method="post" action="{% url 'budget_propose' %}">
+    {% csrf_token %}
+    <h2 class="card-title">Add or extend a budget</h2>
+    <label>Department<select name="department" required>{% for d in manageable %}<option value="{{ d.pk }}">{{ d.name }}</option>{% endfor %}</select></label>
+    <label>Year<input type="number" name="year" value="{{ year }}" required></label>
+    <label>Amount<input type="text" name="amount" inputmode="decimal" required></label>
+    <label>Note<input type="text" name="note" maxlength="255"></label>
+    <button class="btn btn-primary">Send for approval</button>
+  </form>
+  {% if sources %}
+  <form class="card form" method="post" action="{% url 'budget_propose' %}">
+    {% csrf_token %}<input type="hidden" name="move" value="1">
+    <h2 class="card-title">Move or carry forward money</h2>
+    <label>From<select name="source" required>{% for s in sources %}<option value="{{ s.pk }}">{{ s.label }} ({{ s.left|money }})</option>{% endfor %}</select></label>
+    <label>To department<select name="department" required>{% for d in all_departments %}<option value="{{ d.pk }}">{{ d.name }}</option>{% endfor %}</select></label>
+    <label>To year<input type="number" name="year" value="{{ year }}" required></label>
+    <label>Amount<input type="text" name="amount" inputmode="decimal" required></label>
+    <label>Note<input type="text" name="note" maxlength="255"></label>
+    <button class="btn btn-primary">Send for approval</button>
+  </form>
+  {% endif %}
+</div>
+{% endif %}
+
+{% if history %}
+<section class="card table-card">
+  <h2 class="card-title">Budget history</h2>
+  <div class="table-wrap"><table class="data-table">
+    <thead><tr><th>Budget</th><th>Kind</th><th class="num">Amount</th><th>Submitted by</th><th>Status</th></tr></thead>
+    <tbody>{% for e in history %}
+      <tr><td>{{ e.title }}<div class="muted small">{{ e.note }}</div></td><td>{{ e.get_kind_display }}</td><td class="num">{{ e.amount|money }}</td>
+        <td>{{ e.created_by.full_name }}</td><td>{{ e.get_status_display }}{% if e.decided_by %}<div class="muted small">{{ e.decided_by.full_name }} {{ e.decision_note }}</div>{% endif %}</td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+</section>
+{% endif %}
+{% endblock %}

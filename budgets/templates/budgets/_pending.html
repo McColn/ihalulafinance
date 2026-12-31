@@ -1,0 +1,21 @@
+{% load ui %}
+<section class="card table-card"><div class="table-wrap"><table class="data-table">
+  <thead><tr><th>Budget</th><th>Submitted by</th><th class="num">Amount</th><th>Decision</th></tr></thead>
+  <tbody>
+  {% for e in entries %}
+    <tr>
+      <td><strong>{{ e.title }}</strong><div class="muted small">{{ e.get_kind_display }}{% if e.note %} · {{ e.note }}{% endif %}</div></td>
+      <td>{{ e.created_by.full_name }}<div class="muted small">{{ e.created_at|date:"d M Y, H:i" }}</div></td>
+      <td class="num"><strong>{{ e.amount|money }}</strong> <small class="muted">{{ e.currency }}</small></td>
+      <td>{% if e.decidable %}
+        <form method="post" action="{% url 'budget_decide' e.pk %}" class="budget-decide">
+          {% csrf_token %}
+          <input type="text" name="note" maxlength="255" placeholder="Note (required to reject)">
+          <button class="btn btn-primary btn-sm" name="decision" value="approve">Approve</button>
+          <button class="btn btn-outline btn-sm" name="decision" value="reject">Reject</button>
+        </form>
+        {% else %}<span class="muted small">Waiting for another approver</span>{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table></div></section>

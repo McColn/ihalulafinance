@@ -1,0 +1,48 @@
+{% extends "core/panel.html" %}
+{% load i18n %}
+{% load ui %}
+
+{% block title %}{{ item.customer }} · {% translate "Collect with Snippe" %}{% endblock %}
+{% block topbar_title %}{% translate "Cash flow" %}{% endblock %}
+{% block breadcrumb %}<nav class="breadcrumb"><a href="{% url 'income_collect' %}">{% translate "Collect with Snippe" %}</a><span>/</span><span>{{ item.customer }}</span></nav>{% endblock %}
+{% block heading %}{{ item.title }}{% endblock %}
+
+{% block content %}
+{% if item.is_open %}
+  <div class="decision-banner tone-blue" data-payout-watch="{% url 'income_collection' item.pk %}">
+    <span class="section-icon tone-blue">{% include "core/partials/icon.html" with name="clock" %}</span>
+    <div><strong>{% if item.status == "pending" %}{% translate "Waiting for the customer to type their PIN." %}{% else %}{% translate "Snippe has not answered yet." %}{% endif %}</strong><p>{% if item.status == "pending" %}{% translate "The prompt works for 10 minutes. This page updates by itself." %}{% else %}{% translate "The customer may have been asked already: do not ask again until this is settled." %}{% endif %}</p></div>
+  </div>
+{% elif item.status == "completed" %}
+  <div class="decision-banner tone-green">
+    <span class="section-icon tone-green">{% include "core/partials/icon.html" with name="check" %}</span>
+    <div><strong>{% translate "Paid" %}</strong><p>{% if item.income %}{% translate "It is recorded in money in." %}{% else %}{% translate "Its money in record was deleted." %}{% endif %}</p></div>
+  </div>
+{% else %}
+  <div class="decision-banner tone-rose">
+    <span class="section-icon tone-rose">{% include "core/partials/icon.html" with name="x" %}</span>
+    <div><strong>{{ item.get_status_display }}</strong><p>{{ item.problem }}</p></div>
+    <a class="btn btn-primary decision-actions" href="{% url 'income_collect' %}?again={{ item.pk }}">{% include "core/partials/icon.html" with name="send" %}<span>{% translate "Ask again" %}</span></a>
+  </div>
+{% endif %}
+<section class="card pay-account-card">
+  <h2 class="card-title">{% include "core/partials/icon.html" with name="banknote" %}TZS {{ item.amount|money }} <span class="tag tone-{{ item.tone }}">{{ item.get_status_display }}</span></h2>
+  {% if not item.live %}<div class="alert alert-info" role="status">{% include "core/partials/icon.html" with name="alert" %}<span>{% translate "Sandbox test: no real money moves." %}</span></div>{% endif %}
+  <dl class="queue-facts">
+    <div><dt>{% translate "Customer" %}</dt><dd>{{ item.customer }}<small class="mono">+{{ item.phone }}</small></dd></div>
+    <div><dt>{% translate "Category" %}</dt><dd>{{ item.get_category_display }}</dd></div>
+    <div><dt>{% translate "Sent" %}</dt><dd>{{ item.created_at|date:"d M Y, H:i" }}<small>{{ item.created_by.full_name|default:"" }}</small></dd></div>
+    {% if item.fee %}<div><dt>{% translate "Snippe fee:" %}</dt><dd>{{ item.fee|money }}</dd></div>{% endif %}
+    {% if item.reference %}<div><dt>{% translate "Snippe reference" %}</dt><dd class="mono">{{ item.reference }}{% if item.external_reference %}<small>{{ item.external_reference }}</small>{% endif %}</dd></div>{% endif %}
+  </dl>
+  {% if item.is_open and item.problem %}<p class="muted small">{{ item.problem }}</p>{% endif %}
+  {% if item.is_open %}
+  <form method="post" data-form="Checking…" class="section-gap">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-outline btn-sm">{% include "core/partials/icon.html" with name="clock" %}<span>{% translate "Check now" %}</span></button>
+  </form>
+  {% elif item.income and perms.finance.view_income %}
+  <a class="btn btn-outline btn-sm section-gap" href="{% url 'income_list' %}">{% include "core/partials/icon.html" with name="download" %}<span>{% translate "See money in" %}</span></a>
+  {% endif %}
+</section>
+{% endblock %}

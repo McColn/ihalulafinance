@@ -1,0 +1,59 @@
+{% extends "core/panel.html" %}
+{% load i18n %}
+{% load ui %}
+
+{% block title %}{% translate "Run payroll" %}{% endblock %}
+{% block topbar_title %}{% translate "Payroll" %}{% endblock %}
+{% block breadcrumb %}<nav class="breadcrumb"><span>{% translate "Payroll" %}</span><span>/</span><span>{% translate "Run payroll" %}</span></nav>{% endblock %}
+{% block heading %}{% translate "Run payroll" %}{% endblock %}
+{% block actions %}
+  {% if perms.payroll.view_payroll %}<a class="btn btn-outline" href="{% url 'payroll_list' %}">{% include "core/partials/icon.html" with name="file" %}<span>{% translate "Payroll history" %}</span></a>{% endif %}
+{% endblock %}
+
+{% block content %}
+<ol class="stepper" aria-label="{% translate "Steps" %}">
+  <li class="is-current"><span>1</span>{% translate "Choose month" %}</li>
+  <li><span>2</span>{% translate "Review &amp; submit" %}</li>
+</ol>
+
+<form method="get" action="{% url 'payroll_new' %}" class="card month-card">
+  <input type="hidden" name="year" value="{{ year }}">
+  <header class="section-head">
+    <span class="section-icon tone-indigo">{% include "core/partials/icon.html" with name="calendar" %}</span>
+    <div><h2>{% translate "Pay period" %}</h2></div>
+    <div class="year-switch head-action" role="group" aria-label="{% translate "Year" %}">
+      {% for y in years %}<a href="?year={{ y }}" class="{% if y == year %}is-active{% endif %}"{% if y == year %} aria-current="true"{% endif %}>{{ y }}</a>{% endfor %}
+    </div>
+  </header>
+
+  <div class="month-grid">
+    {% for m in months %}
+      {% if m.payroll %}
+        <a class="month-tile {% if m.payroll.is_pending %}is-pending{% else %}is-done{% endif %}" href="{% url 'payroll_detail' m.payroll.pk %}" title="Open the {{ m.name }} {{ year }} payroll">
+          <span class="month-name">{{ m.short }}</span>
+          {% if m.payroll.is_pending %}<span class="month-state">{% include "core/partials/icon.html" with name="clock" %}{% translate "Awaiting approval" %}</span>{% else %}<span class="month-state">{% include "core/partials/icon.html" with name="check" %}{% translate "Approved" %}</span>{% endif %}
+          <small>{{ m.payroll.employee_count }} {% translate "employee" %}{{ m.payroll.employee_count|pluralize }} · {{ m.payroll.total_net|money }}</small>
+        </a>
+      {% elif m.future %}
+        <span class="month-tile is-future" aria-disabled="true">
+          <span class="month-name">{{ m.short }}</span>
+          <span class="month-state">{% translate "Not yet" %}</span>
+          <small>{% translate "Opens later" %}</small>
+        </span>
+      {% else %}
+        <label class="month-tile">
+          <input type="radio" name="month" value="{{ m.number }}"{% if m.number == suggested %} checked{% endif %} required>
+          <span class="month-name">{{ m.short }}</span>
+          <span class="month-state{% if m.current %} is-current{% endif %}">{% if m.current %}{% translate "This month" %}{% else %}{% translate "Not paid" %}{% endif %}</span>
+          <small>{{ m.name }} {{ year }}</small>
+        </label>
+      {% endif %}
+    {% endfor %}
+  </div>
+
+  <footer class="month-foot">
+    <p class="muted">{% include "core/partials/icon.html" with name="users" %}<span><strong>{{ eligible }}</strong> {% translate "active employee" %}{{ eligible|pluralize }} {% translate "with a salary will be listed for review." %}</span></p>
+    <button type="submit" class="btn btn-primary"{% if not suggested %} disabled{% endif %}><span>{% translate "Continue" %}</span>{% include "core/partials/icon.html" with name="arrow-right" %}</button>
+  </footer>
+</form>
+{% endblock %}

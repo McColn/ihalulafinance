@@ -1,0 +1,83 @@
+{% extends "core/panel.html" %}
+
+{% load i18n %}
+{% block title %}{% translate "Acting leaders (Ag.)" %}{% endblock %}
+{% block topbar_title %}{% translate "Employees" %}{% endblock %}
+{% block breadcrumb %}<nav class="breadcrumb"><span>{% translate "Employees" %}</span><span>/</span><span>{% translate "Acting leaders" %}</span></nav>{% endblock %}
+{% block heading %}{% translate "Acting leaders (Ag. / Kaimu)" %}{% endblock %}
+{% block actions %}
+  {% if can_appoint %}<button type="button" class="btn btn-primary" data-open-modal="appoint-acting">{% include "core/partials/icon.html" with name="plus" %}<span>{% translate "Appoint Ag." %}</span></button>{% endif %}
+{% endblock %}
+
+{% block content %}
+<section class="acting-section">
+  <h2 class="acting-heading"><span class="dot-live"></span>{% translate "Acting now" %} <em class="count">{{ current|length }}</em></h2>
+  {% if current %}
+  <div class="acting-grid">
+    {% for a in current %}{% include "employees/_acting_card.html" with state="current" %}{% endfor %}
+  </div>
+  {% else %}
+  <div class="card soft-empty acting-empty">{% include "core/partials/icon.html" with name="users" %}<span>{% translate "Every leader is at their desk. Nobody is acting right now." %}</span></div>
+  {% endif %}
+</section>
+
+{% if upcoming %}
+<section class="acting-section">
+  <h2 class="acting-heading">{% translate "Coming up" %} <em class="count">{{ upcoming|length }}</em></h2>
+  <div class="acting-grid">
+    {% for a in upcoming %}{% include "employees/_acting_card.html" with state="upcoming" %}{% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{% if past %}
+<section class="acting-section">
+  <h2 class="acting-heading">{% translate "Ended" %}</h2>
+  <div class="card table-card">
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>{% translate "Leader" %}</th><th>{% translate "Acting (Ag.)" %}</th><th>{% translate "Period" %}</th><th>{% translate "Reason" %}</th></tr></thead>
+        <tbody>
+          {% for a in past %}
+          <tr>
+            <td>{{ a.leader.full_name }}<div class="muted small">{{ a.leader.job_title|default:a.leader.rank_name }}</div></td>
+            <td>{{ a.acting.full_name }}</td>
+            <td>{{ a.start_date|date:"d M Y" }} – {{ a.end_date|date:"d M Y" }}</td>
+            <td class="muted">{{ a.reason|default:"—" }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+{% endif %}
+
+{% if can_appoint %}
+<dialog class="modal" id="appoint-acting" data-modal aria-labelledby="appoint-acting-title"{% if open_form %} data-open-on-load{% endif %}>
+  <form method="post" action="{% url 'acting_add' %}" class="form" novalidate data-form>
+    {% csrf_token %}
+    <div class="modal-head">
+      <span class="modal-icon">{% include "core/partials/icon.html" with name="users" %}</span>
+      <div><h2 id="appoint-acting-title">{% translate "Appoint an acting leader" %}</h2><p>{% if manages_all %}{% translate "For any leader who will be away." %}{% else %}{% translate "Choose who stands in for you while you are away." %}{% endif %}</p></div>
+      <button type="button" class="icon-btn ghost" data-modal-close aria-label="{% translate "Close" %}">{% include "core/partials/icon.html" with name="x" %}</button>
+    </div>
+    <div class="modal-body">
+      {% if form.non_field_errors %}<div class="alert alert-error" role="alert">{% include "core/partials/icon.html" with name="alert" %}<span>{% for e in form.non_field_errors %}{{ e }} {% endfor %}</span></div>{% endif %}
+      <div class="form-grid">
+        {% include "core/partials/field.html" with field=form.leader icon="user" wide=True %}
+        {% include "core/partials/field.html" with field=form.acting icon="users" wide=True %}
+        {% include "core/partials/field.html" with field=form.start_date icon="calendar" %}
+        {% include "core/partials/field.html" with field=form.end_date icon="calendar" %}
+        {% include "core/partials/field.html" with field=form.reason icon="note" wide=True %}
+      </div>
+      <p class="modal-note">{% include "core/partials/icon.html" with name="bell" %}<span>{% translate "The acting person is notified. While it runs, the leader cannot be tagged; requests go to the acting person instead." %}</span></p>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn btn-ghost" data-modal-close>{% translate "Cancel" %}</button>
+      <button type="submit" class="btn btn-primary" data-loading-text="{% translate "Saving…" %}">{% include "core/partials/icon.html" with name="tick" %}<span>{% translate "Appoint" %}</span></button>
+    </div>
+  </form>
+</dialog>
+{% endif %}
+{% endblock %}

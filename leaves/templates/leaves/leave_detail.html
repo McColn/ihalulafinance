@@ -1,0 +1,196 @@
+{% extends "core/panel.html" %}
+{% load i18n %}
+{% load ui %}
+
+{% block title %}{{ req.number }} · {{ req.leave_type.name }}{% endblock %}
+{% block topbar_title %}{% translate "Leaves" %}{% endblock %}
+{% block breadcrumb %}<nav class="breadcrumb">{% if is_me %}<a href="{% url 'my_leaves' %}">{% translate "My leaves" %}</a>{% elif can_act %}<a href="{% url 'leave_approvals' %}">{% translate "Leave approvals" %}</a>{% elif perms.leaves.view_all_leaves %}<a href="{% url 'leave_list' %}">{% translate "All leaves" %}</a>{% else %}<span>{% translate "Leaves" %}</span>{% endif %}<span>/</span><span>{{ req.number }}</span></nav>{% endblock %}
+{% block heading %}{{ req.leave_type.name }}{% if not is_me %} · {{ req.employee.full_name }}{% endif %}{% endblock %}
+{% block subheading %}<p class="page-sub"><code class="req-no">{{ req.number }}</code> {% translate "· applied" %} {{ req.created_at|date:"d M Y" }}</p>{% endblock %}
+{% block actions %}
+  {% if req.leave_type.needs_certificate %}<a class="btn btn-outline" href="{% url 'leave_form_pdf' req.pk %}">{% include "core/partials/icon.html" with name="download" %}<span class="hide-sm">{{ req.leave_type.certificate_label }} {% translate "form" %}</span></a>{% endif %}
+  {% if can_cancel %}<button type="button" class="btn btn-ghost text-danger" data-open-modal="act-cancel">{% include "core/partials/icon.html" with name="x" %}<span>{% translate "Cancel leave" %}</span></button>{% endif %}
+{% endblock %}
+
+{% block content %}
+{% if can_act %}
+<div class="decision-banner tone-amber">
+  <span class="section-icon tone-amber">{% include "core/partials/icon.html" with name="shield" %}</span>
+  <div>
+    <strong>{% translate "Waiting for you as" %} {{ step_title }}.</strong>
+    <p>{% if is_final %}{% translate "Your approval is the last one: the days are then taken off the balance." %}{% else %}{% translate "After you, it goes to the next step of the leave flow." %}{% endif %}
+    {% if short %}<br><b class="text-danger">{% translate "Only" %} {{ short|floatformat:"-1" }} {% translate "day" %}{{ short|pluralize }} {% translate "short — not enough" %} {{ req.leave_type.name|lower }} {% translate "left." %}</b> {% translate "Count it against another leave type when you approve, or reject it." %}{% endif %}</p>
+  </div>
+  <div class="decision-actions">
+    <button type="button" class="btn btn-outline" data-open-modal="act-reject">{% include "core/partials/icon.html" with name="x" %}<span>{% translate "Reject" %}</span></button>
+    <button type="button" class="btn btn-primary" data-open-modal="act-approve">{% include "core/partials/icon.html" with name="check" %}<span>{% translate "Approve" %}</span></button>
+  </div>
+</div>
+{% elif req.is_open %}
+<div class="decision-banner tone-blue">
+  <span class="section-icon tone-blue">{% include "core/partials/icon.html" with name="clock" %}</span>
+  <div><strong>{% translate "Waiting for" %} {{ step_title }}.</strong><p>{% for p, acting in waiting %}{{ p.full_name }}{% if acting %} {% translate "(acting for" %} {{ acting.full_name }}){% endif %}{% if not forloop.last %}, {% endif %}{% empty %}{% translate "Nobody is set for this step yet." %}{% endfor %}</p></div>
+</div>
+{% elif req.status == "approved" and req.is_current %}
+<div class="decision-banner tone-teal">
+  <span class="section-icon tone-teal">{% include "core/partials/icon.html" with name="calendar" %}</span>
+  <div><strong>{% translate "On leave now." %}</strong><p>{% translate "Back at work on" %} {{ req.return_date|date:"l d M Y" }}.</p></div>
+</div>
+{% endif %}
+
+<section class="card leave-hero tone-{{ req.leave_type.color }}">
+  <div class="leave-hero-days"><b>{{ req.days|floatformat:"-1" }}</b><span>{% translate "day" %}{{ req.days|pluralize }}</span><small>{{ req.leave_type.get_count_display|lower }}</small></div>
+  <div class="leave-hero-main">
+    <div class="asset-hero-tags">
+      <span class="status pill-{{ req.tone }}">{{ req.get_status_display }}</span>
+      <span class="dept-pill tone-{{ req.leave_type.color }}"><i></i>{{ req.leave_type.name }}</span>
+      {% if not req.leave_type.paid %}<span class="tag tone-slate">{% translate "Unpaid" %}</span>{% endif %}
+      {% if req.type_changed %}<span class="tag tone-violet">{% translate "asked as" %} {{ req.requested_type.name }}</span>{% endif %}
+      {% if req.certificate_status %}<span class="status pill-{{ req.certificate_tone }}">{{ req.leave_type.certificate_label }}: {{ req.get_certificate_status_display|lower }}</span>{% endif %}
+    </div>
+    <dl class="req-facts">
+      <div><dt>{% translate "Employee" %}</dt><dd class="with-avatar">{% include "core/partials/avatar.html" with person=req.employee size="sm" %}<span>{% if perms.employees.view_employee %}<a class="link" href="{% url 'employee_detail' req.employee.pk %}">{{ req.employee.full_name }}</a>{% else %}{{ req.employee.full_name }}{% endif %}<small>{{ req.employee.job_title|default:"" }}{% if req.employee.department %}{% if req.employee.job_title %} · {% endif %}{{ req.employee.department.name }}{% endif %}</small></span></dd></div>
+      <div><dt>{% translate "From" %}</dt><dd>{{ req.start_date|date:"D d M Y" }}</dd></div>
+      <div><dt>{% translate "To" %}</dt><dd>{{ req.end_date|date:"D d M Y" }}<small>{% translate "back" %} {{ req.return_date|date:"D d M" }}</small></dd></div>
+      <div><dt>{% translate "Work handed over to" %}</dt><dd>{{ req.handover_to.full_name|default:"—" }}</dd></div>
+    </dl>
+    {% if holidays %}<p class="small muted">{% include "core/partials/icon.html" with name="info" %} {% translate "Public holidays in this period:" %} {% for d, name in holidays.items %}{{ name }} ({{ d|date:"d M" }}){% if not forloop.last %}, {% endif %}{% endfor %}{% if req.leave_type.count == "working" %} {% translate "— not counted" %}{% endif %}.</p>{% endif %}
+  </div>
+</section>
+
+<div class="req-layout">
+  <div class="asset-main">
+    <section class="card">
+      <header class="section-head">
+        <span class="section-icon tone-indigo">{% include "core/partials/icon.html" with name="file" %}</span>
+        <div><h2>{% translate "Application" %}</h2></div>
+      </header>
+      <div class="info-grid">
+        <div class="info wide"><span>{% translate "Reason" %}</span><strong class="prose-plain">{{ req.reason|linebreaksbr|default:"—" }}</strong></div>
+        <div class="info"><span>{% translate "Contact while away" %}</span><strong>{{ req.contact|default:"—" }}</strong></div>
+        <div class="info"><span>{% translate "Status" %}</span><strong>{{ req.get_status_display }}</strong></div>
+        {% if req.decided_by %}<div class="info"><span>{% if req.status == "approved" %}{% translate "Approved by" %}{% else %}{% translate "Decided by" %}{% endif %}</span><strong>{{ req.decided_by.full_name }}<small class="block muted">{{ req.decided_at|date:"d M Y, H:i" }}</small></strong></div>{% endif %}
+      </div>
+      {% if req.attachment %}<a class="attach-chip" href="{% url 'leave_file' req.pk 'attachment' %}?view=1" target="_blank" rel="noopener">{% include "core/partials/icon.html" with name="paperclip" %}<span>{% translate "Supporting document" %}</span><small>{% translate "Open" %}</small></a>{% endif %}
+    </section>
+
+    {% if req.leave_type.needs_certificate %}
+    <section class="card" id="certificate">
+      <header class="section-head">
+        <span class="section-icon tone-{{ req.certificate_tone|default:'rose' }}">{% include "core/partials/icon.html" with name="file" %}</span>
+        <div><h2>{{ req.leave_type.certificate_label }}</h2><p>{{ req.get_certificate_status_display }}</p></div>
+      </header>
+      <ol class="cert-steps">
+        <li class="is-done"><b>1</b><div><strong>{% translate "Download the form" %}</strong><p>{% translate "It carries the request number and your details." %}</p><a class="btn btn-outline btn-sm" href="{% url 'leave_form_pdf' req.pk %}">{% include "core/partials/icon.html" with name="download" %}<span>{% translate "Download form" %}</span></a> <a class="link small" href="{% url 'leave_form_pdf' req.pk %}?view=1" target="_blank" rel="noopener">{% translate "view" %}</a></div></li>
+        <li class="{% if req.certificate %}is-done{% endif %}"><b>2</b><div><strong>{% translate "Have it filled in and signed" %}</strong><p>{% translate "By the doctor or medical practitioner who saw you, with their stamp." %}</p></div></li>
+        <li class="{% if req.certificate_status == 'uploaded' or req.certificate_status == 'verified' %}is-done{% endif %}"><b>3</b><div><strong>{% translate "Upload it" %}</strong><p>{% if req.certificate %}{% translate "Uploaded" %} {{ req.certificate_uploaded_at|date:"d M Y, H:i" }}. <a class="link" href="{% url 'leave_file' req.pk 'certificate' %}?view=1" target="_blank" rel="noopener">{% translate "Open" %}</a> · <a class="link" href="{% url 'leave_file' req.pk 'certificate' %}">{% translate "download" %}</a>{% else %}{% translate "A clear photo or scan." %}{% endif %}</p>
+          {% if can_upload %}<button type="button" class="btn btn-primary btn-sm" data-open-modal="act-certificate">{% include "core/partials/icon.html" with name="upload" %}<span>{% if req.certificate %}{% translate "Upload again" %}{% else %}{% translate "Upload signed form" %}{% endif %}</span></button>{% endif %}</div></li>
+        <li class="{% if req.certificate_status == 'verified' %}is-done{% elif req.certificate_status == 'rejected' %}is-bad{% endif %}"><b>4</b><div><strong>{% translate "HR verifies it" %}</strong><p>{% if req.certificate_checked_by %}{% if req.certificate_status == 'verified' %}{% translate "Verified" %}{% else %}{% translate "Not accepted" %}{% endif %} {% translate "by" %} {{ req.certificate_checked_by.full_name }}, {{ req.certificate_checked_at|date:"d M Y" }}.{% else %}{% translate "Confirms you were seen and the dates match." %}{% endif %}</p>
+          {% if can_check %}<button type="button" class="btn btn-primary btn-sm" data-open-modal="act-check">{% include "core/partials/icon.html" with name="check" %}<span>{% translate "Verify certificate" %}</span></button>{% endif %}</div></li>
+      </ol>
+    </section>
+    {% endif %}
+
+    {% if show_balances %}
+    <section class="card">
+      <header class="section-head">
+        <span class="section-icon tone-green">{% include "core/partials/icon.html" with name="wallet" %}</span>
+        <div><h2>{% if is_me %}{% translate "My" %}{% else %}{{ req.employee.first_name }}'s{% endif %} {% translate "balances in" %} {{ req.start_date.year }}</h2><p>{% translate "Waiting includes this request while it is open." %}</p></div>
+      </header>
+      {% include "leaves/_balance_cards.html" %}
+    </section>
+    {% endif %}
+  </div>
+
+  <aside class="asset-side">
+    <section class="card">
+      <h2 class="card-title">{% include "core/partials/icon.html" with name="clock" %}{% translate "Minutes" %}</h2>
+      <ol class="asset-history">
+        {% for s in steps %}
+        <li class="tone-{{ s.tone }}">
+          <span class="history-icon">{% include "core/partials/icon.html" with name=s.icon %}</span>
+          <div>
+            <strong>{{ s.get_action_display }}{% if s.step_title %} · {{ s.step_title }}{% endif %}</strong>
+            {% if s.note %}<p>{{ s.note|linebreaksbr }}</p>{% endif %}
+            <small>{{ s.created_at|date:"d M Y, H:i" }}{% if s.author %} · {{ s.author.full_name }}{% endif %}{% if s.acting_for %} {% translate "(acting for" %} {{ s.acting_for.full_name }}){% endif %}</small>
+          </div>
+        </li>
+        {% endfor %}
+      </ol>
+    </section>
+  </aside>
+</div>
+
+{% if can_act %}
+<dialog class="modal" id="act-approve" data-modal aria-labelledby="act-approve-title"{% if open == "approve" %} data-open-on-load{% endif %}>
+  <form method="post" action="{% url 'leave_act' req.pk 'approve' %}" class="form" data-form novalidate>
+    {% csrf_token %}
+    <div class="modal-body">
+      <h2 id="act-approve-title">{% translate "Approve" %} {{ req.days|floatformat:"-1" }} {% translate "day" %}{{ req.days|pluralize }} {% translate "for" %} {{ req.employee.first_name }}</h2>
+      <p class="muted small">{% if is_final %}{% translate "This is the last approval:" %} {{ req.employee.first_name }} {% translate "is told and the days are taken off the balance." %}{% else %}{% translate "It then goes to the next approver." %}{% endif %}</p>
+      {% if short %}<div class="alert alert-warning"><p>{{ req.leave_type.name }} {% translate "has" %} {{ short|floatformat:"-1" }} {% translate "day" %}{{ short|pluralize }} {% translate "too few left. Choose another type below to count it against." %}</p></div>{% endif %}
+      {% if approve_form.non_field_errors %}<div class="alert alert-error">{% for e in approve_form.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+      {% include "core/partials/field.html" with field=approve_form.leave_type %}
+      <ul class="leave-type-left">{% for b in balances %}<li><span class="dept-pill tone-{{ b.type.color }}"><i></i>{{ b.type.name }}</span><b>{% if b.limited %}{{ b.available|floatformat:"-1" }} {% translate "left" %}{% else %}{% translate "no limit" %}{% endif %}</b></li>{% endfor %}</ul>
+      {% include "core/partials/field.html" with field=approve_form.note %}
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn btn-ghost" data-modal-close>{% translate "Cancel" %}</button>
+      <button type="submit" class="btn btn-primary" data-loading-text="{% translate "Approving…" %}">{% include "core/partials/icon.html" with name="check" %}<span>{% translate "Approve" %}</span></button>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="modal modal-sm" id="act-reject" data-modal aria-labelledby="act-reject-title"{% if open == "reject" %} data-open-on-load{% endif %}>
+  <form method="post" action="{% url 'leave_act' req.pk 'reject' %}" class="form" data-form novalidate>
+    {% csrf_token %}
+    <div class="modal-body">
+      <h2 id="act-reject-title">{% translate "Reject" %} {{ req.number }}</h2>
+      <p class="muted small">{{ req.employee.first_name }} {% translate "sees your reason." %}</p>
+      {% include "core/partials/field.html" with field=reject_form.reason %}
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn btn-ghost" data-modal-close>{% translate "Cancel" %}</button>
+      <button type="submit" class="btn btn-danger">{% include "core/partials/icon.html" with name="x" %}<span>{% translate "Reject" %}</span></button>
+    </div>
+  </form>
+</dialog>
+{% endif %}
+
+{% if can_cancel %}
+<dialog class="modal modal-sm" id="act-cancel" data-modal aria-labelledby="act-cancel-title"{% if open == "cancel" %} data-open-on-load{% endif %}>
+  <form method="post" action="{% url 'leave_act' req.pk 'cancel' %}" class="form" data-form novalidate>
+    {% csrf_token %}
+    <div class="modal-body">
+      <h2 id="act-cancel-title">{% translate "Cancel" %} {{ req.number }}?</h2>
+      <p class="muted small">{% translate "The" %} {{ req.days|floatformat:"-1" }} {% translate "day" %}{{ req.days|pluralize }} {% translate "go back to the balance." %}</p>
+      {% include "core/partials/field.html" with field=cancel_form.reason %}
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn btn-ghost" data-modal-close>{% translate "Keep it" %}</button>
+      <button type="submit" class="btn btn-danger">{% include "core/partials/icon.html" with name="x" %}<span>{% translate "Cancel leave" %}</span></button>
+    </div>
+  </form>
+</dialog>
+{% endif %}
+
+{% if can_upload %}
+<dialog class="modal" id="act-certificate" data-modal aria-labelledby="act-certificate-title"{% if open == "certificate" %} data-open-on-load{% endif %}>
+  <form method="post" action="{% url 'leave_act' req.pk 'certificate' %}" enctype="multipart/form-data" class="form" data-form novalidate>
+    {% csrf_token %}
+    <div class="modal-body">
+      <h2 id="act-certificate-title">{% translate "Upload the signed" %} {{ req.leave_type.certificate_label|lower }}</h2>
+      <p class="muted small">{% translate "HR is told and verifies it." %}</p>
+      {% include "payments/_file_field.html" with field=certificate_form.certificate %}
+      {% include "core/partials/field.html" with field=certificate_form.note %}
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn btn-ghost" data-modal-close>{% translate "Cancel" %}</button>
+      <button type="submit" class="btn btn-primary" data-loading-text="{% translate "Uploading…" %}">{% include "core/partials/icon.html" with name="upload" %}<span>{% translate "Upload" %}</span></button>
+    </div>
+  </form>
+</dialog>
+{% endif %}
+
+{% if can_check %}{% include "leaves/_check_dialog.html" with id="act-check" form=check_form open_it=open %}{% endif %}
+{% endblock %}

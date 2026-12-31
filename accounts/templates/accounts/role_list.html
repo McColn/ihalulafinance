@@ -1,0 +1,58 @@
+{% extends "core/panel.html" %}
+
+{% load i18n %}
+{% block title %}{% translate "Roles & permissions" %}{% endblock %}
+{% block topbar_title %}{% translate "Roles & permissions" %}{% endblock %}
+{% block breadcrumb %}<nav class="breadcrumb"><a href="{% url 'home' %}">{% translate "Employees" %}</a><span>/</span><span>{% translate "Roles & permissions" %}</span></nav>{% endblock %}
+{% block heading %}{% translate "Roles & permissions" %}{% endblock %}
+{% block actions %}
+  {% if can_add %}<a class="btn btn-primary" href="{% url 'role_add' %}">{% include "core/partials/icon.html" with name="plus" %}<span>{% translate "New role" %}</span></a>{% endif %}
+{% endblock %}
+
+{% block content %}
+{% if cards %}
+<div class="role-grid">
+  {% for c in cards %}
+  <article class="card role-card">
+    <header class="role-head">
+      <span class="role-icon">{% include "core/partials/icon.html" with name="shield" %}</span>
+      <div class="role-title">
+        <h2>{{ c.role.name }}</h2>
+        <small>{{ c.perm_count }} {% translate "of" %} {{ perm_total }} {% translate "permissions" %}</small>
+      </div>
+      {% if can_edit or can_delete %}
+      <div class="row-actions">
+        {% if can_edit %}<a class="icon-btn" href="{% url 'role_edit' c.role.pk %}" title="{% translate "Edit role" %}" aria-label="Edit {{ c.role.name }}">{% include "core/partials/icon.html" with name="edit" %}</a>{% endif %}
+        {% if can_delete %}<button type="button" class="icon-btn danger" title="{% translate "Delete role" %}" aria-label="Delete {{ c.role.name }}"
+          data-confirm data-url="{% url 'role_delete' c.role.pk %}" data-title="Delete “{{ c.role.name }}”?"
+          data-message="{% if c.role.member_count %}{{ c.role.member_count }} employee{{ c.role.member_count|pluralize }} will lose the permissions of this role. {% endif %}This cannot be undone.">{% include "core/partials/icon.html" with name="trash" %}</button>{% endif %}
+      </div>
+      {% endif %}
+    </header>
+    <div class="meter" aria-hidden="true"><span style="width: {% widthratio c.perm_count perm_total 100 %}%"></span></div>
+    <ul class="role-areas">
+      {% for a in c.areas %}
+        <li title="{{ a.labels|join:', ' }}">{% include "core/partials/icon.html" with name=a.icon %}<span>{{ a.title }}</span><em>{{ a.count }}/{{ a.total }}</em></li>
+      {% empty %}
+        <li class="muted">{% translate "No permissions yet" %}</li>
+      {% endfor %}
+    </ul>
+    <footer class="role-foot">
+      <div class="avatar-stack">
+        {% for m in c.members %}{% include "core/partials/avatar.html" with person=m size="sm" %}{% endfor %}
+        {% if c.role.member_count > 5 %}<span class="avatar avatar-sm more">+{{ c.role.member_count|add:"-5" }}</span>{% endif %}
+      </div>
+      {% if c.role.member_count %}<a class="link small" href="{% url 'employee_list' %}?role={{ c.role.pk }}">{{ c.role.member_count }} {% translate "employee" %}{{ c.role.member_count|pluralize }} {% include "core/partials/icon.html" with name="arrow-right" %}</a>{% else %}<small class="muted">{% translate "Nobody has this role" %}</small>{% endif %}
+    </footer>
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+<section class="card empty-state big">
+  <span class="empty-icon">{% include "core/partials/icon.html" with name="shield" %}</span>
+  <h2>{% translate "No roles yet" %}</h2>
+  <p>{% translate "Create roles such as “HR Manager” or “Viewer”, choose what each can do, then give them to employees." %}</p>
+  {% if can_add %}<a class="btn btn-primary" href="{% url 'role_add' %}">{% include "core/partials/icon.html" with name="plus" %}<span>{% translate "Create the first role" %}</span></a>{% endif %}
+</section>
+{% endif %}
+{% endblock %}

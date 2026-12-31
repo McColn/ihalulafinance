@@ -1,0 +1,21 @@
+{% load i18n %}{# Confidentiality as two choice cards: include with field=<bound confidentiality field> #}
+<fieldset class="field is-wide{% if field.errors %} has-error{% endif %}">
+  <legend class="field-label">{% translate "Classification" %} <span class="req" aria-hidden="true">*</span></legend>
+  <div class="choice-cards">
+    {% for choice in field %}
+    <label class="choice-card{% if choice.data.value == 'confidential' %} is-danger{% endif %}">
+      {{ choice.tag }}
+      <span class="choice-body">
+        {% if choice.data.value == "confidential" %}
+        <strong>{% include "core/partials/icon.html" with name="lock" %}{% translate "Confidential" %}</strong>
+        <small>{% translate "Opened only inside the app, watermarked “CONFIDENTIAL” with the viewer’s name; never downloaded, even by those allowed to open it." %}</small>
+        {% else %}
+        <strong>{% include "core/partials/icon.html" with name="globe" %}{% translate "Non-confidential" %}</strong>
+        <small>{% translate "People allowed to use it can open and download it." %}</small>
+        {% endif %}
+      </span>
+    </label>
+    {% endfor %}
+  </div>
+  {% for error in field.errors %}<small class="error">{{ error }}</small>{% endfor %}
+</fieldset>

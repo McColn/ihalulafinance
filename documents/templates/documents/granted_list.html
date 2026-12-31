@@ -1,0 +1,51 @@
+{% extends "core/panel.html" %}
+{% load i18n %}
+{% load ui %}
+
+{% block title %}{% translate "Granted access" %} · {% translate "Documents" %}{% endblock %}
+{% block topbar_title %}{% translate "Documents" %}{% endblock %}
+{% block breadcrumb %}<nav class="breadcrumb"><a href="{% url 'library' %}">{% translate "Documents" %}</a><span>/</span><span>{% translate "Granted access" %}</span></nav>{% endblock %}
+{% block heading %}{% translate "Granted access" %}{% endblock %}
+{% block subheading %}<p class="page-sub">{% if show == "all" %}{% translate "Every person and department given access to files and folders. Withdraw access when it is no longer needed." %}{% else %}{% translate "Files and folders that you, or your department, were allowed to open or download." %}{% endif %}</p>{% endblock %}
+
+{% block content %}
+{% include "documents/_tabs.html" %}
+
+{% if subtabs|length > 1 %}
+<nav class="sub-tabs" aria-label="{% translate "Show" %}">
+  {% for t in subtabs %}<a href="?show={{ t.key }}" class="{% if t.key == show %}is-active{% endif %}"{% if t.key == show %} aria-current="page"{% endif %}>{% include "core/partials/icon.html" with name=t.icon %}<span>{{ t.label }}</span>{% if t.count %}<em class="count">{{ t.count }}</em>{% endif %}</a>{% endfor %}
+</nav>
+{% endif %}
+
+<section class="card table-card">
+  {% if rows %}
+  <div class="req-list">
+    {% for g in rows %}
+    <div class="req-row grant-row{% if not g.is_active %} is-expired{% endif %}">
+      {% if g.is_folder %}<span class="file-tile is-folder tone-{{ g.folder.color }}">{% include "core/partials/icon.html" with name="folder" %}</span>{% else %}{% include "documents/_file_tile.html" with f=g.document %}{% endif %}
+      <span class="req-main">
+        <span class="req-top">{% if g.can_open %}<span class="tag want-tag">{% include "core/partials/icon.html" with name="eye" %}{% translate "Open" %}</span>{% endif %}{% if g.can_download %}<span class="tag want-tag">{% include "core/partials/icon.html" with name="download" %}{% translate "Download" %}</span>{% endif %}{% if g.is_folder %}<span class="tag">{% include "core/partials/icon.html" with name="folder" %}{% translate "Whole folder" %}</span>{% endif %}</span>
+        <a class="req-title link" href="{{ g.target_url }}">{{ g.target_name }}</a>
+        <small class="req-meta">{% if show == "all" %}<b>{{ g.who }}</b>{% if g.department_id %} ({% translate "whole department" %}){% elif g.user.department %}, {{ g.user.department.name }}{% endif %} · {% elif g.department_id %}{% translate "through your department" %} {{ g.department.name }} · {% endif %}{% if g.granted_by %}{% translate "allowed by" %} {{ g.granted_by.full_name }}{% endif %}{% if g.request_id %} · <a class="link" href="{% url 'access_detail' g.request_id %}">{% translate "request" %}</a>{% endif %}</small>
+      </span>
+      <span class="req-holder">
+        <span class="req-closed tone-{% if g.is_active %}green{% else %}slate{% endif %}">{% include "core/partials/icon.html" with name="calendar" %}</span>
+        <span><small>{% if g.is_active %}{% translate "Valid" %}{% else %}{% translate "Expired" %}{% endif %}</small><b>{% if g.expires_on %}{% if g.is_active %}{% translate "until" %} {% endif %}{{ g.expires_on|date:"d M Y" }}{% else %}{% translate "No end date" %}{% endif %}</b></span>
+      </span>
+      <span class="req-state">
+        {% if show == "mine" and g.is_active and g.can_open %}<a class="btn btn-outline btn-sm" href="{{ g.target_url }}">{% include "core/partials/icon.html" with name="arrow-right" %}<span>{% translate "Go" %}</span></a>{% endif %}
+        {% if show == "all" %}<button type="button" class="btn btn-ghost danger-outline btn-sm" data-confirm data-url="{% url 'grant_revoke' g.pk %}?next={{ request.get_full_path|urlencode }}" data-title="{% translate "Withdraw this access?" %}" data-message="{{ g.who }} · {{ g.target_name }}" data-action="{% translate "Withdraw" %}">{% include "core/partials/icon.html" with name="x" %}<span>{% translate "Withdraw" %}</span></button>{% endif %}
+      </span>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <span class="empty-icon">{% include "core/partials/icon.html" with name="user-plus" %}</span>
+    {% if show == "all" %}<h2>{% translate "Nobody has been granted access" %}</h2><p>{% translate "Access approved on request or shared directly appears here." %}</p>
+    {% else %}<h2>{% translate "Nothing granted to you yet" %}</h2><p>{% translate "When an approver allows you to open or download a file or a folder, it appears here." %}</p>
+      <a class="btn btn-outline" href="{% url 'library_locked' %}">{% include "core/partials/icon.html" with name="lock" %}<span>{% translate "Folders without access" %}</span></a>{% endif %}
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,4 @@
+{% load i18n %}{# include with label= day=<date> days=<int or None> extra= #}<li class="cover-item{% if days is not None and days < 0 %} is-late{% elif days is not None and days <= 30 %} is-soon{% endif %}">
+  <span>{{ label }}{% if extra %}<small>{{ extra }}</small>{% endif %}</span>
+  {% if day %}<span class="cover-when"><b>{{ day|date:"d M Y" }}</b><small>{% if days < 0 %}{% translate "ended" %} {{ day|timesince }} {% translate "ago" %}{% elif days == 0 %}{% translate "today" %}{% else %}{% translate "in" %} {{ day|timeuntil }}{% endif %}</small></span>{% else %}<span class="muted">—</span>{% endif %}
+</li>

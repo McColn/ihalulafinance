@@ -1,0 +1,2 @@
+{% load i18n %}{# Confidentiality tag: include with f=<document or request> #}
+{% if f.is_confidential %}<span class="tag level-tag is-confidential">{% include "core/partials/icon.html" with name="lock" %}{% translate "Confidential" %}</span>{% else %}<span class="tag level-tag">{% include "core/partials/icon.html" with name="globe" %}{% translate "Non-confidential" %}</span>{% endif %}

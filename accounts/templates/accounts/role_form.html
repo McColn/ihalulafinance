@@ -1,0 +1,55 @@
+{% extends "core/panel.html" %}
+
+{% load i18n %}
+{% block title %}{% if role %}{% translate "Edit role" %}{% else %}{% translate "New role" %}{% endif %}{% endblock %}
+{% block topbar_title %}{% translate "Roles & permissions" %}{% endblock %}
+{% block breadcrumb %}<nav class="breadcrumb"><a href="{% url 'role_list' %}">{% translate "Roles & permissions" %}</a><span>/</span><span>{% if role %}{{ role.name }}{% else %}{% translate "New role" %}{% endif %}</span></nav>{% endblock %}
+{% block heading %}{% if role %}{% translate "Edit “" %}{{ role.name }}”{% else %}{% translate "New role" %}{% endif %}{% endblock %}
+
+{% block content %}
+<form method="post" class="form" novalidate data-form>
+  {% csrf_token %}
+  <section class="card">
+    <div class="form-grid">
+      {% include "core/partials/field.html" with field=form.name icon="shield" %}
+    </div>
+  </section>
+
+  <section class="card" data-picker>
+    <div class="card-head">
+      <div>
+        <h2>{% translate "Permissions" %}</h2>
+        <p class="muted small"><span data-picker-count>0</span> {% translate "selected. Locked items are permissions you don't hold yourself, so you can't change them." %}</p>
+      </div>
+      <div class="btn-group">
+        <button type="button" class="btn btn-ghost btn-sm" data-picker-set="all">{% translate "Select all" %}</button>
+        <button type="button" class="btn btn-ghost btn-sm" data-picker-set="none">{% translate "Clear" %}</button>
+      </div>
+    </div>
+    <div class="perm-groups">
+      {% for g in form.groups %}
+      <fieldset class="perm-group" data-picker-group>
+        <legend class="perm-group-head">
+          <span class="perm-group-icon">{% include "core/partials/icon.html" with name=g.icon %}</span>
+          <strong>{{ g.title }}</strong>
+          <label class="check small"><input type="checkbox" data-picker-all aria-label="Select all {{ g.title }}"><span>{% translate "All" %}</span></label>
+        </legend>
+        {% for p in g.items %}
+          <label class="perm-item{% if p.locked %} is-locked{% endif %}">
+            <input type="checkbox" name="permissions" value="{{ p.key }}"{% if p.checked %} checked{% endif %}{% if p.locked %} disabled{% endif %}>
+            <span class="perm-check" aria-hidden="true">{% include "core/partials/icon.html" with name="tick" %}</span>
+            <span class="perm-text">{{ p.label }}</span>
+            {% if p.locked %}<span class="perm-lock" title="{% translate "You don't hold this permission" %}">{% include "core/partials/icon.html" with name="lock" %}</span>{% endif %}
+          </label>
+        {% endfor %}
+      </fieldset>
+      {% endfor %}
+    </div>
+  </section>
+
+  <div class="form-actions sticky">
+    <a class="btn btn-ghost" href="{% url 'role_list' %}">{% translate "Cancel" %}</a>
+    <button type="submit" class="btn btn-primary" data-loading-text="{% translate "Saving…" %}">{% include "core/partials/icon.html" with name="tick" %}<span>{% translate "Save role" %}</span></button>
+  </div>
+</form>
+{% endblock %}

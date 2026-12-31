@@ -1,0 +1,14 @@
+
+
+# Company Management System — Python 3.9+
+# Django 4.0 is kept because it still supports MySQL 5.7 (Django 4.2 needs MySQL 8).
+Django==4.0.10; python_version < "3.13"
+# Django 4.0 cannot run on Python 3.13+ (it needs the removed "cgi" module). Needs a newer MySQL, or SQLite.
+Django==6.1.3; python_version >= "3.13"
+Pillow>=10.0          # employee photos
+openpyxl==3.1.5       # Excel export of the employee list
+reportlab>=4.0        # PDF payslips
+PyMuPDF>=1.24,<2      # reading uploaded PDFs and showing them in the app (2.x adds about 170 MB of extra libraries)
+# mysqlclient==2.2.7    # only needed with DB_ENGINE=mysql
+whitenoise==6.9.0
+reportlab==4.4.10

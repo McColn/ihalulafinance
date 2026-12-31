@@ -1,0 +1,124 @@
+{% extends "core/panel.html" %}
+{% load i18n %}
+{% load ui %}
+
+{% block title %}{% translate "Employees" %}{% endblock %}
+{% block topbar_title %}{% translate "Employees" %}{% endblock %}
+{% block breadcrumb %}<nav class="breadcrumb"><span>{% translate "Employees" %}</span><span>/</span><span>{% translate "All employees" %}</span></nav>{% endblock %}
+{% block heading %}{% translate "Employees" %}{% endblock %}
+{% block actions %}
+  {% if can_export %}
+    <a class="btn btn-outline" href="{% url 'employee_export' %}{% qs %}" data-export-link title="{% translate "Download the filtered list as Excel" %}">
+      {% include "core/partials/icon.html" with name="download" %}<span class="hide-sm">{% translate "Export" %}</span>
+    </a>
+    <a class="btn btn-outline" href="{% url 'employee_export' %}{% qs pdf=1 %}" data-export-link data-pdf>{% include "core/partials/icon.html" with name="file" %}<span>PDF</span></a>
+  {% endif %}
+  {% if can_add %}
+    <a class="btn btn-primary" href="{% url 'employee_add' %}">{% include "core/partials/icon.html" with name="user-plus" %}<span>{% translate "Add employee" %}</span></a>
+  {% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="stat-grid">
+  {% for s in stats %}
+    <a class="stat-card tone-{{ s.tone }}{% if s.alert %} is-alert{% endif %}" href="{{ s.url }}">
+      <span class="stat-icon">{% include "core/partials/icon.html" with name=s.icon %}</span>
+      <span class="stat-body">
+        <small>{{ s.label }}</small>
+        <strong>{{ s.value }}</strong>
+        <em>{{ s.note }}</em>
+      </span>
+    </a>
+  {% endfor %}
+</div>
+
+<section class="card table-card">
+  <form method="get" class="toolbar" role="search" data-live-filter data-target="#employee-results">
+    <div class="toolbar-row">
+      <div class="search-box">
+        {% include "core/partials/icon.html" with name="search" %}
+        <input type="search" name="q" value="{{ f.q }}" placeholder="{% translate "Search name, email, phone, ID or job title…" %}" aria-label="{% translate "Search employees" %}" autocomplete="off">
+        <span class="spinner" aria-hidden="true"></span>
+      </div>
+
+      <div class="segmented" role="radiogroup" aria-label="{% translate "Status" %}">
+        <label><input type="radio" name="status" value=""{% if not f.status %} checked{% endif %}><span>{% translate "All" %}</span></label>
+        <label><input type="radio" name="status" value="active"{% if f.status == "active" %} checked{% endif %}><span><i class="dot green"></i>{% translate "Active" %}</span></label>
+        <label><input type="radio" name="status" value="inactive"{% if f.status == "inactive" %} checked{% endif %}><span><i class="dot rose"></i>{% translate "Inactive" %}</span></label>
+      </div>
+
+      <button type="button" class="btn btn-outline filter-toggle" data-filter-toggle aria-expanded="{% if filter_count %}true{% else %}false{% endif %}" aria-controls="filter-panel">
+        {% include "core/partials/icon.html" with name="sliders" %}<span>{% translate "Filters" %}</span><em class="badge-count" data-filter-count{% if not filter_count %} hidden{% endif %}>{{ filter_count }}</em>
+      </button>
+
+      <label class="sort-select">
+        <span class="sr-only">{% translate "Sort by" %}</span>
+        <select name="sort" aria-label="{% translate "Sort by" %}">
+          {% for key, label in sorts %}<option value="{{ key }}"{% if f.sort == key %} selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+      </label>
+    </div>
+
+    <div class="filter-panel" id="filter-panel"{% if not filter_count %} hidden{% endif %}>
+      <label class="mini-field"><span>{% translate "Contract" %}</span>
+        <select name="contract">
+          <option value="">{% translate "Any contract" %}</option>
+          {% for value, label in contract_states %}<option value="{{ value }}"{% if f.contract == value %} selected{% endif %}>{{ label }}{% if value == "expiring" %} ({{ f.alert_days }} {% translate "days)" %}{% endif %}</option>{% endfor %}
+        </select>
+      </label>
+      <label class="mini-field"><span>{% translate "Department" %}</span>
+        <select name="department">
+          <option value="">{% translate "All departments" %}</option>
+          {% for d in departments %}<option value="{{ d.pk }}"{% if f.department == d.pk %} selected{% endif %}>{{ d.name }}</option>{% endfor %}
+          <option value="none"{% if f.department == "none" %} selected{% endif %}>{% translate "— No department" %}</option>
+        </select>
+      </label>
+      <label class="mini-field"><span>{% translate "Employment type" %}</span>
+        <select name="type">
+          <option value="">{% translate "All types" %}</option>
+          {% for value, label in types %}<option value="{{ value }}"{% if f.type == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+      </label>
+      <label class="mini-field"><span>{% translate "Role" %}</span>
+        <select name="role">
+          <option value="">{% translate "All roles" %}</option>
+          {% for r in roles %}<option value="{{ r.pk }}"{% if f.role == r.pk %} selected{% endif %}>{{ r.name }}</option>{% endfor %}
+        </select>
+      </label>
+      <label class="mini-field"><span>{% translate "Leadership rank" %}</span>
+        <select name="rank">
+          <option value="">{% translate "All ranks" %}</option>
+          {% for r in ranks %}<option value="{{ r.pk }}"{% if f.rank == r.pk %} selected{% endif %}>{{ r.name }}</option>{% endfor %}
+        </select>
+      </label>
+      <label class="mini-field"><span>{% translate "Gender" %}</span>
+        <select name="gender">
+          <option value="">{% translate "Any" %}</option>
+          {% for value, label in genders %}<option value="{{ value }}"{% if f.gender == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+      </label>
+      <label class="mini-field"><span>{% translate "Joined from" %}</span>
+        <input type="date" name="joined_from" value="{{ f.joined_from|date:'Y-m-d' }}">
+      </label>
+      <label class="mini-field"><span>{% translate "Joined to" %}</span>
+        <input type="date" name="joined_to" value="{{ f.joined_to|date:'Y-m-d' }}">
+      </label>
+      <div class="filter-panel-foot">
+        <noscript><button type="submit" class="btn btn-primary btn-sm">{% translate "Apply" %}</button></noscript>
+        <a class="btn btn-ghost btn-sm" href="{% url 'employee_list' %}" data-filter-reset>{% include "core/partials/icon.html" with name="x" %}<span>{% translate "Reset all" %}</span></a>
+      </div>
+    </div>
+  </form>
+
+  <div id="employee-results" aria-live="polite">
+    {% include "employees/_employee_results.html" %}
+  </div>
+</section>
+
+{% if can_edit %}
+<form method="post" action="{% url 'employee_bulk_status' %}" id="bulk-form" data-bulk-form>
+  {% csrf_token %}
+  <input type="hidden" name="next" value="{{ request.get_full_path }}">
+</form>
+{% endif %}
+{% endblock %}

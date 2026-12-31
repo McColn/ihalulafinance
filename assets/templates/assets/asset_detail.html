@@ -1,0 +1,181 @@
+{% extends "core/panel.html" %}
+{% load i18n %}
+{% load ui %}
+
+{% block title %}{{ asset.tag }} · {{ asset.name }}{% endblock %}
+{% block topbar_title %}{% translate "Assets" %}{% endblock %}
+{% block breadcrumb %}<nav class="breadcrumb">{% if perms.assets.view_asset %}<a href="{% url 'asset_list' %}">{% translate "Asset register" %}</a>{% else %}<a href="{% url 'my_assets' %}">{% translate "My assets" %}</a>{% endif %}<span>/</span><span>{{ asset.tag }}</span></nav>{% endblock %}
+{% block heading %}{{ asset.name }}{% endblock %}
+{% block subheading %}<p class="page-sub"><code class="req-no">{{ asset.tag }}</code> · {{ asset.category.name }}{% if asset.make_model %} · {{ asset.make_model }}{% endif %} {% translate "· added" %} {{ asset.created_at|date:"d M Y" }}{% if asset.created_by %} {% translate "by" %} {{ asset.created_by.full_name }}{% endif %}</p>{% endblock %}
+{% block actions %}
+  {% if can_edit %}<a class="btn btn-outline" href="{% url 'asset_edit' asset.pk %}">{% include "core/partials/icon.html" with name="edit" %}<span>{% translate "Edit" %}</span></a>{% endif %}
+  {% if perms.assets.add_asset %}<a class="btn btn-ghost" href="{% url 'asset_add' %}?copy={{ asset.pk }}" title="{% translate "Add another asset like this one" %}">{% include "core/partials/icon.html" with name="copy" %}<span class="hide-sm">{% translate "Duplicate" %}</span></a>{% endif %}
+  {% if can_delete %}<button type="button" class="btn btn-ghost text-danger" data-open-modal="asset-delete">{% include "core/partials/icon.html" with name="trash" %}<span class="hide-sm">{% translate "Delete" %}</span></button>{% endif %}
+{% endblock %}
+
+{% block content %}
+{% if asset.status == "disposed" %}
+  <div class="decision-banner tone-slate">
+    <span class="section-icon tone-slate">{% include "core/partials/icon.html" with name="archive" %}</span>
+    <div><strong>{% translate "Disposed —" %} {{ asset.get_disposal_method_display|lower }} {% translate "on" %} {{ asset.disposed_on|date:"d M Y" }}.</strong><p>{% if asset.disposal_amount %}{{ company.currency }} {{ asset.disposal_amount|money }} {% translate "received" %}{% if asset.disposal_income %}{% translate ", recorded as money in" %}{% endif %}. {% endif %}{{ asset.disposal_note|default:"It is kept here for the record." }}</p></div>
+    {% if can_manage %}<button type="button" class="btn btn-outline decision-actions" data-open-modal="act-restore">{% include "core/partials/icon.html" with name="arrow-left" %}<span>{% translate "Restore" %}</span></button>{% endif %}
+  </div>
+{% elif asset.service_days is not None and asset.service_days <= soon %}
+  <div class="decision-banner tone-{% if asset.service_days < 0 %}rose{% else %}amber{% endif %}">
+    <span class="section-icon tone-{% if asset.service_days < 0 %}rose{% else %}amber{% endif %}">{% include "core/partials/icon.html" with name="tool" %}</span>
+    <div><strong>{% if asset.service_days < 0 %}{% translate "Service overdue since" %} {{ asset.next_service|date:"d M Y" }}.{% elif asset.service_days == 0 %}{% translate "Service due today." %}{% else %}{% translate "Service due on" %} {{ asset.next_service|date:"d M Y" }}.{% endif %}</strong><p>{% translate "Record it once done, with the date of the next one." %}</p></div>
+    {% if can_manage %}<button type="button" class="btn btn-primary decision-actions" data-open-modal="act-maintenance">{% include "core/partials/icon.html" with name="tool" %}<span>{% translate "Record service" %}</span></button>{% endif %}
+  </div>
+{% endif %}
+
+{# ---- Hero ---- #}
+<section class="card asset-hero tone-{{ asset.category.color }}">
+  {% include "assets/_thumb.html" with a=asset size="lg" %}
+  <div class="asset-hero-main">
+    <div class="asset-hero-tags">
+      <span class="status pill-{{ asset.status_tone }}">{{ asset.get_status_display }}</span>
+      <span class="status pill-{{ asset.condition_tone }}">{{ asset.get_condition_display }} {% translate "condition" %}</span>
+      <span class="dept-pill tone-{{ asset.category.color }}"><i></i>{{ asset.category.name }}</span>
+    </div>
+    <dl class="req-facts asset-facts">
+      <div><dt>{% translate "Held by" %}</dt><dd>{% if asset.assigned_to %}<span class="with-avatar">{% include "core/partials/avatar.html" with person=asset.assigned_to size="sm" %}<span><a class="link" href="{% url 'employee_detail' asset.assigned_to.pk %}">{{ asset.assigned_to.full_name }}</a><small>{% translate "since" %} {{ asset.assigned_on|date:"d M Y"|default:"—" }}</small></span></span>{% else %}<span class="muted">{% translate "Nobody" %}</span><small>{% if asset.status == "in_store" %}{% translate "available in the store" %}{% endif %}</small>{% endif %}</dd></div>
+      <div><dt>{% translate "Location" %}</dt><dd>{{ asset.location|default:"—" }}<small>{{ asset.department.name|default:"" }}</small></dd></div>
+      <div><dt>{% translate "Serial number" %}</dt><dd class="mono">{{ asset.serial_number|default:"—" }}</dd></div>
+      <div><dt>{% translate "Book value" %}</dt><dd>{% if asset.book_value is not None %}<strong>{{ company.currency }} {{ asset.book_value|money }}</strong><small>{% if asset.value_source == "valuation" %}{% translate "valued" %} {{ asset.valued_on|date:"d M Y" }}{% elif asset.value_source == "depreciated" %}{% translate "after depreciation" %}{% elif asset.value_source == "cost" %}{% translate "at cost" %}{% elif asset.value_source == "disposed" %}{% translate "disposed" %}{% endif %}</small>{% else %}<span class="muted">{% translate "Not valued" %}</span>{% endif %}</dd></div>
+    </dl>
+    {% if can_manage and asset.status != "disposed" %}
+    <div class="asset-actions">
+      <button type="button" class="btn btn-primary btn-sm" data-open-modal="act-assign">{% include "core/partials/icon.html" with name="user" %}<span>{% if asset.assigned_to %}{% translate "Hand over" %}{% else %}{% translate "Assign" %}{% endif %}</span></button>
+      {% if asset.assigned_to %}<button type="button" class="btn btn-outline btn-sm" data-open-modal="act-return">{% include "core/partials/icon.html" with name="arrow-left" %}<span>{% translate "Return" %}</span></button>{% endif %}
+      <button type="button" class="btn btn-outline btn-sm" data-open-modal="act-maintenance">{% include "core/partials/icon.html" with name="tool" %}<span>{% translate "Record maintenance" %}</span></button>
+      <button type="button" class="btn btn-outline btn-sm" data-open-modal="act-status">{% include "core/partials/icon.html" with name="sliders" %}<span>{% translate "Change status" %}</span></button>
+      <button type="button" class="btn btn-ghost btn-sm text-danger" data-open-modal="act-dispose">{% include "core/partials/icon.html" with name="archive" %}<span>{% translate "Dispose" %}</span></button>
+    </div>
+    {% endif %}
+  </div>
+</section>
+
+<div class="req-layout">
+  <div class="asset-main">
+    <section class="card">
+      <header class="section-head">
+        <span class="section-icon tone-indigo">{% include "core/partials/icon.html" with name="box" %}</span>
+        <div><h2>{% translate "Details" %}</h2></div>
+      </header>
+      <div class="info-grid">
+        <div class="info"><span>{% translate "Asset tag" %}</span><strong class="mono">{{ asset.tag }}</strong></div>
+        <div class="info"><span>{% translate "Category" %}</span><strong>{{ asset.category.name }}</strong></div>
+        <div class="info"><span>{% translate "Brand / make" %}</span><strong>{{ asset.brand|default:"—" }}</strong></div>
+        <div class="info"><span>{% translate "Model" %}</span><strong>{{ asset.model_name|default:"—" }}</strong></div>
+        <div class="info"><span>{% translate "Purchased" %}</span><strong>{{ asset.purchase_date|date:"d M Y"|default:"—" }}</strong></div>
+        <div class="info"><span>{% translate "Supplier" %}</span><strong>{{ asset.supplier|default:"—" }}</strong></div>
+        <div class="info"><span>{% translate "Invoice / receipt" %}</span><strong>{{ asset.invoice_number|default:"—" }}</strong></div>
+        <div class="info"><span>{% translate "Department" %}</span><strong>{% if asset.department %}<span class="dept-pill tone-{{ asset.department.color }}"><i></i>{{ asset.department.name }}</span>{% else %}—{% endif %}</strong></div>
+        {% if asset.description %}<div class="info wide"><span>{% translate "Description" %}</span><strong class="prose-plain">{{ asset.description|linebreaksbr }}</strong></div>{% endif %}
+        {% if asset.notes %}<div class="info wide"><span>{% translate "Notes" %}</span><strong class="prose-plain">{{ asset.notes|linebreaksbr }}</strong></div>{% endif %}
+      </div>
+      {% if asset.attachment %}<a class="attach-chip" href="{{ asset.attachment.url }}" target="_blank" rel="noopener">{% include "core/partials/icon.html" with name="paperclip" %}<span>{{ asset.attachment_name }}</span><small>{% translate "Open" %}</small></a>{% endif %}
+    </section>
+
+    <section class="card">
+      <header class="section-head">
+        <span class="section-icon tone-green">{% include "core/partials/icon.html" with name="wallet" %}</span>
+        <div><h2>{% translate "Value" %}</h2><p>{% if asset.depreciates %}{{ asset.get_depreciation_display }}{% if asset.depreciation == "straight" %} {% translate "over" %} {{ asset.useful_life_years }} {% translate "year" %}{{ asset.useful_life_years|pluralize }}{% else %} {% translate "at" %} {{ asset.depreciation_rate|floatformat:"-2" }}{% translate "% a year" %}{% endif %}{% if asset.salvage_value %}{% translate ", down to" %} {{ asset.salvage_value|money }}{% endif %}.{% elif asset.purchase_cost is not None %}{% translate "Kept at its purchase cost (no depreciation)." %}{% else %}{% translate "No purchase cost entered — the value is optional." %}{% endif %}</p></div>
+      </header>
+      {% if asset.purchase_cost is not None or asset.current_value is not None %}
+      <div class="value-figures">
+        <div><small>{% translate "Purchase cost" %}</small><strong>{% if asset.purchase_cost is not None %}{{ asset.purchase_cost|money }}{% else %}—{% endif %}</strong></div>
+        {% if asset.accumulated_depreciation is not None %}<div><small>{% translate "Depreciation so far" %}</small><strong class="text-danger">−{{ asset.accumulated_depreciation|money }}</strong></div>{% endif %}
+        <div class="is-net"><small>{% if asset.value_source == "valuation" %}{% translate "Valuation (" %}{{ asset.valued_on|date:"d M Y" }}){% else %}{% translate "Book value today" %}{% endif %}</small><strong>{{ company.currency }} {{ asset.book_value|money|default:"—" }}</strong></div>
+        {% if maintenance_total %}<div><small>{% translate "Spent on maintenance" %}</small><strong>{{ maintenance_total|money }}</strong></div>{% endif %}
+      </div>
+      {% if asset.purchase_expense %}<p class="small muted">{% include "core/partials/icon.html" with name="receipt" %} {% translate "Purchase recorded in expenses on" %} {{ asset.purchase_expense.date|date:"d M Y" }}.</p>{% endif %}
+      {% if schedule %}
+      <details class="schedule" {% if schedule|length <= 6 %}open{% endif %}>
+        <summary>{% translate "Depreciation schedule" %}</summary>
+        <div class="table-wrap">
+          <table class="data-table compact">
+            <thead><tr><th>{% translate "Year" %}</th><th>{% translate "Period" %}</th><th class="num">{% translate "Opening" %}</th><th class="num">{% translate "Depreciation" %}</th><th class="num">{% translate "Closing" %}</th></tr></thead>
+            <tbody>{% for r in schedule %}<tr{% if r.current %} class="is-selected"{% endif %}><td>{{ r.n }}{% if r.current %} <span class="tag tone-blue">{% translate "now" %}</span>{% endif %}</td><td class="nowrap">{{ r.start|date:"M Y" }} – {{ r.end|date:"M Y" }}</td><td class="num">{{ r.opening|money }}</td><td class="num">{{ r.amount|money }}</td><td class="num"><strong>{{ r.closing|money }}</strong></td></tr>{% endfor %}</tbody>
+          </table>
+        </div>
+      </details>
+      {% endif %}
+      {% endif %}
+    </section>
+
+    <section class="card table-card">
+      <header class="section-head">
+        <span class="section-icon tone-teal">{% include "core/partials/icon.html" with name="tool" %}</span>
+        <div><h2>{% translate "Maintenance" %}</h2><p>{% if asset.next_service %}{% translate "Next service:" %} <strong>{{ asset.next_service|date:"d M Y" }}</strong>{% else %}{% translate "No service planned." %}{% endif %}</p></div>
+        {% if can_manage and asset.status != "disposed" %}<button type="button" class="btn btn-outline btn-sm head-action" data-open-modal="act-maintenance">{% include "core/partials/icon.html" with name="plus" %}<span>{% translate "Record" %}</span></button>{% endif %}
+      </header>
+      {% if maintenance %}
+      <div class="table-wrap">
+        <table class="data-table compact">
+          <thead><tr><th>{% translate "Date" %}</th><th>{% translate "Work" %}</th><th>{% translate "Done by" %}</th><th class="num">{% translate "Cost" %}</th></tr></thead>
+          <tbody>
+            {% for m in maintenance %}
+            <tr>
+              <td class="nowrap">{{ m.date|date:"d M Y" }}</td>
+              <td><span class="tag tone-{{ m.tone }}">{{ m.get_kind_display }}</span> {{ m.description }}{% if m.attachment %} <a class="link small" href="{{ m.attachment.url }}" target="_blank" rel="noopener" title="{{ m.attachment_name }}">{% include "core/partials/icon.html" with name="paperclip" %}</a>{% endif %}{% if m.next_due %}<small class="block muted">{% translate "next due" %} {{ m.next_due|date:"d M Y" }}</small>{% endif %}</td>
+              <td>{{ m.vendor|default:"—" }}</td>
+              <td class="num">{% if m.cost %}{{ m.cost|money }}{% if m.expense %}<small class="block muted">{% translate "in expenses" %}</small>{% endif %}{% else %}—{% endif %}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <p class="soft-empty">{% include "core/partials/icon.html" with name="info" %}{% translate "No maintenance recorded yet." %}</p>
+      {% endif %}
+    </section>
+  </div>
+
+  <aside class="asset-side">
+    <section class="card">
+      <h2 class="card-title">{% include "core/partials/icon.html" with name="shield" %}{% translate "Cover &amp; dates" %}</h2>
+      <ul class="cover-list">
+        {% include "assets/_cover_item.html" with label="Warranty" day=asset.warranty_expires days=asset.warranty_days extra="" %}
+        {% include "assets/_cover_item.html" with label="Insurance" day=asset.insurance_expires days=asset.insurance_days extra=asset.insurer %}
+        {% include "assets/_cover_item.html" with label="Next service" day=asset.next_service days=asset.service_days extra="" %}
+      </ul>
+      {% if asset.insurance_policy %}<p class="small muted">{% translate "Policy" %} {{ asset.insurance_policy }}</p>{% endif %}
+    </section>
+
+    <section class="card">
+      <h2 class="card-title">{% include "core/partials/icon.html" with name="clock" %}{% translate "History" %}</h2>
+      <ol class="asset-history">
+        {% for e in events %}
+        <li class="tone-{{ e.tone }}">
+          <span class="history-icon">{% include "core/partials/icon.html" with name=e.icon %}</span>
+          <div>
+            <strong>{{ e.get_kind_display }}{% if e.person %}{% if e.kind == "assigned" %} {% translate "to" %}{% else %} {% translate "by" %}{% endif %} {{ e.person.full_name }}{% endif %}</strong>
+            {% if e.note %}<p>{{ e.note }}</p>{% endif %}
+            <small>{{ e.created_at|date:"d M Y, H:i" }}{% if e.user %} · {{ e.user.full_name }}{% endif %}</small>
+          </div>
+        </li>
+        {% endfor %}
+      </ol>
+    </section>
+  </aside>
+</div>
+
+{% if can_manage %}{% include "assets/_action_dialogs.html" %}{% endif %}
+{% if can_delete %}
+<dialog class="modal modal-sm" id="asset-delete" data-modal aria-labelledby="asset-delete-title">
+  <form method="post" action="{% url 'asset_delete' asset.pk %}">
+    {% csrf_token %}
+    <div class="modal-body confirm-body">
+      <span class="confirm-icon tone-rose">{% include "core/partials/icon.html" with name="trash" %}</span>
+      <h2 id="asset-delete-title">{% translate "Delete" %} {{ asset.tag }}?</h2>
+      <p>{% translate "Its history and maintenance records go with it. To keep the record of an asset that left the company, use" %} <b>{% translate "Dispose" %}</b> {% translate "instead." %}</p>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn btn-ghost" data-modal-close>{% translate "Keep it" %}</button>
+      <button type="submit" class="btn btn-danger">{% include "core/partials/icon.html" with name="trash" %}<span>{% translate "Delete" %}</span></button>
+    </div>
+  </form>
+</dialog>
+{% endif %}
+{% endblock %}

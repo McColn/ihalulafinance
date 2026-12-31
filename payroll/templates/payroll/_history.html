@@ -1,0 +1,15 @@
+{% load i18n %}{# Approval history timeline: "actions" (PayrollAction), "show_payroll" to name the payroll on each step. #}
+<ol class="timeline">
+  {% for a in actions %}
+  <li class="tone-{{ a.tone }}">
+    <span class="timeline-dot">{% include "core/partials/icon.html" with name=a.icon %}</span>
+    <div class="timeline-body">
+      <p><strong>{{ a.get_kind_display }}</strong>{% if show_payroll %} · <a class="link" href="{% url 'payroll_detail' a.payroll.pk %}">{{ a.payroll.label }}</a>{% endif %} {% translate "by" %} {{ a.by.full_name|default:"someone" }}</p>
+      <small class="muted">{{ a.at|date:"d M Y, H:i" }}{% if show_payroll %} · {{ a.payroll.employee_count }} {% translate "employees · net" %} {{ a.payroll.currency }} {{ a.payroll.total_net|floatformat:"0g" }}{% endif %}</small>
+      {% if a.note %}<blockquote>{{ a.note }}</blockquote>{% endif %}
+    </div>
+  </li>
+  {% empty %}
+  <li class="timeline-empty muted">{% translate "No steps recorded." %}</li>
+  {% endfor %}
+</ol>

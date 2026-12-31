@@ -1,0 +1,105 @@
+{% extends "core/panel.html" %}
+{% load i18n %}
+{% load ui %}
+
+{% block title %}{% translate "Asset register" %}{% endblock %}
+{% block topbar_title %}{% translate "Assets" %}{% endblock %}
+{% block breadcrumb %}<nav class="breadcrumb"><span>{% translate "Assets" %}</span><span>/</span><span>{% translate "Asset register" %}</span></nav>{% endblock %}
+{% block heading %}{% translate "Asset register" %}{% endblock %}
+{% block subheading %}<p class="page-sub">{% translate "Everything the company owns: who holds it, where it is, its condition and what it is worth." %}</p>{% endblock %}
+{% block actions %}
+  <a class="btn btn-outline" href="{% qs export='xlsx' page=None %}" title="{% translate "Download the filtered register as Excel" %}">{% include "core/partials/icon.html" with name="download" %}<span class="hide-sm">{% translate "Excel" %}</span></a><a class="btn btn-outline" href="{% qs export='xlsx' pdf=1 page=None %}">{% include "core/partials/icon.html" with name="file" %}<span>PDF</span></a>
+  {% if can_add %}<a class="btn btn-primary" href="{% url 'asset_add' %}">{% include "core/partials/icon.html" with name="plus" %}<span>{% translate "Add asset" %}</span></a>{% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="stat-grid stat-grid-4">
+  {% for s in stats %}
+    {% if s.url %}<a class="stat-card tone-{{ s.tone }}" href="{{ s.url }}">{% else %}<div class="stat-card is-static tone-{{ s.tone }}">{% endif %}
+      <span class="stat-icon">{% include "core/partials/icon.html" with name=s.icon %}</span>
+      <span class="stat-body"><small>{{ s.label }}</small><strong{% if s.money %} class="is-money"{% endif %}>{% if s.money %}{{ s.value|money|default:"0" }}{% else %}{{ s.value }}{% endif %}</strong><em>{{ s.note }}</em></span>
+    {% if s.url %}</a>{% else %}</div>{% endif %}
+  {% endfor %}
+</div>
+
+{% if not has_categories %}
+<div class="decision-banner tone-blue">
+  <span class="section-icon tone-blue">{% include "core/partials/icon.html" with name="tag" %}</span>
+  <div><strong>{% translate "Start with the categories." %}</strong><p>{% translate "Categories group assets (IT equipment, furniture, vehicles…) and give each asset tag its prefix, e.g. IT-0001." %}</p></div>
+  {% if perms.assets.manage_asset_categories %}<a class="btn btn-primary decision-actions" href="{% url 'asset_categories' %}">{% include "core/partials/icon.html" with name="plus" %}<span>{% translate "Add categories" %}</span></a>{% endif %}
+</div>
+{% endif %}
+
+<section class="card table-card">
+  <form method="get" class="toolbar" data-auto-submit>
+    <div class="toolbar-row expense-filters">
+      <label class="mini-field asset-search"><span>{% translate "Search" %}</span>
+        <input type="search" name="q" value="{{ f.q }}" placeholder="{% translate "Tag, name, serial, holder, location…" %}"></label>
+      <label class="mini-field"><span>{% translate "Category" %}</span>
+        <select name="category"><option value="">{% translate "All categories" %}</option>{% for c in categories %}<option value="{{ c.pk }}"{% if f.category == c.pk|stringformat:"d" %} selected{% endif %}>{{ c.name }} ({{ c.n }})</option>{% endfor %}</select></label>
+      <label class="mini-field"><span>{% translate "Status" %}</span>
+        <select name="status"><option value="">{% translate "Not disposed" %}</option>{% for v, l in statuses %}<option value="{{ v }}"{% if f.status == v %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
+      <label class="mini-field"><span>{% translate "Condition" %}</span>
+        <select name="condition"><option value="">{% translate "Any" %}</option>{% for v, l in conditions %}<option value="{{ v }}"{% if f.condition == v %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
+      <label class="mini-field"><span>{% translate "Department" %}</span>
+        <select name="department"><option value="">{% translate "All" %}</option>{% for d in departments %}<option value="{{ d.pk }}"{% if f.department == d.pk|stringformat:"d" %} selected{% endif %}>{{ d.name }}</option>{% endfor %}</select></label>
+      <label class="mini-field"><span>{% translate "Held by" %}</span>
+        <select name="holder"><option value="">{% translate "Anyone" %}</option><option value="none"{% if f.holder == "none" %} selected{% endif %}>{% translate "Nobody (in store / shared)" %}</option>{% for p in holders %}<option value="{{ p.pk }}"{% if f.holder == p.pk|stringformat:"d" %} selected{% endif %}>{{ p.full_name }}</option>{% endfor %}</select></label>
+      <label class="mini-field"><span>{% translate "Needs attention" %}</span>
+        <select name="attention"><option value="">—</option>{% for v, l in attention %}<option value="{{ v }}"{% if f.attention == v %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
+      {% if not f.status %}<label class="check small asset-disposed"><input type="checkbox" name="disposed" value="1"{% if f.show_disposed %} checked{% endif %}><span>{% translate "Include disposed" %}</span></label>{% endif %}
+      {% if filter_count or f.q %}<a class="btn btn-sm btn-ghost" href="{% url 'asset_list' %}">{% include "core/partials/icon.html" with name="x" %}<span>{% translate "Clear" %}</span></a>{% endif %}
+      <noscript><button type="submit" class="btn btn-sm btn-outline">{% translate "Apply" %}</button></noscript>
+    </div>
+  </form>
+
+  {% if page.object_list %}
+  <div class="table-wrap">
+    <table class="data-table asset-table">
+      <thead><tr><th>{% translate "Asset" %}</th><th>{% translate "Category" %}</th><th>{% translate "Status" %}</th><th>{% translate "Held by / location" %}</th><th>{% translate "Dates" %}</th><th class="num">{% translate "Book value" %}</th></tr></thead>
+      <tbody>
+        {% for a in page.object_list %}
+        <tr{% if a.status == "disposed" %} class="is-inactive"{% endif %}>
+          <td data-label="Asset"><a class="asset-cell" href="{% url 'asset_detail' a.pk %}">{% include "assets/_thumb.html" with a=a %}<span><strong>{{ a.name }}</strong><small><code class="req-no">{{ a.tag }}</code>{% if a.make_model %} · {{ a.make_model }}{% endif %}{% if a.serial_number %} · S/N {{ a.serial_number }}{% endif %}</small></span></a></td>
+          <td data-label="Category"><span class="dept-pill tone-{{ a.category.color }}"><i></i>{{ a.category.name }}</span></td>
+          <td data-label="Status"><span class="status pill-{{ a.status_tone }}">{{ a.get_status_display }}</span><small class="block muted">{{ a.get_condition_display }} {% translate "condition" %}</small></td>
+          <td data-label="Held by">{% if a.assigned_to %}<span class="with-avatar">{% include "core/partials/avatar.html" with person=a.assigned_to size="xs" %}<span>{{ a.assigned_to.full_name }}</span></span>{% else %}<span class="muted">{% translate "Nobody" %}</span>{% endif %}<small class="block muted">{{ a.location|default:"" }}{% if a.department %}{% if a.location %} · {% endif %}{{ a.department.name }}{% endif %}</small></td>
+          <td data-label="Dates" class="asset-dates">
+            {% if a.service_days is not None and a.service_days <= 30 and a.is_active %}<span class="due-flag{% if a.service_days < 0 %} is-late{% endif %}">{% include "core/partials/icon.html" with name="tool" %}{% translate "Service" %} {% if a.service_days < 0 %}{% translate "overdue" %}{% else %}{{ a.next_service|date:"d M" }}{% endif %}</span>{% endif %}
+            {% if a.warranty_days is not None and a.warranty_days <= 30 and a.warranty_days >= -30 and a.is_active %}<span class="due-flag{% if a.warranty_days < 0 %} is-late{% endif %}">{% include "core/partials/icon.html" with name="shield" %}{% translate "Warranty" %} {% if a.warranty_days < 0 %}{% translate "ended" %}{% else %}{% translate "ends" %} {{ a.warranty_expires|date:"d M" }}{% endif %}</span>{% endif %}
+            {% if a.purchase_date %}<small class="block muted">{% translate "Bought" %} {{ a.purchase_date|date:"M Y" }}</small>{% elif not a.next_service %}<span class="muted">—</span>{% endif %}
+          </td>
+          <td class="num" data-label="Book value">{% if a.book_value is not None %}<strong>{{ a.book_value|money }}</strong>{% if a.purchase_cost and a.value_source == "depreciated" %}<small class="block muted">{% translate "cost" %} {{ a.purchase_cost|money }}</small>{% elif a.value_source == "valuation" %}<small class="block muted">{% translate "valuation" %}</small>{% endif %}{% else %}<span class="muted">—</span>{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if page.has_other_pages %}
+  <nav class="pager" aria-label="{% translate "Pages" %}">
+    <span class="muted small">{% translate "Showing" %} {{ page.start_index }}–{{ page.end_index }} {% translate "of" %} {{ page.paginator.count }}</span>
+    <div class="pager-links">
+      {% if page.has_previous %}<a class="pager-btn" href="{% qs page=page.previous_page_number %}" aria-label="{% translate "Previous page" %}">{% include "core/partials/icon.html" with name="chevron-left" %}</a>{% endif %}
+      {% for n in page.paginator.get_elided_page_range %}
+        {% if n == page.paginator.ELLIPSIS %}<span class="pager-gap">…</span>{% elif n == page.number %}<span class="pager-btn is-current" aria-current="page">{{ n }}</span>{% else %}<a class="pager-btn" href="{% qs page=n %}">{{ n }}</a>{% endif %}
+      {% endfor %}
+      {% if page.has_next %}<a class="pager-btn" href="{% qs page=page.next_page_number %}" aria-label="{% translate "Next page" %}">{% include "core/partials/icon.html" with name="chevron-right" %}</a>{% endif %}
+    </div>
+  </nav>
+  {% else %}
+  <p class="table-foot muted small">{{ page.paginator.count }} {% translate "asset" %}{{ page.paginator.count|pluralize }}</p>
+  {% endif %}
+  {% else %}
+  <div class="empty-state">
+    <span class="empty-icon">{% include "core/partials/icon.html" with name="box" %}</span>
+    {% if filter_count or f.q %}
+      <h2>{% translate "No assets match" %}</h2><p>{% translate "Try a different search, or remove some filters." %}</p>
+      <a class="btn btn-outline" href="{% url 'asset_list' %}">{% include "core/partials/icon.html" with name="x" %}<span>{% translate "Clear filters" %}</span></a>
+    {% else %}
+      <h2>{% translate "The register is empty" %}</h2><p>{% translate "Add the company's laptops, furniture, vehicles and equipment to know who holds what, and what it is worth." %}</p>
+      {% if can_add and has_categories %}<a class="btn btn-primary" href="{% url 'asset_add' %}">{% include "core/partials/icon.html" with name="plus" %}<span>{% translate "Add the first asset" %}</span></a>{% endif %}
+    {% endif %}
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

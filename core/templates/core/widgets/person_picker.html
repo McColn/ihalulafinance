@@ -1,0 +1,16 @@
+{% load i18n %}<div class="picker" data-person-picker>
+  <input type="hidden" name="{{ widget.name }}" value="{{ widget.selected.pk|default:'' }}" data-picker-value>
+  <input type="text" id="{{ widget.attrs.id }}" class="picker-input" placeholder="{% translate "Type a name to search…" %}" autocomplete="off" spellcheck="false"
+         value="{{ widget.selected.name|default:'' }}" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="{{ widget.attrs.id }}-list" data-picker-input>
+  <button type="button" class="picker-clear" aria-label="{% translate "Clear" %}" title="{% translate "Clear" %}" data-picker-clear{% if not widget.selected %} hidden{% endif %}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+  <small class="picker-role{% if widget.selected.role|slice:':3' == 'Ag.' %} is-ag{% endif %}" data-picker-role{% if not widget.selected.role %} hidden{% endif %}>{{ widget.selected.role|default:'' }}</small>
+  <ul class="picker-list" id="{{ widget.attrs.id }}-list" role="listbox" hidden>
+    {% for p in widget.people %}
+    <li role="option" class="picker-option" data-value="{{ p.pk }}" data-name="{{ p.name }}" data-text="{{ p.search }}" aria-selected="false">
+      <span class="avatar avatar-sm tone-{{ p.tone }}">{% if p.photo %}<img src="{{ p.photo }}" alt="">{% else %}{{ p.initials }}{% endif %}</span>
+      <span class="picker-text"><strong>{{ p.name }}</strong>{% if p.role %}<small>{{ p.role }}</small>{% endif %}</span>
+    </li>
+    {% endfor %}
+    <li class="picker-empty" hidden>{% translate "No one matches that name." %}</li>
+  </ul>
+</div>

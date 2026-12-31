@@ -1,0 +1,23 @@
+{% extends "accounts/auth_base.html" %}
+
+{% load i18n %}
+{% block title %}{% translate "Enter your code" %}{% endblock %}
+{% block heading %}{% translate "Check your email" %}{% endblock %}
+{% block subheading %}{% translate "We sent a 6-digit code to" %} <strong>{{ sent_to }}</strong>{% translate ". Type it below to finish signing in. It works for" %} {{ minutes }} {% translate "minutes." %}{% endblock %}
+
+{% block form %}
+<div class="auth-illustration">{% include "core/partials/icon.html" with name="mail" %}</div>
+<form method="post" class="form" novalidate data-form>
+  {% csrf_token %}
+  {% include "core/partials/field.html" with field=form.code icon="key" %}
+  <button type="submit" class="btn btn-primary btn-block btn-lg" data-loading-text="{% translate "Checking…" %}">
+    <span>{% translate "Verify and sign in" %}</span>{% include "core/partials/icon.html" with name="arrow-right" %}
+  </button>
+</form>
+<form method="post" class="auth-resend">
+  {% csrf_token %}
+  <span>{% translate "Didn't get it? Check your spam folder, or" %}</span>
+  <button type="submit" name="resend" value="1" class="link">{% translate "send a new code" %}</button>
+</form>
+<p class="auth-switch"><a class="link" href="{% url 'signin' %}">{% include "core/partials/icon.html" with name="arrow-left" %}{% translate "Use a different account" %}</a></p>
+{% endblock %}
