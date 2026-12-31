@@ -186,15 +186,13 @@ if EMAIL_MODE == "smtp" and EMAIL_USE_TLS and EMAIL_USE_SSL:
     raise ImproperlyConfigured("Set only one of EMAIL_USE_TLS and EMAIL_USE_SSL.")
 
 # --- SMS (approval codes) -----------------------------------------------------
-# SMS_PROVIDER in .env (or its older name SMS_BACKEND): how the codes that pay money are used.
-#   console  printed in the terminal (nothing is sent)
-#   none     no code at all: the person only confirms (sign-in codes by email are not affected)
-#   a name   an SMS provider added in core/sms.py
-# Codes expire after APPROVAL_TOKEN_MINUTES. Tests do not depend on what is chosen here.
-SMS_BACKEND = (env("SMS_PROVIDER") or env("SMS_BACKEND") or "console").strip().lower()
-if sys.argv[1:2] == ["test"]:
-    SMS_BACKEND = "console"
+# SMS_BACKEND=console prints messages in the terminal (nothing is sent). A real
+# gateway is added in core/sms.py. Approval codes expire after APPROVAL_TOKEN_MINUTES.
+SMS_BACKEND = env("SMS_BACKEND", "console").strip().lower()
 APPROVAL_TOKEN_MINUTES = env_int("APPROVAL_TOKEN_MINUTES", 10)
+# PAYMENT_OTP=false: payments (requests and payrolls) are confirmed without a code. Nothing else that
+# uses SMS changes. A misspelt value keeps the code on. The tests do not depend on what is chosen here.
+PAYMENT_OTP = env("PAYMENT_OTP", "true").strip().lower() not in ("false", "0", "no", "off") or sys.argv[1:2] == ["test"]
 
 # --- Snippe: sending the money of payment requests ----------------------------
 # Off: a payment is recorded as paid after the SMS code, and the money is sent by hand.

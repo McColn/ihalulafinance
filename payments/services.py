@@ -19,6 +19,7 @@ the leader's place and may act on whatever waits on the leader's desk.
 """
 import hashlib
 
+from django.conf import settings
 from django.contrib.auth.models import Permission
 from django.db import transaction
 from django.db.models import Q
@@ -26,7 +27,6 @@ from django.urls import reverse
 from django.utils import timezone
 
 from core import tokens
-from core.sms import codes_on
 from core.notify import notify
 from employees import ranks
 from employees.models import Employee
@@ -341,7 +341,7 @@ def release(req, user, code, note=""):
         from . import payouts
         payouts.ensure_possible(req)  # before the code is used up
     checked = fingerprint(req)
-    if codes_on():
+    if settings.PAYMENT_OTP:
         token = live_code(user, req)
         if token is None:
             raise NotAllowed(_why_no_code(user, req))
@@ -377,7 +377,7 @@ def record_paid(req, user, note="", payout=None):
         details = " ".join(x for x in (req.get_payment_method_display(), req.pay_institution,
                                        req.pay_account_number, req.payment_reference) if x)
         who = user.full_name if user else "a former employee"
-        how = f"sent with Snippe ({payout.reference})" if payout else "paid with SMS code" if codes_on() else "confirmed without a code"
+        how = f"sent with Snippe ({payout.reference})" if payout else "paid with SMS code" if settings.PAYMENT_OTP else "confirmed without a code"
         test = "[TEST] " if payout and not payout.live else ""  # sandbox: no real money moved
         Expense.objects.create(
             date=today, category=req.category, source=Expense.Source.REQUEST,

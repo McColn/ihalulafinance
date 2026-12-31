@@ -1,11 +1,11 @@
+from django.conf import settings
 from .models import CompanySettings
 from .navigation import build_menu
-from .sms import codes_on
 
 
 def panel(request):
     company = CompanySettings.load()
-    context = {"company": company, "company_name": company.name, "payment_codes": codes_on()}
+    context = {"company": company, "company_name": company.name, "payment_codes": settings.PAYMENT_OTP}
     user = getattr(request, "user", None)
     if user is not None and user.is_authenticated:
         from .notify import unread_count

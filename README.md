@@ -139,7 +139,7 @@ theme.
        once all are released they add up to the total cost), each employee is told
        where their salary was sent ("CRDB Bank •••• 1111"). Without Snippe the
        transfers themselves are made by hand.
-    - **SMS is not connected yet**: with `SMS_PROVIDER=console` (the default)
+    - **SMS is not connected yet**: with `SMS_BACKEND=console` (the default)
       the code is printed in the terminal running the server. A real SMS
       gateway is added in `core/sms.py`.
     - **With Snippe** (`SNIPPE_ENABLED=true`), the accountant can tick **Send the money
@@ -645,9 +645,9 @@ In `.env`: `APP_ENV=production`, a long random `SECRET_KEY`, `ALLOWED_HOSTS`,
 `CSRF_TRUSTED_ORIGINS` (with HTTPS), and `EMAIL_MODE=smtp` with your mail
 server so sign-in and password reset codes are sent (with `EMAIL_MODE=console`
 they are printed in the terminal running the server). Approval codes are printed in the console
-until an SMS gateway is added in `core/sms.py` and chosen with `SMS_PROVIDER`;
-approvers then need a phone number on their profile. `SMS_PROVIDER=none` pays without any
-code: the person checks a last page and confirms. Restart the app after changing it. Then:
+until an SMS gateway is added in `core/sms.py` and chosen with `SMS_BACKEND`;
+approvers then need a phone number on their profile. With `PAYMENT_OTP=false` payments need
+no code: the person checks a last page and confirms. Restart the app after changing it. Then:
 
 ```bash
 python manage.py migrate

@@ -1,13 +1,12 @@
 import json
 
+from django.conf import settings
 from django import forms
 from django.db.models import Q
 from django.utils import timezone
 
 from core.forms import MoneyField, MoneyInput, PersonChoiceField
 from employees.models import Employee
-
-from core.sms import codes_on
 
 from . import payouts, snippe
 from .models import PaymentRequest
@@ -350,5 +349,5 @@ class ReleaseForm(forms.Form):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        if not codes_on():  # it then carries what the page showed (services.fingerprint)
+        if not settings.PAYMENT_OTP:  # it then carries what the page showed (services.fingerprint)
             self.fields["code"] = forms.CharField(required=False, widget=forms.HiddenInput)

@@ -29,6 +29,7 @@ import hashlib
 from collections import OrderedDict
 from decimal import Decimal
 
+from django.conf import settings
 from django.contrib.auth.models import Permission
 from django.db import transaction
 from django.db.models import Q, Sum
@@ -37,7 +38,6 @@ from django.utils import timezone
 
 from core import tokens
 from core.notify import notify
-from core.sms import codes_on
 from employees.models import Employee
 from finance.models import Expense
 from payments import payouts, snippe
@@ -89,7 +89,7 @@ def sync_expenses(payment, user):
     payroll = payment.payroll
     keys = expense_keys(payment.key)
     who = payment.approved_by.full_name if payment.approved_by else "a former employee"
-    how = "with SMS code" if codes_on() else "without a code"
+    how = "with SMS code" if settings.PAYMENT_OTP else "without a code"
     sent = Payout.objects.filter(line__payment=payment)
     test = TEST if sent.filter(status=Payout.Status.COMPLETED, live=False).exists() else ""
 
@@ -342,7 +342,7 @@ def request_token(user, ids):
     summary = (f"release {len(payments)} payroll payment{'s' if len(payments) != 1 else ''} "
                f"totalling {currency} {total:,.0f}")
     try:
-        token = tokens.issue(user, TOKEN_PURPOSE, fingerprint(payments), summary)
+        token = tokens.issue(user, TOKEN_PURPOSE, fingerprint(payments), summary, needs_code=settings.PAYMENT_OTP)
     except tokens.TokenError as error:
         raise NotAllowed(str(error))
     return token, payments
@@ -355,7 +355,7 @@ def approve(user, token_id, code, ids, note=""):
     payments = _approvable(user, ids)
     _ensure_snippe(payments)
     try:
-        tokens.verify(token_id, user, TOKEN_PURPOSE, fingerprint(payments), code, needs_code=codes_on())
+        tokens.verify(token_id, user, TOKEN_PURPOSE, fingerprint(payments), code, needs_code=settings.PAYMENT_OTP)
     except tokens.TokenError as error:
         raise NotAllowed(str(error))
     now = timezone.now()

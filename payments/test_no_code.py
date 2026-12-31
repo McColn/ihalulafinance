@@ -1,4 +1,4 @@
-"""SMS_PROVIDER=none: payments are confirmed without a code. All the other checks stay."""
+"""PAYMENT_OTP=false: payments are confirmed without a code. All the other checks stay."""
 from unittest import mock
 
 from django.test import TestCase, override_settings
@@ -15,7 +15,7 @@ from .test_snippe import ON, FakeSnippe
 from .tests import FlowBase
 
 
-@override_settings(SMS_BACKEND="none")
+@override_settings(PAYMENT_OTP=False)
 class RequestWithoutCodeTests(FlowBase):
     def ready(self, **extra):
         req = self.create()
@@ -62,7 +62,7 @@ class RequestWithoutCodeTests(FlowBase):
             self.assertContains(self.pay(self.accountant, req, old), "have just changed")
             self.assertEqual(req.status, "ready")
 
-    @override_settings(**{**ON, "SMS_BACKEND": "none"})
+    @override_settings(**{**ON, "PAYMENT_OTP": False})
     def test_snippe_sends_it_after_the_confirmation(self):
         api = FakeSnippe()
         with mock.patch.object(snippe, "_opener", api):
@@ -73,7 +73,7 @@ class RequestWithoutCodeTests(FlowBase):
 
 
 class CodeSettingTests(FlowBase):
-    @override_settings(SMS_BACKEND="none")
+    @override_settings(PAYMENT_OTP=False)
     def test_sign_in_codes_are_still_checked(self):
         token = tokens.issue_by_email(self.accountant, "login", "x", "{code}", "sign in")
         with self.assertRaises(tokens.TokenError):
@@ -89,7 +89,7 @@ class CodeSettingTests(FlowBase):
     def test_a_provider_that_is_not_connected_is_explained(self):
         self.accountant.phone = "0712000111"
         self.accountant.save()
-        with self.assertRaisesMessage(tokens.TokenError, "not connected yet"):
+        with self.assertRaisesMessage(tokens.TokenError, "Unknown SMS_BACKEND"):
             tokens.issue(self.accountant, "request-payment", "x", "pay")
 
 
@@ -103,7 +103,7 @@ class PayrollWithoutCodeTests(TestCase):
         self.client.force_login(self.accountant)
         self.client.post(net.get_absolute_url(), {**line_data(net), "action": "pay"})
         sms.outbox.clear()
-        with override_settings(SMS_BACKEND="none"):
+        with override_settings(PAYMENT_OTP=False):
             self.client.force_login(self.director)
             self.assertNotContains(self.client.get(reverse("approvals")), "SMS")
             url = self.start(net)

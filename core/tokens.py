@@ -19,7 +19,7 @@ from django.utils import timezone
 from django.utils.crypto import constant_time_compare, salted_hmac
 
 from .models import ApprovalToken, CompanySettings
-from .sms import SmsError, codes_on, delivers_for_real, send_sms
+from .sms import SmsError, delivers_for_real, send_sms
 from django.utils.translation import gettext
 
 CODE_LENGTH = 6
@@ -58,15 +58,15 @@ def _create(user, purpose, subject, sent_to, minutes=None):
     return token, code
 
 
-def issue(user, purpose, subject, summary):
+def issue(user, purpose, subject, summary, needs_code=True):
     """Make a new code for this person and send it to their phone. Any earlier unused code they
     had for the same purpose stops working. Returns the ApprovalToken (without the code).
-    When payments need no code (SMS_PROVIDER=none), nothing is sent: see verify()."""
-    if delivers_for_real() and not user.phone:
+    `needs_code=False`: nothing is sent, the token only marks what is to be confirmed (see verify)."""
+    if needs_code and delivers_for_real() and not user.phone:
         raise TokenError(gettext("Your profile has no phone number to send the code to. Ask HR to add one."))
     token, code = _create(user, purpose, subject, user.phone or "")
     minutes = int(lifetime().total_seconds() // 60)
-    if codes_on():
+    if needs_code:
         try:
             send_sms(user.phone, f"{code} is your approval code: {summary}. It works once, for {minutes} minutes. "
                                  "Never share it with anyone.")
@@ -114,7 +114,7 @@ def issue_by_email(user, purpose, subject, email_subject, what):
 
 def verify(token_id, user, purpose, subject, code, needs_code=True):
     """Check a code typed by the person. Uses it up on success; raises TokenError otherwise.
-    `needs_code=False` (only for payments, when SMS_PROVIDER=none) checks everything but the code: that it is
+    `needs_code=False` (only for payments, when PAYMENT_OTP=false) checks everything but the code: that it is
     the same person, a few minutes ago, once, and that what they confirm has not changed."""
     code = "".join((code or "").split())
     with transaction.atomic():
