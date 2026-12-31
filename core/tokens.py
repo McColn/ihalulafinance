@@ -1,7 +1,7 @@
 """
-One-time codes: a short code sent by SMS (or by email, for signing in and
-resetting a password) that a person must type to
-confirm a sensitive action, such as releasing payroll money.
+One-time codes: a short code that a person must type to sign in, or to confirm a
+sensitive action such as releasing payroll money. It goes by email and by SMS, whichever
+of OTP_BY_EMAIL and OTP_BY_SMS is on; a code to reset a password goes by email only.
 
 A token belongs to one person and one purpose, and is tied to exactly what is
 being approved (the "subject", e.g. a fingerprint of the payments and their
@@ -9,7 +9,9 @@ amounts): if that changes after the code was sent, the code no longer works.
 Codes are stored only as a keyed hash, expire after a few minutes, allow a few
 wrong tries and work once.
 """
+import logging
 import secrets
+import smtplib
 from datetime import timedelta
 
 from django.conf import settings
@@ -24,6 +26,9 @@ from django.utils.translation import gettext
 
 CODE_LENGTH = 6
 MAX_ATTEMPTS = 5
+MAIL_ERRORS = (smtplib.SMTPException, OSError)
+
+log = logging.getLogger("core.tokens")
 
 
 class TokenError(Exception):
@@ -58,20 +63,83 @@ def _create(user, purpose, subject, sent_to, minutes=None):
     return token, code
 
 
+def channels():
+    """(by email, by SMS): how sign-in and payment codes are sent."""
+    by_sms = settings.OTP_BY_SMS
+    return settings.OTP_BY_EMAIL or not by_sms, by_sms
+
+
+def channels_label():
+    by_email, by_sms = channels()
+    if by_email and by_sms:
+        return gettext("by email and SMS")
+    return gettext("by email") if by_email else gettext("by SMS")
+
+
+def destination(token):
+    """Where a code really went, for the person who waits for it: "ju•••@corp.test, +255•••••678"."""
+    parts = [masked_email(token.user.email)] if token.sent_to.startswith("@") else []
+    phone = token.sent_to.lstrip("@")
+    if phone:
+        parts.append(masked_phone(phone))
+    return ", ".join(parts) or gettext("the server console (SMS is not connected yet)")
+
+
+def _deliver(token, code, minutes, email_subject, what, sms_text, warning):
+    """Send the code every way that is on. One that arrives is enough: a problem with the mail server
+    or the SMS company must not stop someone who got the code the other way. TokenError if none did."""
+    user, (by_email, by_sms) = token.user, channels()
+    sent, problems = "", []
+    if by_email:
+        if not user.email:
+            problems.append(gettext("This account has no email address to send the code to."))
+        else:
+            try:
+                _send_email(user, code, email_subject, what, minutes, warning)
+                sent = "@"
+            except MAIL_ERRORS:
+                log.exception("Could not email a code to user %s", user.pk)
+                problems.append(gettext("We could not send the code by email just now. Try again in a moment, or ask your administrator."))
+    if by_sms:
+        if delivers_for_real() and not user.phone:
+            problems.append(gettext("Your profile has no phone number to send the code to. Ask HR to add one."))
+        else:
+            try:
+                send_sms(user.phone, sms_text)
+                sent += user.phone if delivers_for_real() else ""
+            except SmsError as error:
+                log.error("Could not send a code by SMS to user %s: %s", user.pk, error)
+                problems.append(gettext("We could not send the code by SMS just now. Try again in a moment, or ask your administrator."))
+    if problems and not sent:
+        token.delete()  # nobody knows this code
+        raise TokenError(" ".join(problems))
+    token.sent_to = sent[:20]
+    token.save(update_fields=["sent_to"])
+
+
 def issue(user, purpose, subject, summary, needs_code=True):
-    """Make a new code for this person and send it to their phone. Any earlier unused code they
+    """Make a new code for this person to confirm something, and send it. Any earlier unused code they
     had for the same purpose stops working. Returns the ApprovalToken (without the code).
     `needs_code=False`: nothing is sent, the token only marks what is to be confirmed (see verify)."""
-    if needs_code and delivers_for_real() and not user.phone:
-        raise TokenError(gettext("Your profile has no phone number to send the code to. Ask HR to add one."))
-    token, code = _create(user, purpose, subject, user.phone or "")
-    minutes = int(lifetime().total_seconds() // 60)
+    token, code = _create(user, purpose, subject, "")
     if needs_code:
-        try:
-            send_sms(user.phone, f"{code} is your approval code: {summary}. It works once, for {minutes} minutes. "
-                                 "Never share it with anyone.")
-        except SmsError as error:
-            raise TokenError(str(error))
+        minutes = int(lifetime().total_seconds() // 60)
+        _deliver(token, code, minutes, "{code} is your {company} payment code", summary,
+                 f"{code} is your approval code: {summary}. It works once, for {minutes} minutes. "
+                 "Never share it with anyone.",
+                 "If you did not ask for this code, someone else may be using your account: change your "
+                 "password and tell your administrator.")
+    return token
+
+
+def issue_login(user, subject):
+    """Make a new sign-in code and send it."""
+    minutes = email_minutes()
+    token, code = _create(user, "login", subject, "", minutes=minutes)
+    _deliver(token, code, minutes, "{code} is your {company} sign-in code", "finish signing in",
+             f"{code} is your {CompanySettings.load().name} sign-in code. It works once, for {minutes} minutes. "
+             "Never share it with anyone.",
+             "If you did not ask for this code, someone else knows your password: change it.")
     return token
 
 
@@ -87,13 +155,7 @@ def email_minutes():
     return getattr(settings, "OTP_MINUTES", 10) or 10
 
 
-def issue_by_email(user, purpose, subject, email_subject, what):
-    """Make a new code and email it to the person. `what` finishes the sentence
-    "Use this code to …". Returns the ApprovalToken (without the code)."""
-    if not user.email:
-        raise TokenError(gettext("This account has no email address to send the code to."))
-    minutes = email_minutes()
-    token, code = _create(user, purpose, subject, "email", minutes=minutes)
+def _send_email(user, code, subject, what, minutes, warning):
     company = CompanySettings.load().name
     body = "\n".join([
         f"Hello {user.first_name or 'there'},",
@@ -103,12 +165,23 @@ def issue_by_email(user, purpose, subject, email_subject, what):
         f"Use this code to {what}. It works once, for {minutes} minutes.",
         "Never share it with anyone: our staff will never ask you for it.",
         "",
-        "If you did not ask for this code, you can ignore this email; someone may have typed "
-        "your email address by mistake. If it keeps happening, change your password.",
+        warning,
         "",
         company,
     ])
-    send_mail(email_subject.format(code=code, company=company), body, settings.DEFAULT_FROM_EMAIL, [user.email])
+    send_mail(subject.format(code=code, company=company), body, settings.DEFAULT_FROM_EMAIL, [user.email])
+
+
+def issue_by_email(user, purpose, subject, email_subject, what):
+    """Make a new code and send it by email only, whatever the settings (to reset a password). `what`
+    finishes the sentence "Use this code to …". Returns the ApprovalToken (without the code)."""
+    if not user.email:
+        raise TokenError(gettext("This account has no email address to send the code to."))
+    minutes = email_minutes()
+    token, code = _create(user, purpose, subject, "@", minutes=minutes)
+    _send_email(user, code, email_subject, what, minutes,
+                "If you did not ask for this code, you can ignore this email; someone may have typed "
+                "your email address by mistake. If it keeps happening, change your password.")
     return token
 
 

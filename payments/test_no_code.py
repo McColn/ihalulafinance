@@ -85,12 +85,14 @@ class CodeSettingTests(FlowBase):
         with self.assertRaises(services.NotAllowed):
             services.release(req, self.accountant, services.fingerprint(req))
 
-    @override_settings(SMS_BACKEND="beem")
+    @override_settings(SMS_BACKEND="nextsms", OTP_BY_EMAIL=False)
     def test_a_provider_that_is_not_connected_is_explained(self):
         self.accountant.phone = "0712000111"
         self.accountant.save()
-        with self.assertRaisesMessage(tokens.TokenError, "Unknown SMS_BACKEND"):
+        with self.assertLogs("core.tokens", "ERROR") as logs, \
+                self.assertRaisesMessage(tokens.TokenError, "could not send the code by SMS"):
             tokens.issue(self.accountant, "request-payment", "x", "pay")
+        self.assertIn("Unknown SMS_BACKEND", logs.output[0])
 
 
 class PayrollWithoutCodeTests(TestCase):

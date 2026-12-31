@@ -1308,8 +1308,8 @@ msgid "Final approval: approve or cancel submitted payrolls (e.g. a director)"
 msgstr "Idhini ya mwisho: kuidhinisha au kusitisha orodha za mishahara zilizowasilishwa (mfano mkurugenzi)"
 
 #: accounts/permissions.py:30
-msgid "Final approval of payroll payments: release net salaries and deductions (NSSF, PAYE…) to the receivers' accounts, confirmed with an SMS code"
-msgstr "Idhini ya mwisho ya malipo ya mishahara: kutoa mishahara halisi na makato (NSSF, PAYE…) kwenda kwenye akaunti za wapokeaji, ikithibitishwa kwa msimbo wa SMS"
+msgid "Final approval of payroll payments: release net salaries and deductions (NSSF, PAYE…) to the receivers' accounts, confirmed with a one-time code"
+msgstr "Idhini ya mwisho ya malipo ya mishahara: kutoa mishahara halisi na makato (NSSF, PAYE…) kwenda kwenye akaunti za wapokeaji, ikithibitishwa kwa msimbo wa mara moja"
 
 #: accounts/permissions.py:31
 msgid "Delete a payroll and its expense records"
@@ -4793,8 +4793,8 @@ msgid "Protected by"
 msgstr "Imelindwa na"
 
 #: core/templates/core/approvals.html:29
-msgid "SMS code"
-msgstr "Msimbo wa SMS"
+msgid "One-time code"
+msgstr "Msimbo wa mara moja"
 
 #: core/templates/core/approvals.html:29
 msgid "printed in the server console for now"
@@ -4850,7 +4850,7 @@ msgstr "Maombi ya malipo yaliyositishwa, malipo ya mishahara yaliyorudishwa kwa 
 
 #: core/templates/core/approvals.html:9
 msgid "Every final decision in one place: payment requests, payroll payments and payrolls. Money is approved with a one-time SMS code."
-msgstr "Kila uamuzi wa mwisho mahali pamoja: maombi ya malipo, malipo ya mishahara na orodha za mishahara. Fedha zinaidhinishwa kwa msimbo wa SMS wa mara moja."
+msgstr "Kila uamuzi wa mwisho mahali pamoja: maombi ya malipo, malipo ya mishahara na orodha za mishahara. Fedha zinaidhinishwa kwa msimbo wa mara moja."
 
 #: core/templates/core/company_settings.html:30
 msgid "Change logo"
@@ -9989,8 +9989,8 @@ msgid "Whose account is it?"
 msgstr "Ni akaunti ya nani?"
 
 #: payments/forms.py:251 payments/templates/payments/_request_payments.html:39
-msgid "SMS payment code"
-msgstr "Msimbo wa malipo wa SMS"
+msgid "Payment code"
+msgstr "Msimbo wa malipo"
 
 #: payments/forms.py:253
 msgid "Press “Send code” first: the 6-digit code goes to your phone (for now, the server console)."
@@ -10394,7 +10394,7 @@ msgstr "Hakuna cha kuandaa"
 
 #: payments/templates/payments/payment_queue.html:77
 msgid "When a Director approves a request it appears here; if you are the one tagged, you also get a notification. You prepare the payment and the Director pays it with an SMS code."
-msgstr "Mkurugenzi anapoidhinisha ombi linaonekana hapa; ikiwa wewe ndiye uliyetajwa, unapata pia arifa. Unaandaa malipo na Mkurugenzi anayalipa kwa msimbo wa SMS."
+msgstr "Mkurugenzi anapoidhinisha ombi linaonekana hapa; ikiwa wewe ndiye uliyetajwa, unapata pia arifa. Unaandaa malipo na Mkurugenzi anayalipa kwa msimbo wa mara moja."
 
 #: payments/templates/payments/payment_queue.html:84
 msgid "Paid and recorded in expenses when the Director approves with their SMS code."
@@ -10458,7 +10458,7 @@ msgstr "Hakuna afisa mwingine wa malipo."
 
 #: payments/templates/payments/request_detail.html:166 payments/templates/payments/request_detail.html:29
 msgid ", who pays it with an SMS code."
-msgstr ", ambaye analipa kwa msimbo wa SMS."
+msgstr ", ambaye analipa kwa msimbo wa mara moja."
 
 #: payments/templates/payments/request_detail.html:166
 msgid "? It goes back to"
@@ -10509,8 +10509,8 @@ msgid "Step 1:"
 msgstr "Hatua ya 1:"
 
 #: payments/templates/payments/request_detail.html:188
-msgid "send yourself the SMS payment code (for now it is printed in the server console)."
-msgstr "jitumie msimbo wa malipo wa SMS (kwa sasa unachapishwa kwenye konsoli ya seva)."
+msgid "send yourself the payment code, "
+msgstr "jitumie msimbo wa malipo, "
 
 #: payments/templates/payments/request_detail.html:197
 msgid "Send it back to"
@@ -10530,7 +10530,7 @@ msgstr "Simamisha ombi hili kabisa. Wote wanaohusika wanajulishwa, pamoja na sab
 
 #: payments/templates/payments/request_detail.html:217
 msgid ", approved with an SMS code by"
-msgstr ", imeidhinishwa kwa msimbo wa SMS na"
+msgstr ", imeidhinishwa kwa msimbo wa mara moja na"
 
 #: payments/templates/payments/request_detail.html:217
 msgid ". Recorded in expenses."
@@ -11127,8 +11127,8 @@ msgid "employees · net"
 msgstr "wafanyakazi · halisi"
 
 #: payroll/templates/payroll/_payment_release.html:11
-msgid "Tick the payments to release, check the receivers' accounts, then approve with your SMS code."
-msgstr "Weka alama malipo ya kutoa, kagua akaunti za wapokeaji, kisha idhinisha kwa msimbo wako wa SMS."
+msgid "Tick the payments to release, check the receivers' accounts, then approve with your one-time code."
+msgstr "Chagua malipo ya kutoa, kagua akaunti za wapokeaji, kisha idhinisha kwa msimbo wako wa mara moja."
 
 #: payroll/templates/payroll/_payment_release.html:16
 msgid "Choose"
@@ -11167,12 +11167,12 @@ msgid "(for now it is printed in the server console)"
 msgstr "(kwa sasa unaonyeshwa kwenye konsoli ya seva)"
 
 #: payroll/templates/payroll/_payment_release.html:42
-msgid "A one-time code is sent to your phone"
-msgstr "Msimbo wa mara moja unatumwa kwenye simu yako"
+msgid "A one-time code is sent to you"
+msgstr "Unatumiwa msimbo wa mara moja"
 
 #: payroll/templates/payroll/_payment_release.html:43
-msgid "Approve selected · get SMS code"
-msgstr "Idhinisha zilizochaguliwa · pata msimbo wa SMS"
+msgid "Approve selected · get a code"
+msgstr "Idhinisha uliyochagua · pata msimbo"
 
 #: payroll/templates/payroll/_payment_release.html:43
 msgid "Sending code…"
@@ -11319,8 +11319,6 @@ msgid "SMS is not connected yet: the code is printed in the console (terminal) r
 msgstr "SMS bado haijaunganishwa: msimbo unachapishwa kwenye konsoli (terminal) inayoendesha seva."
 
 #: payroll/templates/payroll/payment_confirm.html:17
-msgid "Sent by SMS to"
-msgstr "Imetumwa kwa SMS kwa"
 
 #: payroll/templates/payroll/payment_confirm.html:17
 msgid "more."
@@ -11400,7 +11398,7 @@ msgstr "kwa idhini ya mwisho?"
 
 #: payroll/templates/payroll/payment_detail.html:110
 msgid ", on the accounts shown (your changes are saved first). A director approves it with an SMS code, and only then is the money released."
-msgstr ", kwenye akaunti zilizoonyeshwa (mabadiliko yako yanahifadhiwa kwanza). Mkurugenzi anaidhinisha kwa msimbo wa SMS, na hapo tu ndipo fedha zinatolewa."
+msgstr ", kwenye akaunti zilizoonyeshwa (mabadiliko yako yanahifadhiwa kwanza). Mkurugenzi anaidhinisha kwa msimbo wa mara moja, na hapo tu ndipo fedha zinatolewa."
 
 #: payroll/templates/payroll/payment_detail.html:110
 msgid "receiver"
@@ -11435,8 +11433,8 @@ msgid "is paid on, and the control number or reference if there is one."
 msgstr "inalipwa, na namba ya malipo au kumbukumbu kama ipo."
 
 #: payroll/templates/payroll/payment_detail.html:18
-msgid ": a director must approve with an SMS code before the money is released."
-msgstr ": mkurugenzi lazima aidhinishe kwa msimbo wa SMS kabla fedha hazijatolewa."
+msgid ": a director must approve with a one-time code before the money is released."
+msgstr ": mkurugenzi lazima aidhinishe kwa msimbo wa mara moja kabla fedha hazijatolewa."
 
 #: payroll/templates/payroll/payment_detail.html:18
 msgid "An accountant with “Payment initiation” confirms the accounts and sends it for approval."
@@ -11580,7 +11578,7 @@ msgstr "Matumizi yalirekodiwa wakati wa idhini."
 
 #: payroll/templates/payroll/payroll_detail.html:36
 msgid "The money is paid through the payments below; each is recorded as an expense when a director releases it with the SMS code."
-msgstr "Fedha zinalipwa kupitia malipo yaliyo chini; kila moja linarekodiwa kama matumizi mkurugenzi anapolitoa kwa msimbo wa SMS."
+msgstr "Fedha zinalipwa kupitia malipo yaliyo chini; kila moja linarekodiwa kama matumizi mkurugenzi anapolitoa kwa msimbo wa mara moja."
 
 #: payroll/templates/payroll/payroll_detail.html:42
 msgid "Reason: “"
@@ -11592,7 +11590,7 @@ msgstr "” · Hakuna kilichorekodiwa;"
 
 #: payroll/templates/payroll/payroll_detail.html:52
 msgid "Net salaries and each deduction's total, paid separately: confirmed in Payment initiation, released by a director with an SMS code."
-msgstr "Mishahara halisi na jumla ya kila makato, vinalipwa kando: vinathibitishwa kwenye Kuanzisha malipo, vinatolewa na mkurugenzi kwa msimbo wa SMS."
+msgstr "Mishahara halisi na jumla ya kila makato, vinalipwa kando: vinathibitishwa kwenye Kuanzisha malipo, vinatolewa na mkurugenzi kwa msimbo wa mara moja."
 
 #: payroll/templates/payroll/payroll_detail.html:66
 msgid "to download a payslip"
@@ -11708,7 +11706,7 @@ msgstr "Badilisha mwezi"
 
 #: payroll/templates/payroll/payroll_preview.html:100
 msgid ". It goes to Approvals; once approved the payslips are released, and each cost is recorded as an expense when its payment is released with the director's SMS code. If it is cancelled,"
-msgstr ". Inaenda kwenye Idhini; ikiidhinishwa hati za mishahara zinatolewa, na kila gharama inarekodiwa kama matumizi malipo yake yanapotolewa kwa msimbo wa SMS wa mkurugenzi. Ikisitishwa,"
+msgstr ". Inaenda kwenye Idhini; ikiidhinishwa hati za mishahara zinatolewa, na kila gharama inarekodiwa kama matumizi malipo yake yanapotolewa kwa msimbo wa mara moja wa mkurugenzi. Ikisitishwa,"
 
 #: payroll/templates/payroll/payroll_preview.html:100
 msgid "employees, net total"
@@ -11825,7 +11823,7 @@ msgstr "Orodha ya mishahara ya {0} tayari imeamuliwa na mtu mwingine."
 #: payroll/views.py:244
 #, python-brace-format
 msgid "Payroll for {0} approved: the payslips are now available to employees and {1} payments wait for payment initiation. Each is recorded as an expense when a director releases it with the SMS code."
-msgstr "Mishahara ya {0} imeidhinishwa: hati za mishahara sasa zinapatikana kwa wafanyakazi na malipo {1} yanasubiri kuanzishwa. Kila moja linarekodiwa kama matumizi mkurugenzi anapolitoa kwa msimbo wa SMS."
+msgstr "Mishahara ya {0} imeidhinishwa: hati za mishahara sasa zinapatikana kwa wafanyakazi na malipo {1} yanasubiri kuanzishwa. Kila moja linarekodiwa kama matumizi mkurugenzi anapolitoa kwa msimbo wa mara moja."
 
 #: payroll/views.py:263
 #, python-brace-format
@@ -12039,22 +12037,22 @@ msgid "Upload a file, or request access to a file in a folder of the “No acces
 msgstr "Pakia faili, au omba ruhusa ya faili katika kabrasha la kichupo cha “Hakuna ruhusa”."
 
 msgid ", with an SMS code, by"
-msgstr ", kwa msimbo wa SMS, na"
+msgstr ", kwa msimbo wa mara moja, na"
 
-msgid ". Enter how and where the money goes, then complete it with the SMS code sent to you. The approved amount cannot be changed."
-msgstr ". Weka jinsi na mahali fedha zinapokwenda, kisha ukamilishe kwa msimbo wa SMS utakaotumiwa. Kiasi kilichoidhinishwa hakiwezi kubadilishwa."
+msgid ". Enter how and where the money goes, then complete it with the code sent to you. The approved amount cannot be changed."
+msgstr ". Ingiza njia na mahali fedha zinapokwenda, kisha kamilisha kwa msimbo uliotumiwa. Kiasi kilichoidhinishwa hakiwezi kubadilishwa."
 
-msgid "? The amount is the one approved and cannot be changed. An SMS code is then sent to you to complete the payment."
-msgstr "? Kiasi ni kile kilichoidhinishwa na hakiwezi kubadilishwa. Kisha utatumiwa msimbo wa SMS ili ukamilishe malipo."
+msgid "? The amount is the one approved and cannot be changed. A code is then sent to you to complete the payment."
+msgstr "? Kiasi ni kile kilichoidhinishwa na hakiwezi kubadilishwa. Kisha unatumiwa msimbo wa kukamilisha malipo."
 
 msgid "Approve and send it to the accountant, who completes the payment with an SMS code. The amount you approve cannot be changed afterwards."
-msgstr "Idhinisha na utume kwa mhasibu, anayekamilisha malipo kwa msimbo wa SMS. Kiasi unachoidhinisha hakiwezi kubadilishwa baadaye."
+msgstr "Idhinisha na utume kwa mhasibu, anayekamilisha malipo kwa msimbo wa mara moja. Kiasi unachoidhinisha hakiwezi kubadilishwa baadaye."
 
 msgid "Approved — make the payment."
 msgstr "Imeidhinishwa — fanya malipo."
 
-msgid "Check the account below, then type the SMS code sent to you: it is paid at once and recorded in expenses. If a detail is wrong, correct it first."
-msgstr "Kagua akaunti hapa chini, kisha andika msimbo wa SMS uliotumiwa: inalipwa mara moja na kurekodiwa kwenye matumizi. Kama kuna taarifa isiyo sahihi, irekebishe kwanza."
+msgid "Check the account below, then type the code sent to you: it is paid at once and recorded in expenses. If a detail is wrong, correct it first."
+msgstr "Kagua akaunti hapa chini, kisha andika msimbo uliotumiwa: inalipwa mara moja na kuandikwa kwenye matumizi. Kama kuna kosa, lirekebishe kwanza."
 
 msgid "Complete the payment."
 msgstr "Kamilisha malipo."
@@ -12065,11 +12063,11 @@ msgstr "Endelea na unitumie msimbo"
 msgid "Correct details"
 msgstr "Rekebisha taarifa"
 
-msgid "Details entered · waiting for the SMS code"
-msgstr "Taarifa zimewekwa · inasubiri msimbo wa SMS"
+msgid "Details entered · waiting for the code"
+msgstr "Taarifa zimeingizwa · inasubiri msimbo"
 
-msgid "Every final decision in one place: payment requests, payroll payments and payrolls. Payroll money is released with a one-time SMS code."
-msgstr "Maamuzi yote ya mwisho mahali pamoja: maombi ya malipo, malipo ya mishahara na orodha za mishahara. Fedha za mishahara zinaruhusiwa kwa msimbo wa SMS wa mara moja."
+msgid "Every final decision in one place: payment requests, payroll payments and payrolls. Payroll money is released with a one-time code."
+msgstr "Maamuzi yote ya mwisho mahali pamoja: maombi ya malipo, malipo ya mishahara na orodha za mishahara. Fedha za mishahara zinaruhusiwa kwa msimbo wa mara moja."
 
 msgid "Make payment"
 msgstr "Fanya malipo"
@@ -12086,14 +12084,14 @@ msgstr "Fungua moja na uandike msimbo uliotumiwa: inalipwa mara moja na kurekodi
 msgid "Paid by"
 msgstr "Imelipwa na"
 
-msgid "Payment initiation (e.g. accountants): pay approved requests with an SMS code, and confirm the receivers' accounts of payroll payments and send them for approval"
-msgstr "Uanzishaji wa malipo (mf. wahasibu): kulipa maombi yaliyoidhinishwa kwa msimbo wa SMS, na kuthibitisha akaunti za wapokeaji wa malipo ya mishahara na kuyatuma kuidhinishwa"
+msgid "Payment initiation (e.g. accountants): pay approved requests with a one-time code, and confirm the receivers' accounts of payroll payments and send them for approval"
+msgstr "Uanzishaji wa malipo (mf. wahasibu): kulipa maombi yaliyoidhinishwa kwa msimbo wa mara moja, na kuthibitisha akaunti za wapokeaji wa malipo ya mishahara na kuyatuma kuidhinishwa"
 
 msgid "Payment requests that reach your desk, payroll payments sent by the accountants and submitted payrolls appear here, and you are notified."
 msgstr "Maombi ya malipo yanayofika kwako, malipo ya mishahara yaliyotumwa na wahasibu na orodha za mishahara zilizowasilishwa huonekana hapa, na unaarifiwa."
 
-msgid "The 6-digit code sent to your phone (for now, the server console)."
-msgstr "Msimbo wa tarakimu 6 uliotumwa kwenye simu yako (kwa sasa, kwenye dirisha la seva)."
+msgid "The 6-digit code that was sent to you."
+msgstr "Msimbo wa tarakimu 6 uliotumiwa."
 
 msgid "The accountant is completing the payment."
 msgstr "Mhasibu anakamilisha malipo."
@@ -12102,10 +12100,10 @@ msgid "The payment details have just changed. Check them and ask for a new code.
 msgstr "Taarifa za malipo zimebadilika sasa hivi. Zikague na uombe msimbo mpya."
 
 msgid "When a Director approves a request it appears here; if you are the one tagged, you also get a notification. You enter the payment details and complete it with an SMS code."
-msgstr "Mkurugenzi akiidhinisha ombi linaonekana hapa; kama wewe ndiye uliyetajwa, unaarifiwa pia. Unaweka taarifa za malipo na kukamilisha kwa msimbo wa SMS."
+msgstr "Mkurugenzi akiidhinisha ombi linaonekana hapa; kama wewe ndiye uliyetajwa, unaarifiwa pia. Unaweka taarifa za malipo na kukamilisha kwa msimbo wa mara moja."
 
 msgid "Who pays it: only people allowed to initiate payments are listed. They complete the payment with an SMS code; the amount cannot be changed."
-msgstr "Nani analipa: wanaoruhusiwa kuanzisha malipo tu ndio wanaoonyeshwa. Wanakamilisha malipo kwa msimbo wa SMS; kiasi hakiwezi kubadilishwa."
+msgstr "Nani analipa: wanaoruhusiwa kuanzisha malipo tu ndio wanaoonyeshwa. Wanakamilisha malipo kwa msimbo wa mara moja; kiasi hakiwezi kubadilishwa."
 
 msgid "approve it and send it to the accountant, who completes the payment — or forward it to another Director"
 msgstr "uliidhinishe na ulitume kwa mhasibu, anayekamilisha malipo — au ulipeleke kwa Mkurugenzi mwingine"
@@ -12114,7 +12112,7 @@ msgid "{0} approved and sent to {1}, who completes the payment."
 msgstr "{0} imeidhinishwa na kutumwa kwa {1}, anayekamilisha malipo."
 
 msgid ". The accountant then completes the payment with an SMS code; the amount you approve cannot be changed."
-msgstr ". Kisha mhasibu anakamilisha malipo kwa msimbo wa SMS; kiasi unachoidhinisha hakiwezi kubadilishwa."
+msgstr ". Kisha mhasibu anakamilisha malipo kwa msimbo wa mara moja; kiasi unachoidhinisha hakiwezi kubadilishwa."
 
 msgid "A supplier or someone else"
 msgstr "Msambazaji au mtu mwingine"
@@ -12719,3 +12717,27 @@ msgstr "Sikukuu ijayo:"
 
 msgid " of your employees"
 msgstr " ya wafanyakazi wako"
+
+msgid "by email and SMS"
+msgstr "kwa barua pepe na SMS"
+
+msgid "by email"
+msgstr "kwa barua pepe"
+
+msgid "by SMS"
+msgstr "kwa SMS"
+
+msgid "sent"
+msgstr "inatumwa"
+
+msgid "the server console (SMS is not connected yet)"
+msgstr "skrini ya seva (SMS bado haijaunganishwa)"
+
+msgid "We could not send the code by SMS just now. Try again in a moment, or ask your administrator."
+msgstr "Hatukuweza kutuma msimbo kwa SMS kwa sasa. Jaribu tena baada ya muda mfupi, au muulize msimamizi wako."
+
+msgid "Check your messages"
+msgstr "Angalia ujumbe wako"
+
+msgid "Didn't get it? Look in your spam folder too, or"
+msgstr "Hujaipata? Angalia pia kwenye spam, au"

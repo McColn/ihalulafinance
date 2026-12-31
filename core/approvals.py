@@ -159,7 +159,6 @@ def approvals(request):
     may = allowed_kinds(user)
     if not any(may.values()):
         raise PermissionDenied
-    from core.sms import delivers_for_real
     from payments.services import payment_officers
     from payroll.models import PayrollPayment
     from payroll.payment_views import group_by_payroll
@@ -214,6 +213,6 @@ def approvals(request):
         "approved_month_count": len(approved_month),
         "with_accountant": len(with_accountant),
         "with_accountant_total": sum((p.due for p in with_accountant), 0),
-        "sms_live": delivers_for_real(), "open": open_id,
+        "open": open_id,
         "next_new": f"{here}?tab=new", "next_requests": here,
     })

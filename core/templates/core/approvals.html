@@ -6,7 +6,7 @@
 {% block topbar_title %}{% translate "Approvals" %}{% endblock %}
 {% block breadcrumb %}<nav class="breadcrumb"><span>{% translate "Approvals" %}</span>{% for t in tabs %}{% if t.key == tab %}<span>/</span><span>{{ t.label }}</span>{% endif %}{% endfor %}</nav>{% endblock %}
 {% block heading %}{% translate "Approvals" %}{% endblock %}
-{% block subheading %}<p class="page-sub">{% if payment_codes %}{% translate "Every final decision in one place: payment requests, payroll payments and payrolls. Payroll money is released with a one-time SMS code." %}{% else %}{% translate "Every final decision in one place: payment requests, payroll payments and payrolls." %}{% endif %}</p>{% endblock %}
+{% block subheading %}<p class="page-sub">{% if payment_codes %}{% translate "Every final decision in one place: payment requests, payroll payments and payrolls. Payroll money is released with a one-time code." %}{% else %}{% translate "Every final decision in one place: payment requests, payroll payments and payrolls." %}{% endif %}</p>{% endblock %}
 {% block actions %}
   <nav class="view-toggle" aria-label="{% translate "Show" %}">
     {% for t in tabs %}<a href="?tab={{ t.key }}{% if kind %}&amp;kind={{ kind }}{% endif %}" class="{% if tab == t.key %}is-active{% endif %}">{% include "core/partials/icon.html" with name=t.icon %}<span>{{ t.label }}</span>{% if t.count %}<em class="count">{{ t.count }}</em>{% endif %}</a>{% endfor %}
@@ -26,7 +26,7 @@
     <span class="stat-body"><small>{% translate "Still with the accountant" %}</small><strong>{{ with_accountant }}</strong><em>{% translate "payroll payment" %}{{ with_accountant|pluralize }} · {{ company.currency }} {{ with_accountant_total|money }}</em></span></div>
   {% else %}
   <div class="stat-card is-static tone-violet"><span class="stat-icon">{% include "core/partials/icon.html" with name="lock" %}</span>
-    <span class="stat-body"><small>{% translate "Protected by" %}</small><strong>{% if payment_codes %}{% translate "SMS code" %}{% else %}{% translate "Confirmation" %}{% endif %}</strong><em>{% if not payment_codes %}{% translate "no code is needed" %}{% elif sms_live %}{% translate "sent to your phone" %}{% else %}{% translate "printed in the server console for now" %}{% endif %}</em></span></div>
+    <span class="stat-body"><small>{% translate "Protected by" %}</small><strong>{% if payment_codes %}{% translate "One-time code" %}{% else %}{% translate "Confirmation" %}{% endif %}</strong><em>{% if not payment_codes %}{% translate "no code is needed" %}{% elif sms_live %}{% translate "sent" %} {{ codes_by }}{% else %}{% translate "printed in the server console for now" %}{% endif %}</em></span></div>
   {% endif %}
 </div>
 

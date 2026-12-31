@@ -9,8 +9,9 @@ theme.
 - **Sign in with email or phone number** and a password. Phone numbers match
   in any format (`0712 345 678`, `+255 712 345 678`, `255712345678`).
   Inactive employees cannot sign in.
-  - **Email verification code**: after the password, a 6-digit code is
-    emailed to the employee and must be typed to finish signing in. Codes
+  - **Verification code**: after the password, a 6-digit code is sent to the
+    employee by email and by SMS (`OTP_BY_EMAIL`, `OTP_BY_SMS`; payment codes follow
+    them too) and must be typed to finish signing in. Codes
     work once, for `OTP_MINUTES` (10), allow 5 wrong tries and can be sent
     again after 30 seconds. Turn this off with `LOGIN_OTP=false` in `.env`.
   - **Forgot password**: enter the work email, type the emailed code and
@@ -139,9 +140,10 @@ theme.
        once all are released they add up to the total cost), each employee is told
        where their salary was sent ("CRDB Bank •••• 1111"). Without Snippe the
        transfers themselves are made by hand.
-    - **SMS is not connected yet**: with `SMS_BACKEND=console` (the default)
-      the code is printed in the terminal running the server. A real SMS
-      gateway is added in `core/sms.py`.
+    - **SMS**: with `SMS_BACKEND=console` (the default) messages are printed in the
+      terminal running the server; `SMS_BACKEND=beem` sends them with Beem Africa
+      (`SMS_API_KEY`, `SMS_API_SECRET`, `SMS_SENDER_ID`). Try it with
+      `manage.py send_test_sms 0712345678`. Other gateways are added in `core/sms.py`.
     - **With Snippe** (`SNIPPE_ENABLED=true`), the accountant can tick **Send the money
       with Snippe** (ticked at first for net salaries). The director's code then
       sends each receiver their own transfer (`payroll/sending.py`), in groups because
@@ -369,7 +371,8 @@ theme.
      payments, see above). An accountant can pass it to a fellow
      accountant; anyone with the permission **makes the payment**: method
      (bank, mobile money, Lipa namba, cheque, cash), bank or network, account name and
-     number, reference and an invoice, and ticks **Receipt required after
+     number and an invoice (the payment reference, `PAY-2026-0012` for
+     `DKZ-2026-0012`, is made by the system), and ticks **Receipt required after
      payment** when the requester must bring back a receipt. **Pay to** the
      employee who asked fills in the account from their profile (bank account,
      else mobile money; changing the method switches between them), and every
@@ -644,9 +647,8 @@ client headers first (`sudo apt install default-libmysqlclient-dev build-essenti
 In `.env`: `APP_ENV=production`, a long random `SECRET_KEY`, `ALLOWED_HOSTS`,
 `CSRF_TRUSTED_ORIGINS` (with HTTPS), and `EMAIL_MODE=smtp` with your mail
 server so sign-in and password reset codes are sent (with `EMAIL_MODE=console`
-they are printed in the terminal running the server). Approval codes are printed in the console
-until an SMS gateway is added in `core/sms.py` and chosen with `SMS_BACKEND`;
-approvers then need a phone number on their profile. With `PAYMENT_OTP=false` payments need
+they are printed in the terminal running the server). Codes go by email and, with
+`SMS_BACKEND=beem`, by SMS to the phone number on the person's profile. With `PAYMENT_OTP=false` payments need
 no code: the person checks a last page and confirms. Restart the app after changing it. Then:
 
 ```bash

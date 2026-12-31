@@ -201,7 +201,7 @@ def request_act(request, pk, action):
                 messages.success(request, gettext("{0} was cancelled. Everyone involved has been notified.").format(req.number))
             elif action == "prepare":
                 flow.prepare(req, user, d["method"], d["institution"], d["account_name"], d["account_number"],
-                             d["reference"], d["note"], d["attachment"], d["receipt_required"], d["via_snippe"])
+                             d["note"], d["attachment"], d["receipt_required"], d["via_snippe"])
                 return request_code(request, pk)  # straight on: the code goes to the accountant
             elif action == "receipt":
                 flow.upload_receipt(req, user, d["receipt"], d["note"])
@@ -237,7 +237,7 @@ def _next(request, req):
 @require_POST
 @login_required
 def request_code(request, pk):
-    """Send the accountant the SMS code that completes the payment."""
+    """Send the accountant the code that completes the payment."""
     req = _get_visible(request, pk)
     if not settings.PAYMENT_OTP:
         req.refresh_from_db()
@@ -251,9 +251,8 @@ def request_code(request, pk):
     except flow.NotAllowed as error:
         messages.error(request, str(error))
     else:
-        from core.sms import delivers_for_real
-        from core.tokens import masked_phone
-        where = f"to {masked_phone(token.sent_to)}" if delivers_for_real() else "to the server console (SMS is not connected yet)"
+        from core.tokens import destination
+        where = f"to {destination(token)}"
         messages.info(request, gettext("A payment code for {0} was sent {1}. It works once, for a few minutes.").format(req.number, where))
         fee = payouts.fee_note(req) if req.via_snippe else ""
         if fee:

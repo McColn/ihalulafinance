@@ -123,6 +123,14 @@ class PaymentRequestFlowTests(FlowBase):
         req.refresh_from_db()
         self.assertEqual((req.status, req.holder, req.prepared_by), ("ready", self.accountant, self.accountant))
         self.assertEqual(req.pay_account_number, "0150 2233 44")
+        # The system makes the reference; one that is sent anyway is ignored, and correcting keeps it.
+        reference = f"PAY-{timezone.localdate():%Y}-{req.pk:04d}"
+        self.assertEqual(req.payment_reference, reference)
+        self.assertNotContains(self.client.get(req.get_absolute_url()), 'name="reference"')
+        self.act(self.accountant, req, "prepare", method="bank", institution="CRDB Bank",
+                 account_name="OFFICE MART", account_number="0150 2233 44")
+        req.refresh_from_db()
+        self.assertEqual(req.payment_reference, reference)
         self.assertFalse(Expense.objects.exists())
         # It does not go back to the director, who cannot pay it either.
         self.as_(self.director)
@@ -146,7 +154,7 @@ class PaymentRequestFlowTests(FlowBase):
         self.assertEqual(expense.source, "request")
         self.assertEqual(expense.payee, "OFFICE MART")
         self.assertEqual(list(req.steps.values_list("action", flat=True)),
-                         ["submitted", "forwarded", "approved", "prepared", "paid"])
+                         ["submitted", "forwarded", "approved", "prepared", "prepared", "paid"])
         # Paying twice is refused.
         with override_settings(SMS_BACKEND="locmem"):
             self.act(self.accountant, req, "release")
@@ -695,7 +703,7 @@ class FinalPaymentTests(FlowBase):
         self.act(self.accountant, req, "release", code=code)
         req.refresh_from_db()
         self.assertEqual(req.status, "paid")
-        self.assertEqual(Expense.objects.get().notes.split(" · ")[0], "Mobile money M-Pesa +255754111222")
+        self.assertEqual(Expense.objects.get().notes.split(" · ")[0], f"Mobile money M-Pesa +255754111222 {req.payment_reference}")
 
     def test_code_problems_are_shown(self):
         """No code, wrong code and expired code each say so on the request page."""
@@ -842,3 +850,32 @@ class FinalPaymentTests(FlowBase):
         approved = self.client.get(reverse("approvals"), {"tab": "approved"}).context["approved"]
         self.assertEqual([(r["title"], r["sub"].split(" · ")[1]) for r in approved],
                          [(req.title, "paid & recorded in expenses")])
+
+
+class PaymentReferenceTests(FlowBase):
+    """PAY-2026-0012 for DKZ-2026-0012: made by the system, one per request."""
+
+    def make(self, **extra):
+        return PaymentRequest.objects.create(requested_by=self.staff, title="Paper", purpose="x", payee="Shop",
+                                             category="supplies", amount=Decimal("1000"), currency="TZS", **extra)
+
+    def test_each_payment_has_its_own(self):
+        from . import services
+        reqs = [services.prepare(self.make(status="approved", holder=self.accountant), self.accountant, "cash", "", "Shop", "")
+                for _ in range(2)]
+        self.assertEqual([r.payment_reference for r in reqs],
+                         [f"PAY-{timezone.localdate():%Y}-{r.pk:04d}" for r in reqs])
+        self.assertNotEqual(reqs[0].payment_reference, reqs[1].payment_reference)
+
+    def test_older_ones_get_it_when_paid_and_typed_ones_stay(self):
+        from . import services
+        for typed in ("", "INV-77"):
+            req = self.make(status="ready", holder=self.accountant, payment_method="cash", payment_reference=typed,
+                            prepared_by=self.accountant)
+            req.refresh_from_db()
+            with override_settings(PAYMENT_OTP=False):
+                services.release(req, self.accountant, services.fingerprint(req))
+            req.refresh_from_db()
+            wanted = typed or f"PAY-{timezone.localdate():%Y}-{req.pk:04d}"
+            self.assertEqual((req.status, req.payment_reference), ("paid", wanted))
+            self.assertIn(wanted, Expense.objects.get(payment_request=req).notes)

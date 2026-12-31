@@ -58,7 +58,7 @@ class Command(BaseCommand):
             Payroll.objects.filter(notes=MARK).delete()  # its entries, payments and expenses go with it
             Income.objects.filter(notes=MARK).delete()
         # Codes are read back from memory instead of the console while seeding.
-        with override_settings(SMS_BACKEND="locmem"), transaction.atomic():
+        with override_settings(SMS_BACKEND="locmem", OTP_BY_SMS=True, OTP_BY_EMAIL=False), transaction.atomic():
             people = self.people()
             self.requests(people)
             self.payrolls(people)
@@ -196,9 +196,9 @@ class Command(BaseCommand):
             req.refresh_from_db()
             return req
 
-        def prepare(req, method, institution, name, number, reference="", receipt=False):
-            flow.prepare(req, p["accountant"], method, institution, name, number, reference,
-                         "Checked against the invoice.", receipt_required=receipt)
+        def prepare(req, method, institution, name, number, note="", receipt=False):
+            flow.prepare(req, p["accountant"], method, institution, name, number,
+                         note or "Checked against the invoice.", receipt_required=receipt)
             req.refresh_from_db()
             return req
 

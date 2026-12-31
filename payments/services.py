@@ -265,7 +265,14 @@ def cancel(req, user, reason):
     return req
 
 
-def prepare(req, user, method, institution, account_name, account_number, reference="", note="", attachment=None,
+def _give_reference(req):
+    """The payment's own reference, e.g. PAY-2026-0012 for DKZ-2026-0012: made once and never changed, and never
+    the same as another's because it ends with the request's number."""
+    if not req.payment_reference:
+        req.payment_reference = f"PAY-{timezone.localdate():%Y}-{req.pk:04d}"
+
+
+def prepare(req, user, method, institution, account_name, account_number, note="", attachment=None,
             receipt_required=False, via_snippe=False):
     """The accountant says how and where the money goes; the amount stays as approved. Next they
     complete it with an SMS code. Saving again corrects the details, and an earlier code stops working."""
@@ -280,7 +287,8 @@ def prepare(req, user, method, institution, account_name, account_number, refere
         req.status, req.holder = Status.READY, user
         req.payment_method, req.pay_institution = method, institution.strip()
         req.pay_account_name, req.pay_account_number = account_name.strip(), account_number.strip()
-        req.payment_reference, req.prepared_by, req.prepared_at = reference.strip(), user, timezone.now()
+        req.prepared_by, req.prepared_at = user, timezone.now()
+        _give_reference(req)
         req.receipt_required, req.via_snippe = bool(receipt_required), bool(via_snippe)
         req.save(update_fields=["status", "holder", "payment_method", "pay_institution", "pay_account_name",
                                 "pay_account_number", "payment_reference", "prepared_by", "prepared_at",
@@ -301,7 +309,7 @@ def fingerprint(req):
 
 
 def send_payment_code(req, user):
-    """Send the accountant a one-time code by SMS (printed in the console for now) to pay this request."""
+    """Send the accountant a one-time code, by email and SMS, to pay this request."""
     if not can_release(user, req):
         raise NotAllowed(gettext("Only a payment officer can pay it, once the payment details are entered."))
     try:
@@ -371,13 +379,14 @@ def record_paid(req, user, note="", payout=None):
     with transaction.atomic():
         RequestStep.objects.create(request=req, action=Action.PAID, author=user, note=note)
         req.status, req.holder, req.paid_by, req.paid_on = Status.PAID, None, user, today
-        req.save(update_fields=["status", "holder", "paid_by", "paid_on", "updated_at"])
+        _give_reference(req)  # prepared before references were automatic
+        req.save(update_fields=["status", "holder", "paid_by", "paid_on", "payment_reference", "updated_at"])
         if user:
             req.participants.add(user)
         details = " ".join(x for x in (req.get_payment_method_display(), req.pay_institution,
                                        req.pay_account_number, req.payment_reference) if x)
         who = user.full_name if user else "a former employee"
-        how = f"sent with Snippe ({payout.reference})" if payout else "paid with SMS code" if settings.PAYMENT_OTP else "confirmed without a code"
+        how = f"sent with Snippe ({payout.reference})" if payout else "paid with a one-time code" if settings.PAYMENT_OTP else "confirmed without a code"
         test = "[TEST] " if payout and not payout.live else ""  # sandbox: no real money moved
         Expense.objects.create(
             date=today, category=req.category, source=Expense.Source.REQUEST,

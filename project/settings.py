@@ -188,11 +188,21 @@ if EMAIL_MODE == "smtp" and EMAIL_USE_TLS and EMAIL_USE_SSL:
 # --- SMS (approval codes) -----------------------------------------------------
 # SMS_BACKEND=console prints messages in the terminal (nothing is sent). A real
 # gateway is added in core/sms.py. Approval codes expire after APPROVAL_TOKEN_MINUTES.
-SMS_BACKEND = env("SMS_BACKEND", "console").strip().lower()
+# (SMS_PROVIDER is the same setting under another name.) The tests never send a real message.
+SMS_BACKEND = (env("SMS_BACKEND") or env("SMS_PROVIDER", "console")).strip().lower()
+if sys.argv[1:2] == ["test"]:
+    SMS_BACKEND = "console"
+SMS_API_KEY = env("SMS_API_KEY").strip()
+SMS_API_SECRET = env("SMS_API_SECRET").strip()
+SMS_SENDER_ID = env("SMS_SENDER_ID").strip()
 APPROVAL_TOKEN_MINUTES = env_int("APPROVAL_TOKEN_MINUTES", 10)
 # PAYMENT_OTP=false: payments (requests and payrolls) are confirmed without a code. Nothing else that
 # uses SMS changes. A misspelt value keeps the code on. The tests do not depend on what is chosen here.
 PAYMENT_OTP = env("PAYMENT_OTP", "true").strip().lower() not in ("false", "0", "no", "off") or sys.argv[1:2] == ["test"]
+# How the sign-in code (LOGIN_OTP) and the payment code (PAYMENT_OTP) travel: each way is used only when
+# true. With both off, a code that is still needed goes by email (core/tokens.py), or nobody could sign in.
+OTP_BY_EMAIL = env_bool("OTP_BY_EMAIL", True) or sys.argv[1:2] == ["test"]
+OTP_BY_SMS = env_bool("OTP_BY_SMS", True) or sys.argv[1:2] == ["test"]
 
 # --- Snippe: sending the money of payment requests ----------------------------
 # Off: a payment is recorded as paid after the SMS code, and the money is sent by hand.

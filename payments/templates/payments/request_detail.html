@@ -26,13 +26,13 @@
 {% elif can_release %}
   <div class="decision-banner tone-violet">
     <span class="section-icon tone-violet">{% include "core/partials/icon.html" with name="lock" %}</span>
-    <div><strong>{% translate "Complete the payment." %}</strong><p>{% if payment_codes %}{% translate "Check the account below, then type the SMS code sent to you: it is paid at once and recorded in expenses. If a detail is wrong, correct it first." %}{% else %}{% translate "Check the account below, then press Pay: it is paid at once and recorded in expenses. If a detail is wrong, correct it first." %}{% endif %}</p></div>
+    <div><strong>{% translate "Complete the payment." %}</strong><p>{% if payment_codes %}{% translate "Check the account below, then type the code sent to you: it is paid at once and recorded in expenses. If a detail is wrong, correct it first." %}{% else %}{% translate "Check the account below, then press Pay: it is paid at once and recorded in expenses. If a detail is wrong, correct it first." %}{% endif %}</p></div>
     <a class="btn btn-success decision-actions" href="#act">{% include "core/partials/icon.html" with name="banknote" %}<span>{% translate "Pay now" %}</span></a>
   </div>
 {% elif can_prepare %}
   <div class="decision-banner tone-blue">
     <span class="section-icon tone-blue">{% include "core/partials/icon.html" with name="wallet" %}</span>
-    <div><strong>{% translate "Approved — make the payment." %}</strong><p>{{ req.approved_by.full_name|default:"The Director" }} {% translate "approved this request" %}{% if req.holder_id == user.pk %} {% translate "and sent it to you" %}{% else %} {% translate "and sent it to" %} {{ req.holder.full_name|default:"a payment officer" }}{% endif %}{% if payment_codes %}{% translate ". Enter how and where the money goes, then complete it with the SMS code sent to you. The approved amount cannot be changed." %}{% else %}{% translate ". Enter how and where the money goes, then complete it. The approved amount cannot be changed." %}{% endif %}</p></div>
+    <div><strong>{% translate "Approved — make the payment." %}</strong><p>{{ req.approved_by.full_name|default:"The Director" }} {% translate "approved this request" %}{% if req.holder_id == user.pk %} {% translate "and sent it to you" %}{% else %} {% translate "and sent it to" %} {{ req.holder.full_name|default:"a payment officer" }}{% endif %}{% if payment_codes %}{% translate ". Enter how and where the money goes, then complete it with the code sent to you. The approved amount cannot be changed." %}{% else %}{% translate ". Enter how and where the money goes, then complete it. The approved amount cannot be changed." %}{% endif %}</p></div>
     <a class="btn btn-primary decision-actions" href="#act">{% include "core/partials/icon.html" with name="wallet" %}<span>{% translate "Make payment" %}</span></a>
   </div>
 {% elif req.status == "ready" %}
@@ -142,7 +142,7 @@
       <dl class="queue-facts">
         <div><dt>{% translate "Method" %}</dt><dd>{{ req.get_payment_method_display|default:"—" }}{% if req.pay_institution %}<small>{{ req.pay_institution }}</small>{% endif %}</dd></div>
         <div><dt>{% translate "Account" %}</dt><dd class="mono">{{ req.pay_account_number|default:"—" }}<small>{{ req.pay_account_name }}</small></dd></div>
-        {% if req.payment_reference %}<div><dt>{% translate "Reference" %}</dt><dd>{{ req.payment_reference }}</dd></div>{% endif %}
+        {% if req.payment_reference %}<div><dt>{% translate "Reference" %}</dt><dd class="mono">{{ req.payment_reference }}</dd></div>{% endif %}
         <div><dt>{% translate "Prepared by" %}</dt><dd>{{ req.prepared_by.full_name|default:"—" }}<small>{{ req.prepared_at|date:"d M Y, H:i" }}</small></dd></div>
         <div><dt>{% translate "Receipt" %}</dt><dd>{% if not req.receipt_required %}{% translate "Not required" %}{% elif req.receipt_uploaded_at %}<span class="receipt-flag is-done">{% include "core/partials/icon.html" with name="check" %}{% translate "Uploaded" %}</span><small>{{ req.receipt_uploaded_at|date:"d M Y, H:i" }}</small>{% elif req.status == "paid" %}<span class="receipt-flag">{% include "core/partials/icon.html" with name="receipt" %}{% translate "Missing" %}</span><small>{{ req.requested_by.full_name }} {% translate "to upload" %}</small>{% else %}{% translate "Required after payment" %}<small>{{ req.requested_by.full_name }} {% translate "will be asked" %}</small>{% endif %}</dd></div>
       </dl>
@@ -185,7 +185,7 @@
       {% if can_prepare %}
       <form method="post" action="{% url 'request_act' req.pk 'prepare' %}" enctype="multipart/form-data" class="act-panel" data-act-panel="prepare" data-form="Sending…" novalidate>
         {% csrf_token %}
-        <p class="act-intro">{% translate "How and where should" %} <b>{{ req.currency }} {{ req.amount|money }}</b> {% translate "go" %}{% if req.payee %} {% translate "to" %} {{ req.payee }}{% endif %}{% if payment_codes %}{% translate "? The amount is the one approved and cannot be changed. An SMS code is then sent to you to complete the payment." %}{% else %}{% translate "? The amount is the one approved and cannot be changed. You then check everything once more and pay." %}{% endif %}</p>
+        <p class="act-intro">{% translate "How and where should" %} <b>{{ req.currency }} {{ req.amount|money }}</b> {% translate "go" %}{% if req.payee %} {% translate "to" %} {{ req.payee }}{% endif %}{% if payment_codes %}{% translate "? The amount is the one approved and cannot be changed. A code is then sent to you to complete the payment." %}{% else %}{% translate "? The amount is the one approved and cannot be changed. You then check everything once more and pay." %}{% endif %}</p>
         {% if req.payee_details %}<p class="muted small">{% translate "Details from the request:" %} {{ req.payee_details }}</p>{% endif %}
         <div class="form-grid">
           {% include "core/partials/field.html" with field=prepare_form.pay_to wide=True %}
@@ -193,7 +193,6 @@
           {% include "core/partials/field.html" with field=prepare_form.institution %}
           {% include "core/partials/field.html" with field=prepare_form.account_name %}
           {% include "core/partials/field.html" with field=prepare_form.account_number %}
-          {% include "core/partials/field.html" with field=prepare_form.reference wide=True %}
           {% include "core/partials/field.html" with field=prepare_form.note %}
           {% include "payments/_file_field.html" with field=prepare_form.attachment %}
           {% include "core/partials/field.html" with field=prepare_form.receipt_required wide=True %}
@@ -209,7 +208,7 @@
         <p class="act-intro">{% translate "Pay" %} <b>{{ req.currency }} {{ req.amount|money }}</b> {% translate "by" %} {{ req.get_payment_method_display|lower }} {% translate "to" %} <b>{{ req.pay_account_name|default:req.payee }}</b>{% if req.pay_account_number %} ({{ req.pay_institution }} <span class="mono">{{ req.pay_account_number }}</span>){% endif %}{% if req.via_snippe %}{% translate ". Snippe sends the money at once; it shows as paid when the money arrives." %}{% else %}{% translate ". It is paid at once and recorded in expenses." %}{% endif %}{% if req.receipt_required %} {{ req.requested_by.full_name }} {% translate "will then be asked to upload the receipt." %}{% endif %}</p>
         {% if payment_codes %}<div class="code-step{% if code_sent %} is-sent{% endif %}">
           <span class="section-icon sm tone-violet">{% include "core/partials/icon.html" with name="lock" %}</span>
-          <p class="small">{% if code_sent %}{% translate "A code was sent to you. Type it below — or send a new one." %}{% else %}<strong>{% translate "Step 1:" %}</strong> {% translate "send yourself the SMS payment code (for now it is printed in the server console)." %}{% endif %}</p>
+          <p class="small">{% if code_sent %}{% translate "A code was sent to you. Type it below — or send a new one." %}{% else %}<strong>{% translate "Step 1:" %}</strong> {% translate "send yourself the payment code, " %}{{ codes_by }}.{% endif %}</p>
           <button type="submit" class="btn btn-outline btn-sm" formaction="{% url 'request_code' req.pk %}" formnovalidate data-loading-text="{% translate "Sending…" %}">{% include "core/partials/icon.html" with name="send" %}<span>{% if code_sent %}{% translate "New code" %}{% else %}{% translate "Send code" %}{% endif %}</span></button>
         </div>
         {% include "core/partials/field.html" with field=release_form.code %}{% else %}{{ release_form.code }}{% endif %}

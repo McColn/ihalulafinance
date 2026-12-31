@@ -27,12 +27,12 @@ CATALOG = [
         ("payroll.view_payroll", gettext_lazy("View payrolls and download any employee's payslip")),
         ("payroll.add_payroll", gettext_lazy("Run the monthly payroll and submit it for approval")),
         ("payroll.approve_payroll", gettext_lazy("Final approval: approve or cancel submitted payrolls (e.g. a director)")),
-        ("payroll.disburse_payroll", gettext_lazy("Final approval of payroll payments: release net salaries and deductions (NSSF, PAYE…) to the receivers' accounts, confirmed with an SMS code")),
+        ("payroll.disburse_payroll", gettext_lazy("Final approval of payroll payments: release net salaries and deductions (NSSF, PAYE…) to the receivers' accounts, confirmed with a one-time code")),
         ("payroll.delete_payroll", gettext_lazy("Delete a payroll and its expense records")),
     ]),
     (gettext_lazy("Payment requests"), "send", [
         ("payments.view_all_requests", gettext_lazy("See every payment request and its minutes (e.g. auditors)")),
-        ("payments.process_payment", gettext_lazy("Payment initiation (e.g. accountants): pay approved requests with an SMS code, and confirm the receivers' accounts of payroll payments and send them for approval")),
+        ("payments.process_payment", gettext_lazy("Payment initiation (e.g. accountants): pay approved requests with a one-time code, and confirm the receivers' accounts of payroll payments and send them for approval")),
     ]),
     (gettext_lazy("Documents"), "archive", [
         ("documents.manage_library", gettext_lazy("Create and manage folders: add, rename and delete folders, move files between them and delete files (everyone else only uploads)")),

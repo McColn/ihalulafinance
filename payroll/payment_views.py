@@ -10,8 +10,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from core.models import ApprovalToken
-from core.tokens import masked_phone
-from core.sms import delivers_for_real
+from core.tokens import destination
 from payments import snippe
 from payments.models import Payout
 
@@ -214,7 +213,7 @@ def payment_confirm(request, token):
         "token": token, "payments": payments, "groups": group_by_payroll(payments), "ids": ids,
         "total": sum(p.due for p in payments), "transfers": sum(len(p.by_snippe) for p in payments),
         "snippe_test": not snippe.is_live(), "currency": payments[0].payroll.currency,
-        "sent_to": masked_phone(token.sent_to), "console": not delivers_for_real(),
+        "sent_to": destination(token),
         "live": token.is_live, "code_error": code_error,
     })
 

@@ -15,7 +15,7 @@
   <div>
     <strong>{% translate "Confirm where the money goes" %}</strong>
     <p>{% if payment.is_net %}{% translate "Each employee's account comes from their profile (bank first, else mobile money). Change an account or switch to mobile money for this payment only; profiles stay as they are." %}{% else %}{% translate "Enter the account" %} {{ payment.payee }} {% translate "is paid on, and the control number or reference if there is one." %}{% endif %}
-      {% if editable %}{% translate "Then press" %} <strong>{% translate "Pay" %}</strong>{% if payment_codes %}{% translate ": a director must approve with an SMS code before the money is released." %}{% else %}{% translate ": a director must approve before the money is released." %}{% endif %}{% else %}{% translate "An accountant with “Payment initiation” confirms the accounts and sends it for approval." %}{% endif %}</p>
+      {% if editable %}{% translate "Then press" %} <strong>{% translate "Pay" %}</strong>{% if payment_codes %}{% translate ": a director must approve with a one-time code before the money is released." %}{% else %}{% translate ": a director must approve before the money is released." %}{% endif %}{% else %}{% translate "An accountant with “Payment initiation” confirms the accounts and sends it for approval." %}{% endif %}</p>
   </div>
 </div>
 {% elif payment.is_pending %}

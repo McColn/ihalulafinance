@@ -2,7 +2,7 @@
 
 {% load i18n %}
 {% block title %}{% translate "Enter your code" %}{% endblock %}
-{% block heading %}{% translate "Check your email" %}{% endblock %}
+{% block heading %}{% translate "Check your messages" %}{% endblock %}
 {% block subheading %}{% translate "We sent a 6-digit code to" %} <strong>{{ sent_to }}</strong>{% translate ". Type it below to finish signing in. It works for" %} {{ minutes }} {% translate "minutes." %}{% endblock %}
 
 {% block form %}
@@ -16,7 +16,7 @@
 </form>
 <form method="post" class="auth-resend">
   {% csrf_token %}
-  <span>{% translate "Didn't get it? Check your spam folder, or" %}</span>
+  <span>{% translate "Didn't get it? Look in your spam folder too, or" %}</span>
   <button type="submit" name="resend" value="1" class="link">{% translate "send a new code" %}</button>
 </form>
 <p class="auth-switch"><a class="link" href="{% url 'signin' %}">{% include "core/partials/icon.html" with name="arrow-left" %}{% translate "Use a different account" %}</a></p>

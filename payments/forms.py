@@ -273,9 +273,8 @@ class PrepareForm(forms.Form):
                                    widget=forms.TextInput(attrs={"data-pay-name": ""}))
     account_number = forms.CharField(label=gettext_lazy("Account or phone number"), max_length=40, required=False,
                                      widget=forms.TextInput(attrs={"data-pay-number": "", "autocomplete": "off"}))
-    reference = forms.CharField(label=gettext_lazy("Reference"), max_length=80, required=False,
-                                help_text=gettext_lazy("Invoice, control number or cheque number, if any."))
-    note = forms.CharField(label=gettext_lazy("Note"), required=False, widget=forms.Textarea(attrs={"rows": 2}))
+    note = forms.CharField(label=gettext_lazy("Note"), required=False, widget=forms.Textarea(attrs={"rows": 2}),
+                           help_text=gettext_lazy("Invoice, control number or cheque number, if any."))
     attachment = forms.FileField(label=gettext_lazy("Invoice or other support"), required=False)
     receipt_required = forms.BooleanField(
         label=gettext_lazy("Receipt required after payment"), required=False,
@@ -318,7 +317,7 @@ class PrepareForm(forms.Form):
             method = next(iter(accounts), "bank")
             start = {"pay_to": "employee", "method": method,
                      **accounts.get(method, {"account_name": person.full_name})}
-        self.initial.update(start, receipt_required=req.receipt_required, reference=req.payment_reference,
+        self.initial.update(start, receipt_required=req.receipt_required,
                             via_snippe=req.via_snippe if req.payment_method else not payouts.amount_problem(req.amount, req.currency))
 
     def clean(self):
@@ -342,9 +341,9 @@ class PrepareForm(forms.Form):
 
 class ReleaseForm(forms.Form):
     """The accountant completes the payment with the SMS code."""
-    code = forms.CharField(label=gettext_lazy("SMS payment code"), max_length=6, widget=forms.TextInput(attrs={
+    code = forms.CharField(label=gettext_lazy("Payment code"), max_length=6, widget=forms.TextInput(attrs={
         "inputmode": "numeric", "autocomplete": "one-time-code", "class": "otp-input", "placeholder": "••••••"}),
-        help_text=gettext_lazy("The 6-digit code sent to your phone (for now, the server console)."))
+        help_text=gettext_lazy("The 6-digit code that was sent to you."))
     note = forms.CharField(label=gettext_lazy("Note"), required=False, widget=forms.Textarea(attrs={"rows": 2}))
 
     def __init__(self, *args, **kwargs):

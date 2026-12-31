@@ -1,6 +1,5 @@
 import logging
 import secrets
-import smtplib
 import time
 
 from django.conf import settings
@@ -16,7 +15,7 @@ from django.views.decorators.http import require_POST
 from core import tokens
 from core.decorators import perm_required
 from core.middleware import idle_message
-from core.models import CompanySettings
+from core.models import ApprovalToken, CompanySettings
 
 from employees.models import Employee
 
@@ -31,20 +30,15 @@ from django.utils.translation import gettext_lazy
 # --------------------------------------------------------------------------
 # Signing in and out, passwords
 # --------------------------------------------------------------------------
-LOGIN_KEY = "otp_login"     # session: a sign-in waiting for its emailed code
+LOGIN_KEY = "otp_login"     # session: a sign-in waiting for its code
 RESET_KEY = "otp_reset"     # session: a forgotten password waiting for its emailed code
 RESEND_AFTER = 30           # seconds before another code can be asked for
 MAX_RESENDS = 5             # then the person starts again from the beginning
 MAX_TRIES = tokens.MAX_ATTEMPTS
-MAIL_ERRORS = (smtplib.SMTPException, OSError)
+MAIL_ERRORS = tokens.MAIL_ERRORS
 MAIL_FAILED = gettext_lazy("We could not send the code by email just now. Try again in a moment, or ask your administrator.")
 
 log = logging.getLogger(__name__)
-
-
-def _send_login_code(user, nonce):
-    return tokens.issue_by_email(user, "login", nonce, "{code} is your {company} sign-in code",
-                                 "finish signing in")
 
 
 def _send_reset_code(user, nonce):
@@ -63,7 +57,7 @@ def _can_resend(request, pending):
 
 class SignInView(auth_views.LoginView):
     """Email (or phone) and password, then, when LOGIN_OTP is on, a code sent to the person's
-    email. The person is signed in only once the code is right."""
+    email and phone (OTP_BY_EMAIL, OTP_BY_SMS). The person is signed in only once the code is right."""
     template_name = "accounts/signin.html"
     authentication_form = SignInForm
     redirect_authenticated_user = True
@@ -78,13 +72,9 @@ class SignInView(auth_views.LoginView):
         user = form.get_user()
         nonce = secrets.token_hex(16)
         try:
-            token = _send_login_code(user, nonce)
+            token = tokens.issue_login(user, nonce)
         except tokens.TokenError as e:
             form.add_error(None, str(e))
-            return self.form_invalid(form)
-        except MAIL_ERRORS:
-            log.exception("Could not email a sign-in code")
-            form.add_error(None, MAIL_FAILED)
             return self.form_invalid(form)
         self.request.session[LOGIN_KEY] = {
             "user": user.pk, "backend": user.backend, "token": token.pk, "nonce": nonce,
@@ -93,7 +83,7 @@ class SignInView(auth_views.LoginView):
 
 
 def signin_verify(request):
-    """Second step of signing in: the code from the email."""
+    """Second step of signing in: the code that was sent."""
     if request.user.is_authenticated:
         return redirect(settings.LOGIN_REDIRECT_URL)
     pending = request.session.get(LOGIN_KEY)
@@ -111,14 +101,13 @@ def signin_verify(request):
             return redirect(settings.LOGIN_URL)
         if _can_resend(request, pending):
             try:
-                token = _send_login_code(user, pending["nonce"])
-            except MAIL_ERRORS:
-                log.exception("Could not email a sign-in code")
-                messages.error(request, MAIL_FAILED)
+                token = tokens.issue_login(user, pending["nonce"])
+            except tokens.TokenError as e:
+                messages.error(request, str(e))
             else:
                 pending.update(token=token.pk, sent=time.time(), resends=pending["resends"] + 1)
                 request.session[LOGIN_KEY] = pending
-                messages.success(request, gettext("A new code has been sent to {0}.").format(tokens.masked_email(user.email)))
+                messages.success(request, gettext("A new code has been sent to {0}.").format(tokens.destination(token)))
         return redirect("signin_verify")
 
     if form.is_valid():
@@ -132,8 +121,9 @@ def signin_verify(request):
             if not pending["remember"]:
                 request.session.set_expiry(0)
             return redirect(pending["next"])
+    token = ApprovalToken.objects.filter(pk=pending["token"], user=user).first()
     return render(request, "accounts/signin_verify.html", {
-        "form": form, "sent_to": tokens.masked_email(user.email), "minutes": tokens.email_minutes()})
+        "form": form, "sent_to": tokens.destination(token) if token else tokens.masked_email(user.email), "minutes": tokens.email_minutes()})
 
 
 @require_POST

@@ -14,7 +14,7 @@
     <header class="section-head">
       <span class="section-icon tone-violet">{% include "core/partials/icon.html" with name="lock" %}</span>
       <div><h2>{% if payment_codes %}{% translate "Enter your approval code" %}{% else %}{% translate "Confirm the release" %}{% endif %}</h2>
-        <p>{% if not payment_codes %}{% translate "Check who is paid and how much, then approve." %}{% elif console %}{% translate "SMS is not connected yet: the code is printed in the console (terminal) running the server." %}{% else %}{% translate "Sent by SMS to" %} {{ sent_to }}.{% endif %} {% if live and payment_codes %}{% translate "It works once, for" %} {{ token.expires_at|timeuntil }} {% translate "more." %}{% endif %}</p></div>
+        <p>{% if not payment_codes %}{% translate "Check who is paid and how much, then approve." %}{% else %}{% translate "Sent to" %} {{ sent_to }}.{% endif %} {% if live and payment_codes %}{% translate "It works once, for" %} {{ token.expires_at|timeuntil }} {% translate "more." %}{% endif %}</p></div>
     </header>
     {% if code_error %}<div class="alert alert-error" role="alert">{% include "core/partials/icon.html" with name="alert" %}<span>{{ code_error }}</span></div>{% endif %}
     {% if live %}

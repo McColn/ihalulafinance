@@ -1,4 +1,4 @@
-{% load ui %}{% load i18n %}{# Payroll payments waiting for release: payment_groups, payments_decidable, sms_live. #}
+{% load ui %}{% load i18n %}{# Payroll payments waiting for release: payment_groups, payments_decidable. #}
   {% if payment_groups %}
   <form method="post" action="{% url 'payment_token' %}" data-form data-check-group>
     {% csrf_token %}
@@ -8,7 +8,7 @@
         <header class="section-head">
           <span class="period-badge"><small>{{ g.payroll.period|date:"M" }}</small><strong>{{ g.payroll.period|date:"y" }}</strong></span>
           <div><h2><a class="link" href="{% url 'payroll_detail' g.payroll.pk %}">{% translate "Payroll ·" %} {{ g.payroll.label }}</a></h2>
-            <p>{% if payment_codes %}{% translate "Tick the payments to release, check the receivers' accounts, then approve with your SMS code." %}{% else %}{% translate "Tick the payments to release, check the receivers' accounts, then approve." %}{% endif %}</p></div>
+            <p>{% if payment_codes %}{% translate "Tick the payments to release, check the receivers' accounts, then approve with your one-time code." %}{% else %}{% translate "Tick the payments to release, check the receivers' accounts, then approve." %}{% endif %}</p></div>
           <div class="queue-amount head-action"><small>{{ g.payroll.currency }}</small><strong>{{ g.total|money }}</strong></div>
         </header>
         <div class="table-wrap">
@@ -40,8 +40,8 @@
     </div>
     {% if payments_decidable %}
     <div class="form-actions sticky">
-      {% if payment_codes %}<span class="muted small">{% include "core/partials/icon.html" with name="lock" %} {% translate "A one-time code is sent to your phone" %}{% if not sms_live %} {% translate "(for now it is printed in the server console)" %}{% endif %}.</span>{% endif %}
-      <button type="submit" class="btn btn-success" data-loading-text="{% if payment_codes %}{% translate "Sending code…" %}{% else %}{% translate "Checking…" %}{% endif %}">{% include "core/partials/icon.html" with name="shield" %}<span>{% if payment_codes %}{% translate "Approve selected · get SMS code" %}{% else %}{% translate "Approve selected" %}{% endif %}</span></button>
+      {% if payment_codes %}<span class="muted small">{% include "core/partials/icon.html" with name="lock" %} {% translate "A one-time code is sent to you" %} {{ codes_by }}.</span>{% endif %}
+      <button type="submit" class="btn btn-success" data-loading-text="{% if payment_codes %}{% translate "Sending code…" %}{% else %}{% translate "Checking…" %}{% endif %}">{% include "core/partials/icon.html" with name="shield" %}<span>{% if payment_codes %}{% translate "Approve selected · get a code" %}{% else %}{% translate "Approve selected" %}{% endif %}</span></button>
     </div>
     {% endif %}
   </form>

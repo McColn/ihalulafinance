@@ -12,7 +12,7 @@ reaching each receiver's account.
    for the previous payroll). The accountant confirms or changes it, may switch
    to mobile money, and presses Pay: the payment waits for final approval.
 3. Final approval ("payroll.disburse_payroll", e.g. a director): the approver
-   asks for a one-time code (SMS; printed in the server console for now), types
+   asks for a one-time code (by email and SMS), types
    it, and the payments are released to the accounts shown. They may instead
    return a payment to the accountant with a reason. Whoever initiated a
    payment cannot approve it (superusers excepted).
@@ -89,7 +89,7 @@ def sync_expenses(payment, user):
     payroll = payment.payroll
     keys = expense_keys(payment.key)
     who = payment.approved_by.full_name if payment.approved_by else "a former employee"
-    how = "with SMS code" if settings.PAYMENT_OTP else "without a code"
+    how = "with a one-time code" if settings.PAYMENT_OTP else "without a code"
     sent = Payout.objects.filter(line__payment=payment)
     test = TEST if sent.filter(status=Payout.Status.COMPLETED, live=False).exists() else ""
 
