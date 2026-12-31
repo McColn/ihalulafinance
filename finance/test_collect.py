@@ -80,7 +80,7 @@ class CollectTests(TestCase):
         stamp = str(int(time.time()))
         signature = hmac.new(secret.encode(), stamp.encode() + b"." + body, hashlib.sha256).hexdigest()
         r = self.client.post("/webhooks/snippe/", body, content_type="application/json",
-                             headers={"X-Webhook-Timestamp": stamp, "X-Webhook-Signature": signature})
+                             HTTP_X_WEBHOOK_TIMESTAMP=stamp, HTTP_X_WEBHOOK_SIGNATURE=signature)
         item.refresh_from_db()
         return r.status_code
 
@@ -123,7 +123,7 @@ class CollectTests(TestCase):
         item = self.ask()
         self.api.records[0].update(status="completed", settlement={"fees": {"value": 700, "currency": "TZS"}})
         Collection.objects.update(checked_at=None)
-        r = self.client.get(reverse("income_collection", args=[item.pk]), headers={"X-Requested-With": "fetch"})
+        r = self.client.get(reverse("income_collection", args=[item.pk]), HTTP_X_REQUESTED_WITH="fetch")
         self.assertEqual(r.json(), {"status": "completed"})
         call_command("check_payouts", stdout=io.StringIO())
         self.assertEqual((Income.objects.count(), Expense.objects.get().amount), (1, D(700)))

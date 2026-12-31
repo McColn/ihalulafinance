@@ -109,7 +109,7 @@ class SnippePaymentTests(FlowBase):
         signature = hmac.new(secret.encode(), stamp.encode() + b"." + body, hashlib.sha256).hexdigest()
         self.client.logout()
         return self.client.post("/webhooks/snippe/", body, content_type="application/json",
-                                headers={"X-Webhook-Timestamp": stamp, "X-Webhook-Signature": signature})
+                                HTTP_X_WEBHOOK_TIMESTAMP=stamp, HTTP_X_WEBHOOK_SIGNATURE=signature)
 
     # ---- the normal way
     def test_the_code_sends_the_money_and_it_is_paid_when_it_arrives(self):
